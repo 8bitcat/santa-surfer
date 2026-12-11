@@ -1,0 +1,92 @@
+// Notiserna (Carls grundregler: notiser som får folk att komma tillbaka + kompisnotiser från vår egen server).
+// - Lokala notiser schemaläggs i telefonen när appen går i bakgrunden: dagens gåva väntar (och snart bruten svit),
+//   «du har råd med en uppgradering», och «kom tillbaka» efter 3, 7 och 14 dagar.
+// - Kompisnotiserna (vän spelar nu, inbjudan till lopp, vän lade till dig, present) skickas som push från
+//   santasurfer.8bitcat.io – här registreras pushkoden och tas emot vad ett tryck på notisen ska öppna.
+// Regler (som Backstreet Racing): högst 2 lokala per dag, inga 21–08, lov frågas efter första loppet (inte vid
+// start), varje slag kan stängas av i inställningarna, efter 14 dagar utan appen kommer inget mer.
+import { save, persist, dailyState, dailyPreview } from './save.js';
+import { upCost, UPS, MAXUP } from './sim.js';
+import { pushToken } from './friends.js';
+import { t, LANG } from './i18n.js';
+
+const plugins = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins || {} : {}; } catch { return {}; } };
+const LN = () => plugins().LocalNotifications || null;
+const PN = () => plugins().PushNotifications || null;
+export const notifyApp = () => !!LN();
+const H = 3600000, DAY = 24 * H;
+const IDS = { daily: 301, streak: 302, upgrade: 303, back3: 304, back7: 305, back14: 306 };
+let onOpen = () => {};
+
+function allowed(ms) {
+  const d = new Date(ms);
+  if (d.getHours() >= 21) { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); } else if (d.getHours() < 8) d.setHours(9, 0, 0, 0);
+  return d.getTime();
+}
+const at = (daysAhead, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + daysAhead); d.setHours(h, m, 0, 0); return d.getTime(); };
+const usualHour = () => { const h = new Date().getHours(); return Math.min(20, Math.max(9, h)); };
+
+// alla notiser som borde ligga i kö just nu: [{ id, prio, t, body, data }]
+export function plan(now = Date.now()) {
+  const N = save.notis, out = [];
+  if (N.daily) {
+    const ds = dailyState(), next = ds.ready ? ds.step : (save.daily.step % 7) + 1;
+    out.push({ id: IDS.daily, prio: 1, t: at(ds.ready ? 0 : 1, usualHour()), body: t('nDaily', { c: dailyPreview(next), d: next }), data: { open: 'daily' } });
+    if (save.daily.step >= 2) out.push({ id: IDS.streak, prio: 2, t: at(1, 19), body: t('nStreak', { n: save.daily.step }), data: { open: 'daily' } });
+    const can = UPS.filter((k) => save.up[k] < MAXUP && upCost(k, save.up[k]) <= save.coins);
+    if (can.length) out.push({ id: IDS.upgrade, prio: 3, t: now + 20 * H, body: t('nUpgrade', { u: t(can[0]) }), data: { open: 'menu' } });
+  }
+  if (N.back) {
+    out.push({ id: IDS.back3, prio: 4, t: at(3, 17), body: t('nBack3', { n: save.level }), data: { open: 'play' } });
+    out.push({ id: IDS.back7, prio: 4, t: at(7, 17), body: t('nBack7'), data: { open: 'daily' } });
+    out.push({ id: IDS.back14, prio: 5, t: at(14, 17), body: t('nBack14'), data: { open: 'menu' } });
+  }
+  for (const n of out) { n.t = allowed(n.t); n.title = 'Santa Surfer'; }
+  const perDay = new Map(), keep = [];
+  for (const n of out.sort((a, b) => a.prio - b.prio)) { const d = new Date(n.t).toDateString(), c = perDay.get(d) || 0; if (c < 2) { perDay.set(d, c + 1); keep.push(n); } }
+  return keep.filter((n) => n.t > now && n.t < now + 15 * DAY).sort((a, b) => a.t - b.t);
+}
+
+async function granted() { const ln = LN(); if (!ln) return false; try { return (await ln.checkPermissions())?.display === 'granted'; } catch { return false; } }
+export async function schedule() {
+  const ln = LN(); if (!ln || !(await granted())) return;
+  try {
+    await ln.cancel({ notifications: Object.values(IDS).map((id) => ({ id })) }).catch(() => {});
+    const list = plan();
+    if (list.length) await ln.schedule({ notifications: list.map((n) => ({ id: n.id, title: n.title, body: n.body, extra: n.data, schedule: { at: new Date(n.t), allowWhileIdle: true } })) });
+  } catch (e) { console.warn('notiser:', e?.message || e); }
+}
+async function clearLocal() { const ln = LN(); if (!ln) return; try { await ln.cancel({ notifications: Object.values(IDS).map((id) => ({ id })) }); } catch { /* ok */ } }
+
+// efter första loppet (eller när man lägger till en vän / bjuder in): iOS-rutan en gång, sedan push
+export async function askOnce() {
+  const ln = LN(); if (!ln) return;
+  if (save.notisAsked) return;
+  save.notisAsked = true; persist();
+  try { if ((await ln.checkPermissions())?.display === 'prompt') await ln.requestPermissions(); } catch { /* ok */ }
+  registerPush();
+}
+async function registerPush() {
+  const pn = PN(); if (!pn) return;
+  try {
+    const p = await pn.checkPermissions();
+    if (p?.receive === 'prompt') await pn.requestPermissions();
+    if ((await pn.checkPermissions())?.receive === 'granted') await pn.register();
+  } catch { /* ok */ }
+}
+
+// vid start: lyssna på tryck (lokala + push), pushkoden till servern, schemalägg när appen göms
+export function startNotify(open) {
+  onOpen = open;
+  const ln = LN(), pn = PN();
+  if (ln) ln.addListener?.('localNotificationActionPerformed', (e) => onOpen(e?.notification?.extra || {}));
+  if (pn) {
+    pn.addListener?.('registration', (tok) => { if (tok?.value) { save.pushToken = tok.value; persist(); if (save.notis.friends) pushToken(tok.value, LANG); } });
+    pn.addListener?.('pushNotificationActionPerformed', (e) => onOpen(e?.notification?.data || {}));
+    if (save.notisAsked) registerPush();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) schedule(); else clearLocal(); });
+  clearLocal();
+}
+// vännernas push av/på: tom kod till servern = inga push
+export function friendPush(on) { save.notis.friends = !!on; persist(); if (on && save.pushToken) pushToken(save.pushToken, LANG); else if (!on) pushToken(''); }

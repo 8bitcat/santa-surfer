@@ -1,0 +1,75 @@
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2c4aa8">
+<title>Santa Surfer</title>
+<meta name="claude:search" content="Santa Surfer is a 3D sledding race game. Santa drops from a ski-jump start tower, steers down a snowy valley, collects presents, hits boost pads and does flips in the air while racing three computer Santas. Between runs you upgrade the start hill, the sled and your income, and unlock new levels and Santa suits. Similar to endless snow runner and downhill sled games.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
+<canvas id="c"></canvas>
+
+<div id="hud" class="dim">
+  <div class="top">
+    <div id="place" class="chip big"></div>
+    <div id="dist" class="chip">0 m</div>
+    <div class="chip">🪙 <span id="hudCoins">0</span></div>
+  </div>
+  <div id="levelTitle"></div>
+  <div id="prog"></div>
+  <div id="gauge"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="bg"/><circle cx="50" cy="50" r="42" class="fg"/></svg><b id="speed">0</b><small>km/h</small><span id="flame" hidden>🔥</span></div>
+  <div id="flashes"></div>
+  <div id="floaters"></div>
+</div>
+<div id="joy" hidden><i id="knob"></i></div>
+<div id="timing" hidden><i id="timingFill"></i><span class="zone"></span></div>
+
+<div id="menu" hidden>
+  <div class="topbar"><div class="chip coins">🪙 <b id="hudCoinsMenu">0</b></div><button id="btnMute" class="round"></button></div>
+  <h1>SANTA <span>SURFER</span></h1>
+  <div class="sheet">
+    <div class="lvlrow"><span id="lvlFace" class="face"></span><div><b id="lvlName"></b><small id="lvlInfo"></small></div></div>
+    <div id="map"></div>
+    <div id="goal"></div>
+    <div id="ups"></div>
+    <div id="suits"></div>
+    <button id="btnPlay" class="btn" data-t="playBtn"></button>
+    <p class="hint" data-t="play"></p>
+    <button id="btnFriends" class="btn2">👥 <span data-t="friends"></span></button>
+    <small id="ver"></small>
+    <span id="menuCoins" hidden></span>
+  </div>
+</div>
+
+<div id="room" class="overlay" hidden>
+  <div class="card">
+    <h2>👥 <span data-t="friends"></span></h2>
+    <input id="nameIn" maxlength="14" autocomplete="off">
+    <div id="roomJoin">
+      <button id="btnCreate" class="btn" data-t="create"></button>
+      <div class="joinrow"><input id="codeIn" maxlength="4" autocomplete="off" placeholder="ABCD" autocapitalize="characters"><button id="btnJoin" class="btn2" data-t="join"></button></div>
+    </div>
+    <div id="roomLobby" hidden>
+      <div class="code"><small data-t="code"></small><b id="roomCode"></b></div>
+      <ul id="roomPlayers"></ul>
+      <div id="roomHost"><div class="lvlpick"><button id="roomPrev" class="round">◀</button><b id="roomLvl"></b><button id="roomNext" class="round">▶</button></div><button id="btnStart" class="btn" data-t="start"></button></div>
+      <p id="roomWait" class="hint" data-t="waiting"></p>
+    </div>
+    <p id="roomErr" class="err"></p>
+    <button id="btnRoomBack" class="btn2" data-t="menu"></button>
+  </div>
+</div>
+
+<div id="results" class="overlay" hidden>
+  <div class="card">
+    <h2 id="resTitle"></h2>
+    <div id="resStars"></div>
+    <p id="resSub"></p>
+    <ol id="resList"></ol>
+    <div id="resCoins"></div>
+    <div id="resMsgs"></div>
+    <div class="btns"><button id="btnAgain" class="btn2"></button><button id="btnNext" class="btn"></button></div>
+    <p id="resWait" class="hint" data-t="waiting" hidden></p>
+    <button id="btnMenu" class="link"></button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>

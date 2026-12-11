@@ -1,0 +1,31 @@
+# Santa Surfer – servern: relästationen för lopp mot vänner (rum med fyra bokstäver) + vänner, julklappar och push.
+# Driftsätt: bash tools/server-deploy.sh  (första gången med --secrets). Kontraktet: API.md.
+# Hemligheter: APNS_KEY = Apples .p8 (teamnyckeln LSUKCX663J), TEST_NYCKEL = nyckeln för /test/stada.
+name = "santasurfer"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+routes = [{ pattern = "santasurfer.8bitcat.io", custom_domain = true }]
+
+[vars]
+TEAM_ID = "GYTVJ3CTBJ"
+TOPIC = "io.eightbitcat.santasurfer"
+APNS_KEY_ID = "LSUKCX663J"
+
+# Rum: en Durable Object per rumskod – reläet (JSON-text över WebSocket).
+[[durable_objects.bindings]]
+name = "RUM"
+class_name = "Rum"
+
+# Hub: EN Durable Object för spelare, vänner, push-token och brevlådor (SQLite).
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Rum"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Hub"]

@@ -1,0 +1,113 @@
+// Fysiken för en åkare (spelaren, datortomtarna och balansprovet använder samma kod). Ren JS utan three.
+import { groundY, slopeAt, bankSlope, EDGE, onIce } from './track.js';
+
+export const G = 9.8, TAU = Math.PI * 2, FLIP = 7.2; // volt: radianer per sekund
+
+export const UPS = ['hill', 'sled', 'income'];
+export const MAXUP = 25;
+export function upCost(kind, lvl) { return Math.round({ hill: 30, sled: 45, income: 60 }[kind] * Math.pow(1.36, lvl)); }
+export function stats(up) {
+  return {
+    launch: 13 + 3.2 * up.hill,                 // m/s när man lämnar startbackens kant
+    mu: 0.075 * Math.pow(0.93, up.sled),          // friktion
+    drag: 0.0042 * Math.pow(0.935, up.sled),      // luftmotstånd (styr toppfarten)
+    income: 1 + 0.5 * up.income,                 // gånger mynt
+  };
+}
+
+export function newRider(T, up) {
+  return { T, st: stats(up), s: 0, dx: 0, y: groundY(T, 0, 0), vy: 0, v: 0, vx: 0, air: false, airT: 0, rot: 0, goal: 0, dir: 0,
+    crashT: 0, boostT: 0, stillT: 0, coins: 0, flips: 0, done: null, oi: 0, t: 0, finishT: 0, taken: new Set() };
+}
+// startbacken: tomten lämnar hoppkanten (LIP m över marken) i luften. Perfekt hopp (tryck vid kanten) ger mer fart och höjd.
+export const LIP = 0.9, towerH = (lvl) => 5 + 2 * lvl;
+export function launch(R, perfect = false) {
+  R.v = R.st.launch * (perfect ? 1.12 : 1); R.t = 0; R.s = 0;
+  R.air = true; R.y = groundY(R.T, 0, R.dx) + LIP; R.vy = R.v * (perfect ? 0.3 : 0.2); R.airT = 0; R.rot = 0; R.goal = 0; R.dir = 0;
+}
+
+// inp: { steer: -1..1, flip: -1|0|1 }. ev: lista som får händelser ({t:'gift'|'hit'|'boost'|'land'|'crash'|'flip'|'air'|'takeoff'|'finish'|'stop', ...})
+export function step(R, inp, dt, ev) {
+  const T = R.T, st = R.st;
+  if (R.done === 'stop') return;
+  R.t += dt;
+  const crashed = R.crashT > 0; if (crashed) R.crashT -= dt;
+  // sidled
+  const steer = crashed ? 0 : (inp.steer || 0);
+  const latMax = 7 + R.v * 0.2;
+  const target = steer * latMax - (R.air ? 0 : bankSlope(R.dx) * 7);
+  R.vx += (target - R.vx) * Math.min(1, dt * 6);
+  R.dx += R.vx * dt;
+  if (Math.abs(R.dx) > EDGE) { R.dx = Math.sign(R.dx) * EDGE; R.vx = 0; }
+  // framåt
+  const sl = slopeAt(T, R.s);
+  let a;
+  if (!R.air) {
+    const c = 1 / Math.sqrt(1 + sl * sl), sn = sl * c;
+    const mu = st.mu * (onIce(T, R.s) ? 0.2 : 1) + 0.04 * Math.abs(bankSlope(R.dx));
+    a = -G * sn - mu * G * c - st.drag * R.v * R.v;
+  } else a = -st.drag * 0.6 * R.v * R.v;
+  if (R.boostT > 0) { a += 7; R.boostT -= dt; }
+  if (R.done === 'finish') a -= 3;                     // bromsar in efter målet
+  R.v = Math.max(0, R.v + a * dt);
+  const s0 = R.s; R.s += R.v * dt;
+  // höjd: följ marken, eller flyg om marken faller bort fortare än en kastbana
+  const gy = groundY(T, R.s, R.dx);
+  if (R.air) {
+    R.vy -= G * dt; R.y += R.vy * dt; R.airT += dt;
+    if (!crashed && inp.flip) {
+      if (!R.dir) R.dir = inp.flip;
+      R.rot += R.dir * FLIP * dt;
+      R.goal = R.dir * Math.ceil(Math.abs(R.rot) / TAU - 0.03) * TAU;
+    } else if (R.dir && Math.abs(R.rot) < Math.abs(R.goal)) {
+      R.rot += R.dir * FLIP * dt; if (Math.abs(R.rot) > Math.abs(R.goal)) R.rot = R.goal;
+    }
+    if (R.y <= gy) land(R, gy, ev);
+  } else {
+    const yb = R.y + R.vy * dt - 0.5 * G * dt * dt;
+    if (gy < yb - 0.05 && R.v > 6) { R.air = true; R.y = yb; R.vy -= G * dt; R.airT = 0; R.rot = 0; R.goal = 0; R.dir = 0; ev.push({ t: 'takeoff' }); }
+    else { R.vy = (gy - R.y) / dt; R.y = gy; if (R.vy > 0 && R.vy > R.v * 0.7) R.vy = R.v * 0.7; }
+  }
+  // föremål som passerades den här bildrutan
+  const O = T.objs;
+  while (R.oi < O.length && O[R.oi].s < s0 - 4) R.oi++;
+  for (let i = R.oi; i < O.length && O[i].s <= R.s + 0.5; i++) {
+    const o = O[i]; if (R.taken.has(o.id)) continue;
+    if (o.k === 'gift') {
+      if (o.s > R.s || o.s < s0 - 0.6) continue;
+      const gyo = groundY(T, o.s, o.dx) + o.air + 0.5;
+      if (Math.abs(R.dx - o.dx) < 1.5 && Math.abs(R.y + 0.6 - gyo) < 1.9) { R.taken.add(o.id); const c = o.v * st.income; R.coins += c; ev.push({ t: 'gift', o, c }); }
+    } else if (o.k === 'obst') {
+      if (o.s > R.s || o.s < s0 - 0.6) continue;
+      if (Math.abs(R.dx - o.dx) < o.r + 0.55 && R.y - groundY(T, o.s, o.dx) < o.hgt) {
+        R.taken.add(o.id); R.v *= 0.55; R.crashT = Math.max(R.crashT, 0.5); R.vx = Math.sign(R.dx - o.dx || 1) * 4; ev.push({ t: 'hit', o });
+      }
+    } else if (o.k === 'boost') {
+      if (R.air || R.s < o.s || s0 > o.s + o.len) continue;
+      if (Math.abs(R.dx - o.dx) < 1.9) { R.taken.add(o.id); R.boostT = 1.2; R.v += 3; ev.push({ t: 'boost', o }); }
+    }
+  }
+  // mål och stopp
+  if (!R.done && R.s >= T.len) { R.done = 'finish'; R.finishT = R.t; ev.push({ t: 'finish' }); }
+  if (!R.air && R.v < 1.0) { R.stillT += dt; if (R.stillT > 1.0) { if (R.done !== 'finish') { R.done = 'stop'; ev.push({ t: 'stop' }); } else R.done = 'stop'; } }
+  else R.stillT = 0;
+}
+
+function land(R, gy, ev) {
+  R.air = false; R.y = gy;
+  const left = Math.abs(R.goal - R.rot), n = Math.round(Math.abs(R.goal) / TAU), st = R.st;
+  if (left > 0.9) { R.v *= 0.45; R.crashT = 0.9; ev.push({ t: 'crash' }); }
+  else {
+    if (n > 0) { R.v += 3 * n; R.boostT = Math.max(R.boostT, 0.5 + 0.4 * n); R.flips += n; const c = 5 * n * st.income; R.coins += c; ev.push({ t: 'flip', n, c, back: R.dir < 0 }); }
+    if (R.airT > 0.8) { const c = Math.round(R.airT * 2) * st.income; R.coins += c; ev.push({ t: 'air', time: R.airT, c }); }
+    ev.push({ t: 'land' });
+  }
+  R.rot = 0; R.goal = 0; R.dir = 0; R.vy = slopeAt(R.T, R.s) * R.v;
+}
+
+// hur länge åkaren flyger till (ungefär) – för datortomtarna och provet
+export function airLeft(R) {
+  let y = R.y, vy = R.vy, s = R.s, t = 0;
+  while (t < 4) { t += 0.05; vy -= G * 0.05; y += vy * 0.05; s += R.v * 0.05; if (y <= groundY(R.T, s, R.dx)) break; }
+  return t;
+}

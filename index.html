@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3f8fe6">
+<title>Santa Surfer</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="dim">
+  <div class="top">
+    <div id="place" class="chip big"></div>
+    <div id="dist" class="chip">0 m</div>
+    <div class="chip"><i class="coin"></i> <span id="hudCoins">0</span></div>
+  </div>
+  <div id="levelTitle"></div>
+  <div id="prog"></div>
+  <div id="gauge"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="bg"/><circle cx="50" cy="50" r="42" class="fg"/></svg><b id="speed">0</b><small>km/h</small><span id="flame" hidden>🔥</span></div>
+  <div id="flashes"></div>
+  <div id="floaters"></div>
+</div>
+<div id="joy" hidden><i id="knob"></i></div>
+<div id="timing" hidden><i id="timingFill"></i><span class="zone"></span></div>
+
+<!-- startskärmen: allt viktigt ett tryck bort -->
+<div id="menu" hidden>
+  <header class="mtop">
+    <button id="btnCoins" class="pill"><i class="coin"></i><b id="menuCoins">0</b><span class="plus">+</span></button>
+    <div class="mtop-r">
+      <button id="btnDaily" class="ice-btn"><span>🎁</span><i id="dailyBadge" class="badge" hidden>!</i></button>
+      <button id="btnSettings" class="ice-btn"><span>⚙️</span></button>
+    </div>
+  </header>
+  <div class="logo" aria-label="Santa Surfer"><span class="l1">SANTA</span><span class="l2">SURFER</span></div>
+  <nav class="side">
+    <button class="side-btn" data-panel="map"><span>🗺️</span><b data-t="tabMap"></b></button>
+    <button class="side-btn" data-panel="santas"><span>🎅</span><b data-t="tabSantas"></b></button>
+    <button class="side-btn" data-panel="shop"><span>🛍️</span><b data-t="tabShop"></b><i id="shopBadge" class="badge" hidden>!</i></button>
+    <button class="side-btn" data-panel="friends"><span>👥</span><b data-t="tabFriends"></b><i id="friendsBadge" class="badge live" hidden></i></button>
+  </nav>
+  <div class="mbottom">
+    <div class="lvlbar">
+      <button id="lvlPrev" class="arrow" aria-label="◀">◀</button>
+      <button id="lvlRibbon" class="lvlribbon"><span id="lvlFace" class="face"></span><span class="lt"><b id="lvlName"></b><small id="lvlInfo"></small></span><span id="lvlStars" class="stars"></span></button>
+      <button id="lvlNext" class="arrow" aria-label="▶">▶</button>
+    </div>
+    <div id="goal"></div>
+    <div id="ups"></div>
+    <button id="btnPlay" class="go"><span data-t="playBtn"></span></button>
+    <p class="hint" data-t="play"></p>
+  </div>
+</div>
+
+<!-- en ruta i taget: banor, tomtar, butik, vänner, inställningar, dagens gåva -->
+<div id="panel" class="pwrap" hidden>
+  <div class="frame">
+    <div class="ribbon"><span id="panelTitle"></span></div>
+    <button id="panelClose" class="xbtn" aria-label="✕">✕</button>
+    <div id="panelBody" class="pbody"></div>
+  </div>
+</div>
+
+<div id="results" class="pwrap" hidden>
+  <div class="frame res">
+    <div class="ribbon"><span id="resTitle"></span></div>
+    <div id="resStars"></div>
+    <p id="resSub"></p>
+    <ol id="resList"></ol>
+    <div id="resCoins"></div>
+    <div id="resMsgs"></div>
+    <div class="btns"><button id="btnAgain" class="btn blue"></button><button id="btnNext" class="btn green"></button></div>
+    <p id="resWait" class="hint dark" data-t="waiting" hidden></p>
+    <button id="btnMenu" class="link"></button>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
