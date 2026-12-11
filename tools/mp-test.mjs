@@ -13,10 +13,10 @@ async function player(name, suit) {
   return p;
 }
 const A = await player('Carl', 0), B = await player('Henry', 2);
-await A.click('#btnFriends'); await A.click('#btnCreate');
+await A.click('.side-btn[data-panel=friends]'); await A.click('#btnCreate');
 await A.waitForFunction(() => window.__ss.G.online?.me > 0, null, { timeout: 20000 });
 const code = await A.evaluate(() => window.__ss.G.online.code);
-await B.click('#btnFriends'); await B.fill('#codeIn', code); await B.click('#btnJoin');
+await B.click('.side-btn[data-panel=friends]'); await B.fill('#codeIn', code); await B.click('#btnJoin');
 await A.waitForFunction(() => window.__ss.G.online.peers.size === 1 && [...window.__ss.G.online.peers.values()][0].name === 'Henry', null, { timeout: 20000 });
 await A.screenshot({ path: out + 'mp-lobby.png' });
 await A.click('#btnStart');

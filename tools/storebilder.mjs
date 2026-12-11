@@ -1,0 +1,137 @@
+// Stående skärmbilder till App Store ur spelet självt, med en rubrik i spelets typsnitt överst (planen «fler
+// nedladdningar» 2026-12-07: stående bilder med rubrik).
+//   node tools/serve.mjs   (port 8964, i ett annat fönster)
+//   node tools/storebilder.mjs [en|sv] [iphone|ipad]   → app/store/skarmbilder/<en|sv>/iphone-N.png (1206×2622) + ipad-N.png (2064×2752)
+//   GRANSKNING=1 node tools/storebilder.mjs en iphone   → också app/store/iap/granskning.jpg (butiken, 1242×2208)
+// En bot styr tomten (samma botInput som datortomtarna). Vännerna i bilderna är påhittade (servern mockas).
+import { createRequire } from 'module';
+import { mkdirSync } from 'fs';
+import { execFileSync } from 'child_process';
+const require = createRequire('D:/GamesProjects/sifferkriget/tools/_npm/');
+const { chromium } = require('playwright');
+const ROOT = 'D:/GamesProjects/santa-surfer/';
+const base = process.env.BASE || 'http://localhost:8964/';
+const SPRAK = process.argv[2] ? [process.argv[2]] : ['en', 'sv'];
+const ENHETER = process.argv[3] ? [process.argv[3]] : ['iphone', 'ipad'];
+const ENHET = { iphone: { vp: [402, 874], dpr: 3 }, ipad: { vp: [1032, 1376], dpr: 2 } };
+const RUBRIK = {
+  en: ['Christmas sled racing!', 'Tap at the edge for a perfect jump', 'Flip for speed and coins', 'Race your friends', 'Unlock nine Santas', 'Win all the stars'],
+  sv: ['Slädrace i juletid!', 'Tryck vid kanten – perfekt hopp', 'Volter ger fart och mynt', 'Tävla mot dina vänner', 'Lås upp nio tomtar', 'Vinn alla stjärnor'],
+};
+const browser = await chromium.launch({ headless: true, channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
+const fel = [];
+
+async function sida(enhet, lang, save) {
+  const E = ENHET[enhet];
+  const ctx = await browser.newContext({ viewport: { width: E.vp[0], height: E.vp[1] }, deviceScaleFactor: E.dpr, isMobile: true, hasTouch: true, locale: lang === 'en' ? 'en-US' : 'sv-SE' });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => fel.push(`${enhet}/${lang}: ${e.message}`));
+  await p.route('https://santasurfer.8bitcat.io/**', (r) => {
+    const u = new URL(r.request().url()).pathname;
+    const svar = u === '/registrera' ? { ok: true, kod: 'SANTA7' }
+      : u === '/van/lista' ? { ok: true, vanner: [{ kod: 'HENRY2', namn: 'Henry', inne: true, rum: null }, { kod: 'DORIS4', namn: 'Doris', inne: true, rum: null }, { kod: 'SAMMY9', namn: 'Sam', inne: false, rum: null }] }
+        : u === '/brevlada' ? { ok: true, saker: [] } : { ok: true };
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(svar) });
+  });
+  await p.addInitScript((s) => { localStorage.setItem('santasurfer.save', JSON.stringify(s)); }, save);
+  await p.goto(`${base}?lang=${lang}`);
+  await p.waitForSelector('#menu:not([hidden])', { timeout: 60000 });
+  await p.waitForTimeout(1500);
+  return p;
+}
+async function rubrik(p, text) {
+  await p.evaluate((text) => {
+    let el = document.getElementById('__rubrik');
+    if (!el) {
+      el = document.createElement('div'); el.id = '__rubrik';
+      el.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:50;padding:calc(env(safe-area-inset-top) + 4.2vh) 6vw 5vh;text-align:center;font-family:"Lilita One",sans-serif;font-size:min(9.5vw,74px);line-height:1.02;color:#fff;letter-spacing:.5px;pointer-events:none;' +
+        'background:linear-gradient(rgba(21,86,168,.92) 0%,rgba(47,134,230,.78) 70%,rgba(47,134,230,0) 100%);' +
+        'text-shadow:3px 3px 0 #a3121f,-3px 3px 0 #a3121f,3px -3px 0 #a3121f,-3px -3px 0 #a3121f,0 4px 0 #a3121f,0 7px 0 #6b0a14,0 10px 18px rgba(0,0,0,.3)';
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    for (const s of ['.mtop', '.logo', '#hud .top', '#levelTitle']) document.querySelectorAll(s).forEach((x) => { x.style.visibility = 'hidden'; });
+  }, text);
+  await p.waitForTimeout(300);
+}
+async function bot(p) {
+  await p.evaluate(async () => {
+    const { botInput } = await import('/js/bot.js'); const { G } = window.__ss;
+    const press = (code, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code })); let held = new Set();
+    window.__flipLock = false;
+    setInterval(() => {
+      if (G.mode !== 'run') return; const i = botInput(G.me.R, 1); const want = new Set();
+      if (i.steer < -0.3) want.add('ArrowLeft'); if (i.steer > 0.3) want.add('ArrowRight'); if (i.flip > 0 || window.__flipLock) want.add('ArrowUp');
+      for (const k of held) if (!want.has(k)) press(k, false); for (const k of want) if (!held.has(k)) press(k, true); held = want;
+    }, 30);
+  });
+}
+const START = { level: 9, sel: 9, coins: 4250, up: { hill: 9, sled: 8, income: 4 }, stars: { 1: 3, 2: 3, 3: 3, 4: 2, 5: 3, 6: 3, 7: 2, 8: 3 }, best: { 9: 1400 }, races: 0, name: 'Santa', suit: 0, kop: {}, hints: { steer: 1, flip: 1 } };
+
+for (const lang of SPRAK) for (const enhet of ENHETER) {
+  const ut = `${ROOT}app/store/skarmbilder/${lang}/`; mkdirSync(ut, { recursive: true });
+  const R = RUBRIK[lang];
+  const spara = async (p, n) => { await p.screenshot({ path: `${ut}${enhet}-${n}.png` }); console.log(`${lang}/${enhet}-${n}`); };
+
+  // 1 startskärmen
+  let p = await sida(enhet, lang, START);
+  await rubrik(p, R[0]); await spara(p, 1);
+
+  // 2 nedfarten i hoppbacken med perfekt hopp
+  await p.evaluate(() => document.getElementById('btnPlay').click());
+  await p.waitForFunction(() => window.__ss.G.me.drop?.u > 0.82, null, { timeout: 20000 });
+  await p.keyboard.press('Space');
+  await p.waitForTimeout(120);
+  await rubrik(p, R[1]); await spara(p, 2);
+
+  // 3 en volt i luften med de andra tomtarna
+  await bot(p);
+  await p.waitForFunction(() => { const R = window.__ss.G.me.R; return window.__ss.G.mode === 'run' && R.s > 60; }, null, { timeout: 90000 });
+  await p.evaluate(() => { const G = window.__ss.G; setInterval(() => { window.__flipLock = G.mode === 'run' && G.me.R.air && G.me.R.airT < 0.5; }, 20); });
+  const volt = await p.waitForFunction(() => { const G = window.__ss.G, R = G.me.R, a = Math.abs(R.rot) % 6.283; return G.mode === 'run' && R.air && a > 1.3 && a < 2.3; }, null, { timeout: 150000, polling: 'raf' }).then(() => true, () => false);
+  if (!volt) fel.push(`${enhet}/${lang}: ingen volt fångad`);
+  await rubrik(p, R[2]); await spara(p, 3);
+  await p.context().close();
+
+  // 4 vänner: rummet med inbjudningar
+  p = await sida(enhet, lang, { ...START, name: lang === 'sv' ? 'Carl' : 'Carl' });
+  await p.evaluate(() => document.querySelector('.side-btn[data-panel=friends]').click());
+  await p.waitForTimeout(600);
+  await p.evaluate(() => document.getElementById('btnCreate').click());
+  await p.waitForFunction(() => window.__ss.G.online?.me > 0, null, { timeout: 20000 }).catch(() => {});
+  await p.waitForTimeout(800);
+  await rubrik(p, R[3]); await spara(p, 4);
+  await p.context().close();
+
+  // 5 tomtarna (alla köpta, guld vald)
+  p = await sida(enhet, lang, { ...START, level: 26, sel: 9, suit: 8, kop: { allsuits: true } });
+  await p.evaluate(() => document.querySelector('.side-btn[data-panel=santas]').click());
+  await p.waitForTimeout(800);
+  await rubrik(p, R[4]); await spara(p, 5);
+  await p.context().close();
+
+  // 6 resultat: vinst med tre stjärnor på en kort bana
+  p = await sida(enhet, lang, { ...START, level: 3, sel: 2, up: { hill: 14, sled: 14, income: 6 } });
+  await p.evaluate(() => document.getElementById('btnPlay').click());
+  await p.waitForFunction(() => window.__ss.G.me.drop?.u > 0.82, null, { timeout: 20000 });
+  await p.keyboard.press('Space'); await bot(p);
+  await p.waitForSelector('#results:not([hidden])', { timeout: 240000 });
+  await p.waitForTimeout(1300);
+  await rubrik(p, R[5]); await spara(p, 6);
+  await p.context().close();
+
+  // granskningsbilden för köpen: butiken
+  if (process.env.GRANSKNING && enhet === 'iphone' && lang === 'en') {
+    p = await sida(enhet, lang, { ...START, kop: {} });
+    await p.evaluate(() => document.getElementById('btnCoins').click());
+    await p.waitForTimeout(800);
+    mkdirSync(`${ROOT}app/store/iap`, { recursive: true });
+    const tmp = `${ROOT}app/store/iap/granskning.png`;
+    await p.screenshot({ path: tmp });
+    execFileSync('python', ['-c', `from PIL import Image; Image.open(r'${tmp}').convert('RGB').resize((1242, 2208)).save(r'${ROOT}app/store/iap/granskning.jpg', quality=90)`]);
+    console.log('app/store/iap/granskning.jpg');
+    await p.context().close();
+  }
+}
+await browser.close();
+console.log(fel.length ? 'FEL:\n' + fel.join('\n') : 'inga fel');

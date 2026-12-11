@@ -236,7 +236,7 @@ function camFollow(dt, snap) {
     // på toppen och i nedfarten: snett framifrån-sidan, så att hela tornet och backen syns
     const H = r.tower.H, lip = r.tower.group.position;
     if (G.mode === 'drop') { want.copy(lip).addScaledVector(side, 7 + H * 0.35).addScaledVector(fwd, 4 + H * 0.2); want.y = lip.y + 3 + H * 0.45; look.copy(F); look.y -= 1; }
-    else { want.copy(F).addScaledVector(fwd, -6.5).addScaledVector(side, 0.8); want.y = F.y + 3.8; look.copy(F).addScaledVector(fwd, 8); look.y = F.y - 2.2; }
+    else { want.copy(F).addScaledVector(fwd, -5.6).addScaledVector(side, 0.9); want.y = F.y + 5.2; look.copy(F).addScaledVector(fwd, 7).addScaledVector(side, -0.9); look.y = F.y - 3.4; }
   }
   const k = snap ? 1 : 1 - Math.exp(-dt * 7), ky = snap ? 1 : 1 - Math.exp(-dt * (run ? (R.air ? 6 : 3.5) : 7));
   G.camPos.x += (want.x - G.camPos.x) * k; G.camPos.z += (want.z - G.camPos.z) * k; G.camPos.y += (want.y - G.camPos.y) * ky;
@@ -245,7 +245,7 @@ function camFollow(dt, snap) {
   if (G.shake > 0) { camera.position.x += (Math.random() - 0.5) * G.shake; camera.position.y += (Math.random() - 0.5) * G.shake; G.shake = Math.max(0, G.shake - dt * 1.5); }
   camera.lookAt(G.camLook);
   // med menyn uppe: flytta bilden uppåt så att tomten syns ovanför menyn
-  const off = G.mode === 'menu' && !$('menu').hidden ? innerHeight * 0.3 : 0; G.viewOff = (G.viewOff || 0) + (off - (G.viewOff || 0)) * (snap ? 1 : Math.min(1, dt * 5));
+  const off = G.mode === 'menu' && !$('menu').hidden ? innerHeight * 0.17 : 0; G.viewOff = (G.viewOff || 0) + (off - (G.viewOff || 0)) * (snap ? 1 : Math.min(1, dt * 5));
   if (G.viewOff > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, G.viewOff, innerWidth, innerHeight); else camera.clearViewOffset();
   const fov = 62 + (run ? Math.min(20, R.v * 0.3) : 0); if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
   sun.position.set(F.x + 12, F.y + 30, F.z + 6); sun.target.position.copy(F);
@@ -277,7 +277,7 @@ function endRace() {
   if (fin && L === save.level) { save.level++; save.sel = save.level; const i = UNLOCKS.indexOf(save.level); if (i > 0 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[i] })); save.suit = i; happy = 'suit'; } }
   else if (fin && save.sel === L && L < save.level) save.sel = Math.min(save.level, L + 1);
   save.hints.steer = 1; save.races++; if (place === 1 && n > 1 && fin) save.wins++; persist();
-  if (G.online) { const codes = [...G.online.peers.values()].map((p) => p.van).filter(Boolean); if (codes.length) FR.race?.(codes); }
+  if (happy === 'win' && save.wins === 1) FR.firstWin?.();          // värvningen: den som bjöd in får 500 mynt
   setTimeout(() => { if (save.races >= 1) askOnce(); if (happy) happyMoment(happy, save.days); }, 2600);
   G.results = { fin, place, n, earned, stars, msgs };
   if (G.online) G.online.send({ t: 'res', s: Math.round(R.s), ft: R.finishT || 0 });
@@ -675,7 +675,7 @@ function openFromNotice(d = {}) {
   else if (d.open === 'friends') openPanel('friends');
 }
 startNotify(openFromNotice);
-FR.startFriends?.({ name: () => save.name || t('santaName'), room: () => G.online?.code || null, level: () => save.level })
+FR.startFriends?.({ name: () => save.name || t('santaName'), room: () => G.online?.code || null, level: () => `${t('level', { n: save.sel })} · ${tier(save.sel).name}` })
   ?.then?.(() => { renderMenu(); if (panel === 'friends') renderPanel(); takeMail(); }).catch?.(() => {});
 setInterval(() => { if (G.mode === 'menu') { if (panel === 'friends' && !G.online) FR.list?.().then?.(() => panel === 'friends' && !G.online && renderPanel()); renderMenu(); } }, 30000);
 // presenter från vänner (brevlådan på servern)

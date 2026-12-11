@@ -10,7 +10,7 @@ export const SERVER = (() => {
   try { const a = new URLSearchParams(location.search).get('api'); if (a && /^https?:\/\//.test(a)) return a.replace(/\/$/, ''); } catch { /* ingen location */ }
   return 'https://santasurfer.8bitcat.io';
 })();
-// code = min vänkod · friends = [{kod, namn, inne, rum, bana}] · mail = väntande brev [{id, typ:'mynt', belopp, fran, namn, varfor}]
+// code = min vänkod · friends = [{kod, namn, inne, rum, bana}] · mail = väntande brev [{id, typ:'mynt', belopp, coins, fran, namn, varfor}]
 // online = senaste anropet nådde servern · error = senaste felet (serverns «fel» eller INGEN KONTAKT) · status = HTTP-status
 export const V = { code: null, friends: [], mail: [], online: false, error: '', status: 0, fetched: 0 };
 let nameFn = () => 'Tomte', roomFn = () => null, levelFn = () => null, beatT = null, visListen = false;
@@ -94,7 +94,13 @@ export async function invite(codes, room, levelName) {
 // julklapp: 100 mynt till vännen, en per vän och dag → true/false
 export async function gift(code) { return !!(await api('/present', { till: cleanCode(code) })); }
 // brevlådan: julklappar (100 mynt) och värvningsmynt (500). Anroparen ger dem till spelaren med takeMail().
-export async function mailbox() { const j = await api('/brevlada'); if (j?.saker?.length) V.mail.push(...j.saker); V.fetched = Date.now(); return V.mail; }
+// Varje brev får också `coins` (= belopp när typ är 'mynt'), så att spelet kan summera m.coins.
+export async function mailbox() {
+  const j = await api('/brevlada');
+  if (j?.saker?.length) V.mail.push(...j.saker.map((s) => ({ ...s, coins: s.typ === 'mynt' ? s.belopp | 0 : 0 })));
+  V.fetched = Date.now();
+  return V.mail;
+}
 export const takeMail = () => V.mail.splice(0);
 // spelarens första vunna lopp (värvningsbelöningen till den som bjöd in); servern bryr sig bara om första gången
 export const firstWin = () => api('/forsta-vinst');

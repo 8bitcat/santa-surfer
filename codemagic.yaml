@@ -1,6 +1,6 @@
 # Santa Surfer som iOS-app: Codemagic bygger app/ (Capacitor) på en Mac i molnet och skickar bygget till App Store
 # Connect/TestFlight – samma upplägg som Backstreet Racing (knuffrakan). Se D:\GamesProjects\APPSTORE-AUTOMATION.md.
-#   Starta: node D:/GamesProjects/snabbfilen/app/tools/codemagic.mjs start <CODEMAGIC_APP_ID> ios-testflight main
+#   Starta: node D:/GamesProjects/snabbfilen/app/tools/codemagic.mjs start 6b1c7022510cb965516fe8f3 ios-testflight main
 #   Codemagic-appen och signeringsnyckeln skapades av app/tools/ny-app.mjs.
 workflows:
   ios-testflight:
