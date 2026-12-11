@@ -2,7 +2,9 @@
 // Servern skickar bara vidare. Värden (lägst id) bestämmer bana och startar loppet.
 export const SERVER = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('srv')) || 'wss://santasurfer.8bitcat.io'; // ?srv= bara för prov
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-export const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.random() * LETTERS.length | 0]).join('');
+// appen är 4+: slumpa om koder som blir fula ord (en, sv) eller religiösa namn
+const FULT = /FUCK|FUK|SHIT|CUNT|DICK|COCK|SLUT|ANAL|ANUS|RAPE|NAZI|KKK|SEX|PISS|PORN|TWAT|WANK|KUK|FAN|HORA|FITT|BAJS|ALAH|ALLAH|JESU|GUD|HELL|DAMN|ASS|TIT|NGR|NIG|FAG|HOMO|JEW|PEN/;
+export const newCode = () => { let c; do c = Array.from({ length: 4 }, () => LETTERS[Math.random() * LETTERS.length | 0]).join(''); while (FULT.test(c)); return c; };
 
 export function connect(code, name, suit, hill, on, van = '') {   // van = spelarens vänkod (för «lägg till som vän»)
   const ws = new WebSocket(`${SERVER}/rum/${code}?namn=${encodeURIComponent(name)}`);

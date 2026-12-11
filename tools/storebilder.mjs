@@ -13,6 +13,8 @@ const ROOT = 'D:/GamesProjects/santa-surfer/';
 const base = process.env.BASE || 'http://localhost:8964/';
 const SPRAK = process.argv[2] ? [process.argv[2]] : ['en', 'sv'];
 const ENHETER = process.argv[3] ? [process.argv[3]] : ['iphone', 'ipad'];
+const BARA = process.env.BARA ? process.env.BARA.split(',').map(Number) : null;   // BARA=4 → bara bild 4
+const med = (n) => !BARA || BARA.includes(n);
 const ENHET = { iphone: { vp: [402, 874], dpr: 3 }, ipad: { vp: [1032, 1376], dpr: 2 } };
 const RUBRIK = {
   en: ['Christmas sled racing!', 'Tap at the edge for a perfect jump', 'Flip for speed and coins', 'Race your friends', 'Unlock nine Santas', 'Win all the stars'],
@@ -73,8 +75,10 @@ for (const lang of SPRAK) for (const enhet of ENHETER) {
   const R = RUBRIK[lang];
   const spara = async (p, n) => { await p.screenshot({ path: `${ut}${enhet}-${n}.png` }); console.log(`${lang}/${enhet}-${n}`); };
 
+  let p;
+  if (med(1) || med(2) || med(3)) {
   // 1 startskärmen
-  let p = await sida(enhet, lang, START);
+  p = await sida(enhet, lang, START);
   await rubrik(p, R[0]); await spara(p, 1);
 
   // 2 nedfarten i hoppbacken med perfekt hopp
@@ -92,25 +96,33 @@ for (const lang of SPRAK) for (const enhet of ENHETER) {
   if (!volt) fel.push(`${enhet}/${lang}: ingen volt fångad`);
   await rubrik(p, R[2]); await spara(p, 3);
   await p.context().close();
+  }
 
   // 4 vänner: rummet med inbjudningar
+  if (med(4)) {
   p = await sida(enhet, lang, { ...START, name: lang === 'sv' ? 'Carl' : 'Carl' });
   await p.evaluate(() => document.querySelector('.side-btn[data-panel=friends]').click());
   await p.waitForTimeout(600);
   await p.evaluate(() => document.getElementById('btnCreate').click());
   await p.waitForFunction(() => window.__ss.G.online?.me > 0, null, { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(800);
+  // koden slumpas; i butiksbilden visar vi alltid ett neutralt ord
+  await p.evaluate(() => { const b = document.querySelector('.roomcode b'); if (b) b.textContent = 'SNOW'; });
   await rubrik(p, R[3]); await spara(p, 4);
   await p.context().close();
+  }
 
   // 5 tomtarna (alla köpta, guld vald)
+  if (med(5)) {
   p = await sida(enhet, lang, { ...START, level: 26, sel: 9, suit: 8, kop: { allsuits: true } });
   await p.evaluate(() => document.querySelector('.side-btn[data-panel=santas]').click());
   await p.waitForTimeout(800);
   await rubrik(p, R[4]); await spara(p, 5);
   await p.context().close();
+  }
 
   // 6 resultat: vinst med tre stjärnor på en kort bana
+  if (med(6)) {
   p = await sida(enhet, lang, { ...START, level: 3, sel: 2, up: { hill: 14, sled: 14, income: 6 } });
   await p.evaluate(() => document.getElementById('btnPlay').click());
   await p.waitForFunction(() => window.__ss.G.me.drop?.u > 0.82, null, { timeout: 20000 });
@@ -119,6 +131,7 @@ for (const lang of SPRAK) for (const enhet of ENHETER) {
   await p.waitForTimeout(1300);
   await rubrik(p, R[5]); await spara(p, 6);
   await p.context().close();
+  }
 
   // granskningsbilden för köpen: butiken
   if (process.env.GRANSKNING && enhet === 'iphone' && lang === 'en') {
