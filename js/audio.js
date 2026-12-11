@@ -15,8 +15,9 @@ const SFX = {
   boost: [['boost'], 0.55], jump: [['jump'], 0.45], land: [['land', 'land2'], 0.45], flip: [['flip'], 0.4],
   launch: [['launch'], 0.55], count: [['count'], 0.5], go: [['go'], 0.6], finish: [['finish'], 0.6],
   buy: [['buy'], 0.5], no: [['no'], 0.5], click: [['click'], 0.4],
+  train: [['train'], 0.55], tackle: [['tackle'], 0.65], bell: [['bell'], 0.5], bump: [['moguls'], 0.45],
 };
-const LOOPS = ['wind', 'runners'];
+const LOOPS = ['wind', 'runners', 'drift', 'chug'];
 const SONGS = ['menu', 'race'];
 const buf = {};            // fil → AudioBuffer (null = gick inte att ladda)
 const pending = {};        // fil → Promise
@@ -34,7 +35,7 @@ function load(file, path) {
 const sfxPath = (f) => `audio/sfx/${f}.m4a`;
 function preload() {
   // slingorna först (hörs hela loppet), sedan effekterna, sist menymusiken; inget av det blockerar starten
-  Promise.all(LOOPS.map((f) => load(f, sfxPath(f)))).then(startLoops);
+  LOOPS.forEach((f) => load(f, sfxPath(f)).then((b) => b && setLoop(f, b)));
   const files = [...new Set(Object.values(SFX).flatMap(([f]) => f))];
   files.reduce((p, f) => p.then(() => load(f, sfxPath(f))), Promise.resolve())
     .then(() => load('m_menu', 'audio/music/menu.m4a'));
@@ -52,6 +53,9 @@ export function unlock() {
   windNoise = ac.createBufferSource(); windNoise.buffer = nb; windNoise.loop = true;
   windF = ac.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 500; windF.Q.value = 0.7;
   windG = ac.createGain(); windG.gain.value = 0; windNoise.connect(windF).connect(windG).connect(sfxBus); windNoise.start();
+  // reservslingor för snöspray och tåget tills filerna finns
+  setLoop('drift', synthBuf(1, (i, sr) => (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / sr * 2 * Math.PI * 3)), 4000));
+  setLoop('chug', synthBuf(1, (i, sr) => { const p = (i / sr * 4) % 1; return (Math.random() * 2 - 1) * Math.exp(-p * 9); }, 900));
   preload();
   if (want !== undefined) { const w = want; want = undefined; music(w); }
 }
@@ -64,13 +68,26 @@ function trimLoop(src, b) { // AAC kan ha tystnad i början/slutet; hoppa över 
   if (e - a > b.sampleRate) { src.loopStart = a / b.sampleRate; src.loopEnd = (e + 1) / b.sampleRate; }
   return src.loopStart;
 }
-function startLoops() {
-  for (const n of LOOPS) {
-    const b = buf[n]; if (!b || loop[n]) continue;
-    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.loop = true;
-    g.gain.value = 0; src.connect(g).connect(sfxBus); src.start(0, trimLoop(src, b)); loop[n] = { src, g };
-  }
-  if (loop.wind && windNoise) { windG.gain.setTargetAtTime(0, ac.currentTime, 0.05); try { windNoise.stop(ac.currentTime + 0.3); } catch { } windNoise = null; }
+function synthBuf(sec, fn, lowpass) {   // reservslinga: brus genom ett enkelt lågpass, bakat i en buffert
+  const sr = ac.sampleRate, b = ac.createBuffer(1, sr * sec, sr), x = b.getChannelData(0), a = Math.exp(-2 * Math.PI * lowpass / sr);
+  let y = 0; for (let i = 0; i < x.length; i++) { y = a * y + (1 - a) * fn(i, sr); x[i] = y * 2.5; }
+  b.synth = true; return b;
+}
+function setLoop(n, b) {     // byter slingans buffert utan att ändra dess volymreglage
+  const L = loop[n] || (loop[n] = { g: ac.createGain() });
+  if (!L.src) { L.g.gain.value = 0; L.g.connect(sfxBus); } else { const o = L.src; try { o.stop(ac.currentTime + 0.05); } catch { } }
+  const src = ac.createBufferSource(); src.buffer = b; src.loop = true; src.connect(L.g);
+  src.start(0, b.synth ? 0 : trimLoop(src, b)); L.src = src; L.synth = !!b.synth;
+  if (n === 'wind' && windNoise) { windG.gain.setTargetAtTime(0, ac.currentTime, 0.05); try { windNoise.stop(ac.currentTime + 0.3); } catch { } windNoise = null; }
+}
+// Slingor som spelet styr varje bildruta, som wind(): 0 = tyst, 1 = fullt.
+export function drift(x) {   // snöspray när släden glider sidledes
+  const L = loop.drift; if (!L) return; const k = Math.min(1, Math.max(0, x || 0)), t = ac.currentTime;
+  L.g.gain.setTargetAtTime(k * (L.synth ? 0.12 : 0.45), t, 0.06); L.src.playbackRate.setTargetAtTime(0.85 + 0.3 * k, t, 0.1);
+}
+export function chug(x) {    // ångloket; volymen (t.ex. efter avstånd) sätter spelet
+  const L = loop.chug; if (!L) return; const k = Math.min(1, Math.max(0, x || 0));
+  L.g.gain.setTargetAtTime(k * (L.synth ? 0.25 : 0.6), ac.currentTime, 0.1);
 }
 export function wind(v, air) {
   if (!ac) return; const t = ac.currentTime, k = Math.min(1, Math.max(0, v) / 40);
@@ -126,6 +143,10 @@ const synth = {
   buy: () => { tone(660, 0.08, 'square', 0.12); tone(990, 0.15, 'square', 0.12, 0.07); },
   no: () => tone(160, 0.18, 'square', 0.12),
   click: () => tone(700, 0.05, 'triangle', 0.1),
+  train: () => [0, 0.42].forEach((w) => { tone(587, 0.32, 'triangle', 0.14, w); tone(740, 0.32, 'triangle', 0.1, w); tone(880, 0.32, 'sine', 0.08, w); }),
+  tackle: () => { noise(0.18, 0.45, 450); tone(140, 0.14, 'sine', 0.3, 0, 0.6); },
+  bell: () => [0, 0.06, 0.13, 0.19, 0.26].forEach((w, i) => tone(2100 + (i % 2) * 450, 0.12, 'triangle', 0.07, w)),
+  bump: () => tone(110, 0.14, 'sine', 0.25, 0, 0.7),
 };
 
 const STEG = [0, 2, 4, 7, 9, 12, 14, 16];   // gåvokombo klättrar i en durpentaton
@@ -148,6 +169,10 @@ export const sfx = {
   buy: () => play('buy') || synth.buy(),
   no: () => play('no') || synth.no(),
   click: () => play('click', jitter(0.03)) || synth.click(),
+  train: () => play('train') || synth.train(),                 // ångvisslan, toot-toot
+  tackle: () => play('tackle', jitter(0.06)) || synth.tackle(), // tomte knuffar tomte
+  bell: () => play('bell', jitter(0.03)) || synth.bell(),       // bjällror, renar över banan
+  bump: () => play('bump', jitter(0.08)) || synth.bump(),       // puckel i backen
 };
 
 // ---- musik ---------------------------------------------------------------------------------------

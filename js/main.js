@@ -1,16 +1,17 @@
 // Santa Surfer – huvudprogrammet: scen, inmatning, lopp (datortomtar eller vänner online), menyer och progression.
 import * as THREE from 'three';
-import { makeTrack, levelLength, yawAt, slopeAt, bankSlope, cxAt, hAt, groundY } from './track.js';
-import { newRider, launch, step, upCost, UPS, MAXUP, stats, towerH } from './sim.js';
+import { makeTrack, levelLength, yawAt, slopeAt, bankSlope, bankF, cxAt, hAt, groundY, onMogul, isAlp } from './track.js';
+import { newRider, launch, step, upCost, UPS, MAXUP, stats, towerH, contact, tackled, tackleWin } from './sim.js';
 import { botInput } from './bot.js';
 import { finishBonus, placeBonus } from './rules.js';
-import { buildSky, buildWorld, snowfall, sprayer, P } from './world.js';
+import { buildSky, buildWorld, setSkyTheme, snowfall, sprayer, P } from './world.js';
+import { SLEDS, sledTier, gallop } from './sleds.js';
 import * as MD from './models.js';
 import { t, LANG } from './i18n.js';
 import * as AU from './audio.js';
 import * as NET from './net.js';
 import { VERSION, WEB, APP_STORE_ID } from './config.js';
-import { save, persist, UNLOCKS, GOLD, suitOpen, coinMul, PRODUCTS, dailyState, dailyPreview, claimDaily } from './save.js';
+import { save, persist, UNLOCKS, GOLD, suitOpen, coinMul, PRODUCTS, dailyState, dailyPreview, claimDaily, streakState, streakRace, STREAK_MILES, streakBonus } from './save.js';
 import { buy, restore, canBuy, priceText, startShop } from './shop.js';
 import { startNotify, askOnce, friendPush, notifyApp } from './notify.js';
 import * as FR from './friends.js';
@@ -22,7 +23,7 @@ const $ = (id) => document.getElementById(id);
 const IS_APP = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
 const TIERS = [[1, '🙂', 'Mjuk start', 'Easy start'], [3, '😀', 'Pudersnö', 'Powder snow'], [5, '😮', 'Isiga backar', 'Icy slopes'], [7, '😬', 'Stupen', 'The drops'],
   [9, '😠', 'Vild jakt', 'Wild chase'], [11, '😤', 'Snökaos', 'Snow chaos'], [14, '😱', 'Tomtens mardröm', "Santa's nightmare"], [18, '🥶', 'Nordpolsväggen', 'North Pole wall'], [22, '🔥', 'Legend', 'Legend']];
-export const tier = (L) => { let r = TIERS[0]; for (const x of TIERS) if (L >= x[0]) r = x; return { face: r[1], name: LANG === 'sv' ? r[2] : r[3] }; };
+export const tier = (L) => { let r = TIERS[0]; for (const x of TIERS) if (L >= x[0]) r = x; return isAlp(L) ? { face: '⛰️', name: t('alpName'), alp: true } : { face: r[1], name: LANG === 'sv' ? r[2] : r[3] }; };
 
 // ---------- sparat (js/save.js) ----------
 AU.setMuted(save.mute); AU.setMusicMuted?.(save.musicOff);
@@ -64,8 +65,9 @@ const G = { mode: 'menu', T: null, world: null, riders: [], me: null, count: 0, 
 window.__ss = { G, save, VERSION };
 const BOT_SLOTS = [-5, 5, -9.5, 9.5, -2.5, 2.5, -7.5];
 
-function makeModel(suit, name, me) {
-  const m = MD.santa(MD.SUITS[suit % MD.SUITS.length]); scene.add(m.root);
+const mySled = () => sledTier(save.up.sled);
+function makeModel(suit, name, me, sled = 0) {
+  const m = MD.santa(MD.SUITS[suit % MD.SUITS.length], sled); scene.add(m.root);
   if (!me && name) { m.tag = MD.nameTag(name); m.tag.position.y = 2.6; m.root.add(m.tag); }
   return m;
 }
@@ -81,19 +83,19 @@ function setupLevel(L, opts = {}) {
   if (G.world) G.world.dispose();
   clearRiders();
   G.L = L; G.T = makeTrack(L);
-  G.world = buildWorld(G.T, scene, { finishText: t('finish') });
-  const me = { kind: 'me', name: save.name || t('you'), suit: save.suit, R: newRider(G.T, save.up), slot: 0 };
-  me.m = makeModel(me.suit, null, true); G.riders.push(me); G.me = me;
+  G.world = buildWorld(G.T, scene, { finishText: t('finish') }); setSkyTheme(sky, G.T.theme, scene);
+  const me = { kind: 'me', name: save.name || t('you'), suit: save.suit, R: newRider(G.T, save.up), slot: 0, sled: mySled() };
+  me.m = makeModel(me.suit, null, true, me.sled); G.riders.push(me); G.me = me;
   if (opts.online) {
     let k = 0;
-    for (const p of G.online.peers.values()) { const r = { kind: 'net', id: p.id, name: p.name, suit: p.suit, R: newRider(G.T, { hill: 0, sled: 0, income: 0 }), slot: BOT_SLOTS[k++ % BOT_SLOTS.length], net: null }; r.R.dx = r.slot; r.m = makeModel(r.suit, r.name); G.riders.push(r); }
+    for (const p of G.online.peers.values()) { const r = { kind: 'net', id: p.id, name: p.name, suit: p.suit, R: newRider(G.T, { hill: 0, sled: 0, income: 0 }), slot: BOT_SLOTS[k++ % BOT_SLOTS.length], net: null }; r.R.dx = r.slot; r.m = makeModel(r.suit, r.name, false, sledTier(p.sled | 0)); G.riders.push(r); }
   } else {
     const names = t('bots'); const off = (L * 3) % names.length;
     [[0.55, 0.85], [0.75, 0.95], [0.92, 1.05]].forEach(([skill, f], i) => {
       const lv = Math.max(0, Math.round((L - 1) * 0.85 * f));
       const botUp = { hill: lv, sled: lv, income: 0 };
       const r = { kind: 'bot', name: names[(off + i) % names.length], suit: 1 + ((L + i * 2) % 7), skill, botUp, R: newRider(G.T, botUp), slot: BOT_SLOTS[i], rnd: mulberry(L * 100 + i) };
-      r.R.dx = r.slot; r.m = makeModel(r.suit, r.name); G.riders.push(r);
+      r.R.dx = r.slot; r.m = makeModel(r.suit, r.name, false, sledTier(lv)); G.riders.push(r);
     });
   }
   for (const r of G.riders) { r.R.y = groundY(G.T, 0, r.R.dx); addTower(r, r === me ? save.up.hill : r.kind === 'net' ? (G.online.peers.get(r.id)?.hill | 0) : r.botUp.hill); }
@@ -104,7 +106,15 @@ function setupLevel(L, opts = {}) {
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t2 = Math.imul(a ^ (a >>> 15), 1 | a); t2 = (t2 + Math.imul(t2 ^ (t2 >>> 7), 61 | t2)) ^ t2; return ((t2 ^ (t2 >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---------- inmatning ----------
-const inp = { steer: 0, flip: 0, keys: new Set(), ptr: null };
+const inp = { steer: 0, flip: 0, keys: new Set(), ptr: null, tackle: 0 };
+// tackla: knappen nere till höger (eller Shift/E). Riktning: mot närmaste åkare bredvid, annars åt det håll man styr.
+function tacklePress() {
+  if (G.mode !== 'run' || G.me.R.tackleCD > 0) return;
+  const R = G.me.R; let best = null, bd = 9;
+  for (const o of G.riders) { if (o === G.me) continue; const d = Math.abs(o.R.s - R.s) + Math.abs(o.R.dx - R.dx) * 0.5; if (Math.abs(o.R.s - R.s) < 5 && Math.abs(o.R.dx - R.dx) < 7 && d < bd) { bd = d; best = o; } }
+  inp.tackle = best ? (Math.sign(best.R.dx - R.dx) || 1) : (Math.sign(readInput().steer) || (R.dx > 0 ? -1 : 1));
+}
+$('btnTackle').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); AU.unlock(); tacklePress(); });
 const joy = $('joy'), knob = $('knob');
 canvas.addEventListener('pointerdown', (e) => {
   AU.unlock();
@@ -125,6 +135,7 @@ const ptrUp = (e) => { if (!inp.ptr || e.pointerId !== inp.ptr.id) return; inp.p
 addEventListener('pointerup', ptrUp); addEventListener('pointercancel', ptrUp);
 addEventListener('keydown', (e) => {
   AU.unlock(); inp.keys.add(e.code);
+  if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') && !e.repeat) tacklePress();
   if (e.code === 'Space' && !document.activeElement?.matches('input')) { if (G.mode === 'menu' && !$('menu').hidden && !panel) startSolo(); else if (G.mode === 'drop') timingTap(); }
 });
 addEventListener('keyup', (e) => inp.keys.delete(e.code));
@@ -132,7 +143,8 @@ function readInput() {
   const k = inp.keys; let steer = inp.steer, flip = inp.flip;
   if (k.has('ArrowLeft') || k.has('KeyA')) steer = -1; if (k.has('ArrowRight') || k.has('KeyD')) steer = 1;
   if (k.has('ArrowUp') || k.has('KeyW') || k.has('Space')) flip = 1; if (k.has('ArrowDown') || k.has('KeyS')) flip = -1;
-  return { steer, flip };
+  const tk = inp.tackle; inp.tackle = 0;
+  return { steer, flip, tackle: tk };
 }
 
 // ---------- start: nedfart i starttornet, tryck vid kanten för perfekt hopp ----------
@@ -183,7 +195,15 @@ function onEvent(e, r) {
   switch (e.t) {
     case 'gift': G.world.takeGift(e.o); giftCombo = giftComboT > 0 ? giftCombo + 1 : 0; giftComboT = 0.6; e.o.gold ? AU.sfx.gold() : AU.sfx.gift(giftCombo); floater('+' + Math.round(e.c), e.o.gold ? 'gold' : '');
       for (let i = 0; i < 8; i++) spray.emit(pos, { x: 0, y: 2, z: 0 }, e.o.gold ? 0xffc94a : 0xfff3b0, 4); break;
-    case 'hit': G.world.hitObst(e.o, Math.sign(R.dx - e.o.dx) || 1); AU.sfx.hit(); G.shake = 0.5; flash(t('crash'), 0.8, 'bad'); for (let i = 0; i < 20; i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, 0xffffff, 6); break;
+    case 'hit': {
+      G.world.hitObst(e.o, Math.sign(R.dx - (e.x ?? e.o.dx)) || 1, e.j || 0); AU.sfx.hit();
+      const k = e.train ? 'trainHit' : e.o.kind === 'alg' ? 'moose' : e.o.kind === 'ren' ? 'reindeer' : 'crash';
+      if (e.train) AU.sfx.train?.(); if (e.o.kind === 'ren' || e.o.kind === 'alg') AU.sfx.bell?.();
+      G.shake = e.train ? 1.1 : 0.5; flash(t(k), 0.9, 'bad'); for (let i = 0; i < (e.train ? 40 : 20); i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, 0xffffff, 6); break;
+    }
+    case 'gate': G.world.passGate(e.o); AU.sfx.gift(Math.min(7, R.gates)); floater(t('gatePass', { c: Math.round(e.c) }), 'gold'); break;
+    case 'dash': AU.sfx.tackle?.(); for (let i = 0; i < 12; i++) spray.emit(pos, { x: -e.dir * 4, y: 1.5, z: R.v * 0.15 }, 0xffffff, 3); break;
+    case 'bump': AU.sfx.bump?.(); for (let i = 0; i < 4; i++) spray.emit(pos, { x: 0, y: 1.2, z: R.v * 0.1 }, 0xffffff, 2); break;
     case 'crash': AU.sfx.crash(); G.shake = 0.6; flash(t('crash'), 0.9, 'bad'); for (let i = 0; i < 25; i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, 0xffffff, 7); break;
     case 'boost': AU.sfx.boost(); flash(t('boost'), 0.7, 'boost'); break;
     case 'takeoff': AU.sfx.jump(); if (!save.hints.flip) { flash(t('holdFlip'), 1.6); } break;
@@ -206,18 +226,24 @@ function placeModels(dt) {
       m.root.position.copy(r.tower.group.localToWorld(tmpW.set(0, a.y, a.z)));
       m.root.rotation.y = -yawAt(G.T, 0); m.root.rotation.x = a.pitch; m.pivot.rotation.x = 0; m.pivot.rotation.z = 0;
       for (const [i, arm] of m.arms.entries()) arm.rotation.z = (i ? 1 : -1) * (r.drop ? 1.2 : 0.35 + Math.sin(G.t * 3 + i) * 0.1);
+      if (m.team) m.team.group.visible = false;                   // renspannet får inte plats i hoppbacken
       continue;
     }
     m.root.position.copy(P(G.T, R.s, R.dx, R.y));
-    if (r !== G.me) m.root.visible = m.root.position.distanceTo(camera.position) > 4.5; // ingen annan tomte rakt i kameran
-    const yaw = yawAt(G.T, R.s), sl = R.air ? Math.atan2(R.vy, Math.max(4, R.v)) * 0.5 : Math.atan(slopeAt(G.T, R.s));
-    m.root.rotation.y = -yaw; m.root.rotation.x = sl;
-    m.root.rotation.z = (R.air ? 0 : -Math.atan(bankSlope(R.dx)) * 0.8) - R.vx * 0.03;
+    if (r !== G.me) m.root.visible = m.root.position.distanceTo(camera.position) > 6.5; // ingen annan tomte rakt i kameran
+    const yaw = yawAt(G.T, R.s), mog = !R.air && onMogul(G.T, R.s);
+    const sl = R.air ? Math.atan2(R.vy, Math.max(4, R.v)) * 0.5 : mog ? Math.atan((groundY(G.T, R.s + 0.7, R.dx) - groundY(G.T, R.s - 0.7, R.dx)) / 1.4) : Math.atan(slopeAt(G.T, R.s));
+    // sladd: släden vrids in i svängen (nosen mot det håll man styr) och sprutar snö utåt
+    m.root.rotation.y = -yaw - (R.drift || 0) * 0.9; m.root.rotation.x = sl;
+    m.root.rotation.z = (R.air ? 0 : -Math.atan(bankSlope(R.dx) * bankF(G.T, R.s)) * 0.8) - R.vx * 0.03 - (R.drift || 0) * 0.25;
+    if (m.team) { m.team.group.visible = true; gallop(m.team, G.t, R.v); }
     m.pivot.rotation.x = -R.rot;
     m.pivot.rotation.z = R.crashT > 0 ? Math.sin(R.crashT * 25) * 0.25 : 0;
     const armUp = R.air ? 1 : 0; for (const [i, a] of m.arms.entries()) a.rotation.z += (((i ? 1 : -1) * (0.35 + armUp * 1.6)) - a.rotation.z) * Math.min(1, dt * 8);
     m.hat.rotation.x = Math.min(0.5, R.v * 0.012) + Math.sin(G.t * 9 + r.slot) * 0.05; m.flame.visible = R.boostT > 0; if (m.flame.visible) m.flame.scale.setScalar(0.8 + Math.random() * 0.5);
     if (dt && !R.air && R.v > 5 && (r === G.me || Math.random() < 0.3)) for (let i = 0; i < (R.v > 20 ? 2 : 1); i++) spray.emit(tmpV.copy(m.root.position).add(new THREE.Vector3(0, 0.15, 0.9)), { x: -R.vx * 0.3, y: 1.4, z: R.v * 0.18 }, 0xffffff, 1.6);
+    const dr = Math.abs(R.drift || 0);
+    if (dt && !R.air && dr > 0.18 && R.v > 8 && (r === G.me || Math.random() < 0.3)) for (let i = 0; i < Math.round(dr * 6); i++) spray.emit(tmpV.copy(m.root.position).add(new THREE.Vector3(Math.sign(R.drift) * -0.5, 0.2, 0.3)), { x: -Math.sign(R.drift) * (3 + dr * 6), y: 1.8 + dr * 2, z: R.v * 0.12 }, 0xffffff, 2.2);
   }
 }
 function snapCamera() { camFollow(1, true); }
@@ -276,7 +302,9 @@ function endRace() {
   let happy = fin && place === 1 && n > 1 ? 'win' : '';
   if (fin && L === save.level) { save.level++; save.sel = save.level; const i = UNLOCKS.indexOf(save.level); if (i > 0 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[i] })); save.suit = i; happy = 'suit'; } }
   else if (fin && save.sel === L && L < save.level) save.sel = Math.min(save.level, L + 1);
-  save.hints.steer = 1; save.races++; if (place === 1 && n > 1 && fin) save.wins++; persist();
+  save.hints.steer = 1; save.races++; if (place === 1 && n > 1 && fin) save.wins++;
+  const sk = streakRace(); if (sk.bonus) { msgs.push(t('streakMile', { n: sk.n, c: fmt(sk.bonus) })); happy = happy || 'streak'; } else if (sk.up && sk.n >= 2) msgs.push(t('streakUp', { n: sk.n }));
+  persist();
   if (happy === 'win' && save.wins === 1) FR.firstWin?.();          // värvningen: den som bjöd in får 500 mynt
   setTimeout(() => { if (save.races >= 1) askOnce(); if (happy) happyMoment(happy, save.days); }, 2600);
   G.results = { fin, place, n, earned, stars, msgs };
@@ -331,18 +359,24 @@ function renderMenu() {
     const lv = save.up[k], max = lv >= MAXUP, c = upCost(k, lv), nx = stats({ ...save.up, [k]: lv + 1 });
     const fx = k === 'hill' ? t('hillFx', { h: towerH(lv + 1) - towerH(lv), v: Math.round((nx.launch - st0.launch) * 3.6) }) : k === 'sled' ? t('sledFx', { v: Math.max(1, Math.round((topSpeed(nx) - topSpeed(st0)) * 3.6)) }) : t('incomeFx', { v: nx.income.toFixed(1) });
     const icon = { hill: '⛷️', sled: '🛷', income: '🎁' }[k];
+    if (k === 'sled') { const ti = sledTier(lv), nx2 = SLEDS[ti + 1]; return `<button class="up ${max ? 'max' : save.coins >= c ? 'can' : ''}" data-k="${k}"><span class="ic">${icon}</span><b>${sledLabel(ti)}</b><small>${t('lvl', { n: lv + 1 })}${nx2 ? ' · ' + t('sledNext', { s: sledLabel(ti + 1), n: nx2.at + 1 }) : ''}</small><em>${max ? '' : fx}</em><span class="cost">${max ? t('max') : '<i class="coin"></i> ' + fmt(c)}</span><span class="bar"><i style="width:${(lv / MAXUP) * 100}%"></i></span></button>`; }
     return `<button class="up ${max ? 'max' : save.coins >= c ? 'can' : ''}" data-k="${k}"><span class="ic">${icon}</span><b>${t(k)}</b><small>${t('lvl', { n: lv + 1 })}</small><em>${max ? '' : fx}</em><span class="cost">${max ? t('max') : '<i class="coin"></i> ' + fmt(c)}</span><span class="bar"><i style="width:${(lv / MAXUP) * 100}%"></i></span></button>`;
   }).join('');
   $('ups').querySelectorAll('.up').forEach((b) => b.onclick = (e) => {
     e.stopPropagation(); const k = b.dataset.k, c = upCost(k, save.up[k]);
     if (save.up[k] >= MAXUP) { AU.sfx.no(); return; }
     if (save.coins < c) { AU.sfx.no(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); toast(t('needCoins', { c: fmt(c - save.coins) }), () => openPanel('shop')); return; }
-    save.coins -= c; save.up[k]++; persist(); AU.sfx.buy(); G.me.R = newRider(G.T, save.up); if (k === 'hill') addTower(G.me, save.up.hill); renderMenu();
+    const oldSled = mySled();
+    save.coins -= c; save.up[k]++; persist(); AU.sfx.buy(); G.me.R = newRider(G.T, save.up); if (k === 'hill') addTower(G.me, save.up.hill);
+    if (k === 'sled' && mySled() !== oldSled) { setupLevel(save.sel); flash(t('newSled', { s: sledLabel(mySled()) }), 1.8, 'good'); AU.sfx.gold(); }
+    renderMenu();
   });
   $('dailyBadge').hidden = !dailyState().ready;
+  { const ss = streakState(); $('btnStreak').hidden = save.races < 1; $('streakN').textContent = ss.n; $('btnStreak').classList.toggle('cold', !ss.today); }
   $('shopBadge').hidden = !!save.kop.starter || !canBuy();
   $('friendsBadge').hidden = !friendsOnline().length;
 }
+const sledLabel = (i) => { const x = SLEDS[Math.max(0, Math.min(SLEDS.length - 1, i))]; return x ? (LANG === 'sv' ? x.sv : x.en) : ''; };
 const topSpeed = (st) => Math.sqrt((9.8 * 0.27 - st.mu * 9.8) / st.drag); // toppfart i en normal backe
 const fmt = (n) => Math.round(n).toLocaleString(LANG === 'sv' ? 'sv-SE' : 'en-US');
 function pickLevel(n) { n = Math.max(1, Math.min(save.level, n)); if (n === save.sel) return; AU.sfx.click(); save.sel = n; persist(); setupLevel(n); renderMenu(); }
@@ -353,6 +387,7 @@ $('lvlRibbon').onclick = () => openPanel('map');
 $('btnCoins').onclick = () => openPanel('shop');
 $('btnDaily').onclick = () => openPanel('daily');
 $('btnSettings').onclick = () => openPanel('settings');
+$('btnStreak').onclick = () => openPanel('streak');
 document.querySelectorAll('.side-btn').forEach((b) => b.onclick = () => openPanel(b.dataset.panel));
 
 let toastT = 0;
@@ -410,7 +445,8 @@ const PANELS = {
       return '<div class="santas">' + MD.SUITS.map((s, i) => {
         const open = suitOpen(i), lock = i === GOLD ? t('goldHow') : t('levelN', { n: UNLOCKS[i] });
         return `<button class="santa ${i === save.suit ? 'sel' : ''} ${open ? '' : 'locked'}" data-i="${i}">${i === GOLD ? `<span class="tag">${t('exclusive')}</span>` : ''}<span class="av" style="--c:${hex(s.coat)};--t:${hex(s.trim)}"></span><b>${t('suits')[i]}</b><small>${i === save.suit ? '✓ ' + t('chosen') : open ? '' : '🔒 ' + lock}</small></button>`;
-      }).join('') + `</div>${save.kop.allsuits ? '' : `<div class="perk"><span class="ic">🎨</span><span><b>${t('pAllsuits')}</b><small>${t('pAllsuitsD')}</small></span>${priceBtn('allsuits')}</div>`}`;
+      }).join('') + `</div>${save.kop.allsuits ? '' : `<div class="perk"><span class="ic">🎨</span><span><b>${t('pAllsuits')}</b><small>${t('pAllsuitsD')}</small></span>${priceBtn('allsuits')}</div>`}` +
+        `<h3>🛷 ${t('sledsH')}</h3><div class="sledlist">${SLEDS.map((x, i) => `<div class="${i === mySled() ? 'on' : i > mySled() ? 'lock' : ''}">${i === mySled() ? '✓ ' : i > mySled() ? '🔒 ' : ''}${sledLabel(i)}<small>${t('sled')} ${t('sledLvl', { n: x.at + 1 })}</small></div>`).join('')}</div>`;
     },
     bind(b) {
       on(b, '.santa', (el) => {
@@ -495,12 +531,23 @@ const PANELS = {
       const o = b.querySelector('#btnDailyOk'); if (o) o.onclick = closePanel;
     },
   },
+  // svit: dagar i rad med minst ett lopp, och belöningarna vid milstolparna
+  streak: {
+    title: () => t('streakT'),
+    html() {
+      const ss = streakState();
+      return `<div class="streakbox"><div class="big">🔥 ${ss.n}</div><p><b>${t('streakDays', { n: ss.n })}</b><br>${ss.today ? t('streakToday') : t('streakTodo')}</p><p>${t('streakD')}</p>
+        <h3>${t('streakMilesH')}</h3><div class="mile">${STREAK_MILES.map((m) => `<span class="${ss.n >= m ? 'done' : ''}">${m} 🔥 <i class="coin"></i> ${fmt(streakBonus(m))}</span>`).join('')}</div>
+        <p>${t('streakBest', { n: Math.max(save.streak.best || 0, ss.n) })}</p></div>` + (ss.today ? `<button class="btn blue" id="btnStreakOk">${t('ok')}</button>` : `<button class="btn green" id="btnStreakGo">${t('playBtn')}</button>`);
+    },
+    bind(b) { const o = b.querySelector('#btnStreakOk'); if (o) o.onclick = closePanel; const g = b.querySelector('#btnStreakGo'); if (g) g.onclick = () => { closePanel(); startSolo(); }; },
+  },
   settings: {
     title: () => t('settings'),
     html() {
       const sw = (id, v, label) => `<div class="toggle"><span>${label}</span><button class="sw ${v ? 'on' : ''}" id="${id}" aria-pressed="${v}"></button></div>`;
       let h = `<div class="box">${sw('swSound', !save.mute, '🔊 ' + t('sound'))}${sw('swMusic', !save.musicOff, '🎵 ' + t('music'))}</div>`;
-      if (notifyApp()) h += `<div class="box"><h3>🔔 ${t('notifs')}</h3>${sw('swDaily', save.notis.daily, t('nsDaily'))}${sw('swBack', save.notis.back, t('nsBack'))}${sw('swFriends', save.notis.friends, t('nsFriends'))}</div>`;
+      if (notifyApp()) h += `<div class="box"><h3>🔔 ${t('notifs')}</h3>${sw('swDaily', save.notis.daily, t('nsDaily'))}${sw('swBack', save.notis.back, t('nsBack'))}${sw('swFriends', save.notis.friends, t('nsFriends'))}${sw('swStreak', save.notis.streak !== false, t('nsStreak'))}</div>`;
       h += `<div class="box"><div class="row"><span class="grow">${t('name')}</span><input class="field grow" id="nameIn2" maxlength="14" value="${esc(save.name)}" placeholder="${t('name')}"></div></div>`;
       h += `<div class="box"><h3>🎮 ${t('moreGames')}</h3><div class="more">${MORE.map((g) => `<a href="https://apps.apple.com/app/id${g.id}?pt=129555837&ct=santasurfer-flerspel&mt=8" target="_blank" rel="noopener"><img src="img/more/${g.img}.jpg" alt="">${g.name}</a>`).join('')}</div></div>`;
       if (canBuy()) h += `<button class="link" id="btnRestore2">${t('restore')}</button>`;
@@ -514,6 +561,7 @@ const PANELS = {
       flip('swDaily', () => { save.notis.daily = !save.notis.daily; persist(); });
       flip('swBack', () => { save.notis.back = !save.notis.back; persist(); });
       flip('swFriends', () => friendPush(!save.notis.friends));
+      flip('swStreak', () => { save.notis.streak = save.notis.streak === false; persist(); });
       const ni = b.querySelector('#nameIn2'); ni.oninput = () => { save.name = ni.value.slice(0, 14); persist(); }; ni.onchange = () => FR.rename?.();
       const r = b.querySelector('#btnRestore2'); if (r) r.onclick = async () => { const n = await restore(); toast(n === 'error' ? t('buyErr') : t('restored', { n: n | 0 })); afterBuy(); };
     },
@@ -572,7 +620,8 @@ function joinRoom(code) {
     left: (id) => { const i = G.riders.findIndex((x) => x.id === id); if (i >= 0) { scene.remove(G.riders[i].m.root); G.riders.splice(i, 1); } },
     closed: (c) => { if (G.online) { G.online = null; if (c !== 1000) toast(t('offline')); if (panel === 'friends') renderPanel(); } },
     error: () => toast(t('offline')),
-  }, myFriendCode());
+    tackle: (p, d) => { if (G.mode !== 'run') return; const w = G.riders.find((x) => x.id === p.id); tackled(G.me.R, Math.sign(d.dir) || 1); if (w) tackleFx(w, G.me, Math.sign(d.dir) || 1); },
+  }, myFriendCode(), save.up.sled);
   FR.heartbeat?.();
   if (panel !== 'friends') openPanel('friends'); else renderPanel();
 }
@@ -618,6 +667,34 @@ function hud() {
   G.riders.forEach((r, i) => { bar.children[i + 1].style.bottom = (Math.min(1, Math.max(0, r.R.s) / G.T.len) * 100) + '%'; });
 }
 
+// ---------- tacklingar: åkare som möts knuffas isär, den som tacklar välter den andra ----------
+function botTackle(r) {
+  const R = r.R; if (R.tackleCD > 0 || R.crashT > 0 || R.air) return 0;
+  for (const o of G.riders) { if (o === r || o.R.air) continue; const ds = Math.abs(o.R.s - R.s), dd = o.R.dx - R.dx; if (ds < 1.4 && Math.abs(dd) < 3.2 && Math.abs(dd) > 0.6 && r.rnd() < STEP * 0.9 * r.skill) return Math.sign(dd); }
+  return 0;
+}
+function riderContacts() {
+  const rs = G.riders;
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+    const a = rs[i], b = rs[j]; if (a.drop || b.drop) continue;
+    if (a.kind === 'net' && b.kind === 'net') continue;          // två vänner sinsemellan avgör de själva
+    const c = contact(a.R, b.R); if (!c) continue;
+    const meIn = a === G.me || b === G.me;
+    if (c.bump) { if (meIn) { AU.sfx.bump?.(); G.shake = Math.max(G.shake, 0.2); } continue; }
+    const win = c.win === a.R ? a : b, lose = win === a ? b : a;
+    if (lose.kind === 'net') { if (win === G.me) { G.online?.send({ t: 'tk', till: lose.id, dir: c.dir }); tackleFx(win, lose, c.dir); } continue; }
+    if (win.kind === 'net') continue;                               // vännen skickar själv sin tackling
+    tackled(lose.R, c.dir); tackleFx(win, lose, c.dir);
+  }
+}
+function tackleFx(win, lose, dir) {
+  const c = tackleWin(win.R), pos = P(G.T, lose.R.s, lose.R.dx, lose.R.y + 0.8);
+  for (let i = 0; i < 26; i++) spray.emit(pos, { x: dir * 4, y: 3, z: 0 }, i % 3 ? 0xffffff : 0xffc94a, 5);
+  if (win === G.me) { AU.sfx.tackle?.(); G.shake = 0.6; flash(t('tackleWin', { c: Math.round(c) }), 1.0, 'good'); }
+  else if (lose === G.me) { AU.sfx.hit(); G.shake = 0.8; flash(t('tackled'), 0.9, 'bad'); }
+}
+const smoke = (at, kind) => spray.emit(at, { x: 0, y: 3.2, z: 0 }, kind === 'smoke' ? 0xdfe6ee : 0xffffff, 1.2, -1.5);
+
 // ---------- huvudloopen ----------
 let last = performance.now(), netT = 0;
 const STEP = 1 / 120;
@@ -638,9 +715,12 @@ function frame(now) {
       for (const r of G.riders) {
         if (r.kind === 'net' || r.drop) continue;
         ev.length = 0;
-        step(r.R, r.kind === 'me' ? myIn : botInput(r.R, r.skill, r.rnd, r.slot * 0.45), STEP, ev);
+        const bi = r.kind === 'me' ? myIn : botInput(r.R, r.skill, r.rnd, r.slot * 0.45);
+        if (r.kind === 'bot') bi.tackle = botTackle(r);
+        step(r.R, bi, STEP, ev); if (r.kind === 'me') myIn.tackle = 0;
         for (const e of ev) onEvent(e, r);
       }
+      riderContacts();
     }
     giftComboT -= dt;
     for (const r of G.riders) if (r.kind === 'net' && r.net) { // vännernas lägen glider mot det senast mottagna
@@ -649,11 +729,15 @@ function frame(now) {
     if (G.mode === 'run' && G.me.R.done) endRace();
     if (G.mode === 'run') hud();
     AU.wind(G.me.R.v, G.me.R.air);
+    AU.drift?.(G.me.R.air ? 0 : Math.min(1, Math.abs(G.me.R.drift) * 1.6 * Math.min(1, G.me.R.v / 15)));
+    { const d = G.world.trainNear?.() ?? 999; AU.chug?.(d < 120 ? Math.max(0, 1 - d / 120) : 0); if (d < 90 && !G.trainWarned) { G.trainWarned = true; flash(t('trainWarn'), 1.2, 'bad'); AU.sfx.train?.(); } else if (d > 150) G.trainWarned = false; }
     if (G.online && (netT += dt) > 0.1) { netT = 0; const R = G.me.R; G.online.send({ t: 'p', s: +R.s.toFixed(2), dx: +R.dx.toFixed(2), y: +R.y.toFixed(2), rot: +R.rot.toFixed(2), v: +R.v.toFixed(1), air: R.air ? 1 : 0, ft: R.finishT || 0 }); }
-  } else AU.wind(0, false);
+  } else { AU.wind(0, false); AU.drift?.(0); AU.chug?.(0); }
+  $('btnTackle').hidden = G.mode !== 'run';
+  if (G.mode === 'run') { const cd = Math.max(0, G.me.R.tackleCD) / 1.4; $('tackleCD').style.transform = `scaleY(${cd})`; $('btnTackle').classList.toggle('cool', cd > 0); }
   placeModels(dt); updateTrail();
   camFollow(dt);
-  G.world.update(dt, G.t, G.me.R.s);
+  G.world.update(dt, G.t, G.me.R.s, G.mode === 'run' || G.mode === 'end' ? G.me.R.t : G.t, smoke);
   snow(dt, camera, G.mode === 'run' ? G.me.R.v * 0.3 : 0); spray.update(dt);
   sky.sky.position.copy(camera.position); sky.far.position.set(camera.position.x, camera.position.y - 25, camera.position.z);
   renderer.render(scene, camera);
@@ -673,6 +757,7 @@ function openFromNotice(d = {}) {
   if (d.open === 'daily') openPanel('daily');
   else if ((d.open === 'rum' || d.rum) && d.rum) joinRoom(d.rum);
   else if (d.open === 'friends') openPanel('friends');
+  else if (d.open === 'play' && !streakState().today) openPanel('streak');
 }
 startNotify(openFromNotice);
 FR.startFriends?.({ name: () => save.name || t('santaName'), room: () => G.online?.code || null, level: () => `${t('level', { n: save.sel })} · ${tier(save.sel).name}` })

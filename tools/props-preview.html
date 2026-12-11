@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Props preview</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ff; }
+  canvas { display: block; }
+  #info { position: fixed; left: 8px; top: 8px; font: 12px/1.35 ui-monospace, monospace; color: #123; background: rgba(255,255,255,.75); padding: 6px 8px; border-radius: 6px; white-space: pre; }
+  #views { position: fixed; right: 8px; top: 8px; font: 13px system-ui, sans-serif; }
+  #views a { display: inline-block; margin-left: 4px; padding: 4px 8px; background: #fff; border-radius: 6px; color: #234; text-decoration: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js", "three/addons/": "../vendor/addons/" } }</script>
+</head>
+<body>
+<div id="info"></div>
+<div id="views"><a href="?view=all">alla</a><a href="?view=obst">hinder</a><a href="?view=anim">djur</a><a href="?view=alpine">alpint</a><a href="?view=train">tåget</a><a href="?view=game">spelvy</a></div>
+<script type="module">
+// Förhandsvisning av js/props.js: alla saker i ett rutnät på snö. ?view=all|obst|anim|alpine|train|game
+import * as THREE from 'three';
+import * as PR from '../js/props.js';
+import { MAT } from '../js/models.js';
+
+const view = new URLSearchParams(location.search).get('view') || 'all';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe3ff); scene.fog = new THREE.Fog(0xbfe3ff, 90, 220);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9cc0e8, 1.6));
+const sun = new THREE.DirectionalLight(0xfffaf0, 2.3); sun.position.set(-20, 40, 25); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 160 }); sun.shadow.bias = -0.0005; sun.target.position.set(0, 0, -25); scene.add(sun, sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const info = [];
+function label(text, x, y, z, s = 1) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+  g.font = 'bold 44px system-ui, sans-serif'; const w = Math.min(500, g.measureText(text).width + 36);
+  g.fillStyle = 'rgba(20,40,80,0.78)'; g.beginPath(); g.roundRect((512 - w) / 2, 10, w, 74, 30); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 48);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); sp.scale.set(4 * s, 0.75 * s, 1); sp.position.set(x, y, z); sp.renderOrder = 5; scene.add(sp); return sp;
+}
+const items = [];
+function put(name, obj, x, z, ly, ry = 0) {
+  if (obj.isBufferGeometry) obj = new THREE.Mesh(obj, MAT.vcol);
+  obj.position.x += x; obj.position.z += z; obj.rotation.y += ry;
+  obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(obj); const n = PR.triCount(obj); info.push(name.padEnd(16) + String(n).padStart(6) + ' tri');
+  const lab = ly !== null ? label(name, x, ly, z) : null; items.push({ name: name + '  ' + n + ' tri', obj, lab, sheet: ly !== null });
+  return obj;
+}
+
+// rad A (z=0): hinder, bredd längs x
+const kinds = Object.keys(PR.OBST);
+kinds.forEach((k, i) => { const x = (i - 3) * 8; put(`${k} r${PR.OBST[k].r} h${PR.OBST[k].hgt}`, PR.obstGeo(k), x, 0, PR.OBST[k].hgt + 1.1);
+  // fotavtryck: tunn ram r × hgt för att jämföra mot kollisionen
+  const r = PR.OBST[k].r, h = PR.OBST[k].hgt; const fp = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(r * 2, h, 0.01)), new THREE.LineBasicMaterial({ color: 0xff00aa }));
+  fp.position.set(x, h / 2, -1.6); if (view.startsWith('obst')) scene.add(fp);
+});
+
+// rad B (z=-14): djur, övergång, snöboll, portar, nät
+const rd = PR.reindeer(); rd.legs.forEach((l, i) => l.rotation.z = (i === 0 || i === 3 ? 1 : -1) * 0.45); rd.head.rotation.z = 0.1;
+put('ren', rd.group, -26, -14, 2.4, -0.5);
+const mo = PR.moose(); mo.legs.forEach((l, i) => l.rotation.z = (i === 0 || i === 3 ? 1 : -1) * 0.35);
+put('älg', mo.group, -19, -14, 3.0, -0.5);
+const cr = PR.crossing(); PR.setLamp(cr.lamps[0], true); cr.bars[0].rotation.z = 0.0;
+put('crossing', cr.group, -11, -14, 4.2);
+const sb = PR.snowball(); sb.position.y = 1; sb.rotation.set(0.4, 0.3, 0.2); put('snowball', sb, -3, -14, 3.0);
+put('gate röd', PR.gateGeo(0xd8283b), 2, -14, 2.6); put('gate blå', PR.gateGeo(0x2f6fd6), 5, -14, 2.6);
+put('net 12', PR.netGeo(12), 10, -14, 3.0);
+put('rails 10', PR.railsGeo(10), 20, -14, 1.2);
+
+// rad C (z=-32): alpint
+put('chalet', PR.chaletGeo(), -24, -32, 8.2);
+const pk = new THREE.Mesh(PR.peakGeo(), MAT.vcol); pk.scale.setScalar(4); put('peak ×4', pk, -12, -32, 8.2);
+const py = put('pylon 12', PR.pylonGeo(12), -2, -32, 13.6);
+const go = PR.gondola(); go.position.y = 11.0; put('gondola', go, 0.0 - 0.35 + 1.75 - 2, -26, 12.8);
+// lina längs z genom linhjulen
+const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 30, 5).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x333 })); cable.position.set(-2 + 1.75, 12 - 0.6 - 0.1 + 0.18 * 0 + 0.0, -32 + 2); scene.add(cable);
+put('banner 16', PR.bannerGeo(16), 8, -32, 5.4);
+put('net 16', PR.netGeo(16), 14, -32, 3.0);
+put('gate', PR.gateGeo(0x2f6fd6), 18, -30, 2.6);
+
+// rad D (z=-48): tåget på räls + övergång med tänd lykta
+const tr = PR.train(); tr.wheels.forEach((w, i) => w.rotation.z = i * 0.3);
+put(`train len ${tr.len.toFixed(1)}`, tr.group, 12, -48, 5.0);
+put('rails 40', PR.railsGeo(40), 2, -48, null);
+const cr2 = PR.crossing(); PR.setLamp(cr2.lamps[1], true); cr2.bars[0].rotation.z = 0.0; put('crossing', cr2.group, 15.5, -45.6, null);
+const smk = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })); tr.smoke.add(smk); smk.position.y = 0.3;
+
+document.getElementById('info').textContent = info.join('\n');
+
+const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 500);
+const V = {
+  all: [[0, 30, 36], [0, 1, -26]],
+  obst: [[0, 9, 17], [0, 0.8, -1]],
+  obstA: [[-13, 6, 13], [-13, 0.8, -1]],
+  obstB: [[15, 6, 11], [15, 0.8, -1]],
+  anim: [[-14, 5.5, 0], [-15, 1.2, -14]],
+  alpine: [[-3, 14, 6], [-3, 5, -32]],
+  train: [[19, 5.2, -37.5], [3.5, 1.9, -48]],
+  game: [[0, 6, 28], [0, 1, 0]],
+}[view] || [[0, 46, 34], [0, 0, -24]];
+const qp = new URLSearchParams(location.search), num = (k) => qp.get(k) && qp.get(k).split(',').map(Number);
+const eye = num('cam') || V[0], tgt = new THREE.Vector3(...(num('at') || V[1]));
+cam.position.set(...eye); cam.lookAt(tgt);
+// dra med musen för att snurra runt målpunkten
+let drag = null; addEventListener('pointerdown', (e) => drag = [e.clientX, e.clientY]); addEventListener('pointerup', () => drag = null);
+addEventListener('pointermove', (e) => { if (!drag) return; const dx = (e.clientX - drag[0]) * 0.005, dy = (e.clientY - drag[1]) * 0.005; drag = [e.clientX, e.clientY];
+  const o = cam.position.clone().sub(tgt), sp = new THREE.Spherical().setFromVector3(o); sp.theta -= dx; sp.phi = Math.min(1.5, Math.max(0.1, sp.phi - dy)); cam.position.copy(tgt).add(new THREE.Vector3().setFromSpherical(sp)); cam.lookAt(tgt); });
+addEventListener('wheel', (e) => { const o = cam.position.clone().sub(tgt).multiplyScalar(e.deltaY > 0 ? 1.1 : 0.9); cam.position.copy(tgt).add(o); cam.lookAt(tgt); });
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+let f = 0;
+if (view === 'train') { for (const it of items) { const keep = /^(train|rails 40|crossing)/.test(it.name) && it.obj.position.z < -40; it.obj.visible = keep; if (it.lab) it.lab.visible = false; } cable.visible = false; document.getElementById('info').style.display = 'none'; }
+if (view === 'sheet' || view === 'gamesheet') {
+  // kontaktark: varje sak i en egen ruta. sheet = inramad, gamesheet = fast spelavstånd (bakifrån-ovanifrån)
+  document.getElementById('info').style.display = 'none'; document.getElementById('views').style.display = 'none';
+  for (const it of items) if (it.lab) it.lab.visible = false;
+  cable.visible = false; smk.visible = false;
+  for (const it of items) if (!it.sheet) it.obj.visible = false;
+  const only = qp.get('only') ? qp.get('only').split(',') : null;
+  const list = items.filter((it) => it.sheet && (!only || only.some((o) => it.name.startsWith(o)))), cols = +(qp.get('cols') || Math.min(5, list.length)), rows = Math.ceil(list.length / cols), W = innerWidth, H = innerHeight, cw = W / cols, ch = H / rows;
+  const dist = +(qp.get('dist') || 22);
+  list.forEach((it, i) => { const d = document.createElement('div'); d.textContent = it.name; Object.assign(d.style, { position: 'fixed', left: (i % cols) * cw + 6 + 'px', top: Math.floor(i / cols) * ch + 4 + 'px', font: 'bold 13px system-ui', color: '#123', background: 'rgba(255,255,255,.7)', padding: '1px 5px', borderRadius: '4px' }); document.body.appendChild(d); });
+  renderer.setScissorTest(true);
+  const c2 = new THREE.PerspectiveCamera(40, cw / ch, 0.1, 500), bb = new THREE.Box3(), ctr = new THREE.Vector3(), sz = new THREE.Vector3();
+  renderer.setAnimationLoop(() => {
+    list.forEach((it, i) => {
+      for (const o of list) o.obj.visible = o === it;
+      bb.setFromObject(it.obj); bb.getCenter(ctr); bb.getSize(sz); const rad = sz.length() / 2;
+      let dir, dd;
+      if (view === 'gamesheet') { dir = new THREE.Vector3(0.0, 0.32, 1).normalize(); dd = dist; ctr.y = Math.min(ctr.y, 1.5); }
+      else { const a = num('dir'); dir = (a ? new THREE.Vector3(...a) : new THREE.Vector3(0.55, 0.5, 1)).normalize(); dd = rad / Math.sin(THREE.MathUtils.degToRad(20)) * 0.95; }
+      c2.position.copy(ctr).addScaledVector(dir, dd); c2.lookAt(ctr); c2.updateProjectionMatrix();
+      const x = (i % cols) * cw, y = H - (Math.floor(i / cols) + 1) * ch;
+      renderer.setViewport(x, y, cw, ch); renderer.setScissor(x + 1, y + 1, cw - 2, ch - 2); renderer.render(scene, c2);
+    });
+    if (++f === 3) window.__ready = true;
+  });
+} else
+renderer.setAnimationLoop(() => { renderer.render(scene, cam); if (++f === 3) window.__ready = true; });
+window.__info = info;
+</script>
+</body>
+</html>

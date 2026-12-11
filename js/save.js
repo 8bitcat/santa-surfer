@@ -8,13 +8,14 @@ const DEF = () => ({
   level: 1, sel: 1, coins: 0, up: { hill: 0, sled: 0, income: 0 }, best: {}, stars: {}, suit: 0, name: '', mute: false, musicOff: false, hints: {},
   kop: {}, tx: [],                                       // engångsköp (true) och bokförda transaktions-id
   daily: { step: 0, last: '' },                          // dagens gåva: steg 1–7 i följd, last = senast hämtad dag
-  notis: { daily: true, back: true, friends: true }, notisAsked: false, pushToken: '',
+  streak: { n: 0, last: '', best: 0 },                   // svit: dagar i rad med minst ett lopp
+  notis: { daily: true, back: true, friends: true, streak: true }, notisAsked: false, pushToken: '',
   races: 0, wins: 0, firstDay: '', days: 0, lastDay: '',
 });
 export const save = (() => {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* privat läge */ }
   const d = DEF(), out = Object.assign(d, s);
-  for (const k of ['up', 'daily', 'notis']) out[k] = Object.assign(DEF()[k], s[k] || {});
+  for (const k of ['up', 'daily', 'notis', 'streak']) out[k] = Object.assign(DEF()[k], s[k] || {});
   if (out.up.sling !== undefined) { out.up.hill = out.up.sling; delete out.up.sling; }   // äldre sparfil (slangbellan)
   if (!Array.isArray(out.tx)) out.tx = [];
   return out;
@@ -61,4 +62,22 @@ export const dailyPreview = (step) => Math.round(DAILY[step - 1] * dailyScale() 
 export function claimDaily() {
   const s = dailyState(); if (!s.ready) return 0;
   save.daily = { step: s.step, last: today() }; save.coins += s.coins; persist(); return s.coins;
+}
+
+// ---------- svit: kör minst ett lopp varje dag. Missar man en dag börjar den om. Milstolpar ger mynt. ----------
+export const STREAK_MILES = [3, 7, 14, 30, 50, 100];
+export const streakBonus = (n) => n * 100 * (1 + Math.floor((save.level - 1) / 6));
+// gäller sviten fortfarande? (spelade i dag eller i går)
+export function streakState() {
+  const s = save.streak, t = today(), alive = s.last === t || s.last === yesterday();
+  return { n: alive ? s.n : 0, today: s.last === t, alive, atRisk: alive && s.last !== t && s.n > 0 };
+}
+// efter ett lopp: räkna upp svit (en gång per dag). Svar: { n, up, bonus } där bonus > 0 vid en milstolpe.
+export function streakRace() {
+  const s = save.streak, t = today();
+  if (s.last === t) return { n: s.n, up: false, bonus: 0 };
+  s.n = s.last === yesterday() ? s.n + 1 : 1; s.last = t; s.best = Math.max(s.best || 0, s.n);
+  const bonus = STREAK_MILES.includes(s.n) ? streakBonus(s.n) : 0;
+  save.coins += bonus; persist();
+  return { n: s.n, up: true, bonus };
 }

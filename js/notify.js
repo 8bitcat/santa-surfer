@@ -5,7 +5,7 @@
 //   santasurfer.8bitcat.io – här registreras pushkoden och tas emot vad ett tryck på notisen ska öppna.
 // Regler (som Backstreet Racing): högst 2 lokala per dag, inga 21–08, lov frågas efter första loppet (inte vid
 // start), varje slag kan stängas av i inställningarna, efter 14 dagar utan appen kommer inget mer.
-import { save, persist, dailyState, dailyPreview } from './save.js';
+import { save, persist, dailyState, dailyPreview, streakState, today } from './save.js';
 import { upCost, UPS, MAXUP } from './sim.js';
 import { pushToken } from './friends.js';
 import { t, LANG } from './i18n.js';
@@ -15,7 +15,7 @@ const LN = () => plugins().LocalNotifications || null;
 const PN = () => plugins().PushNotifications || null;
 export const notifyApp = () => !!LN();
 const H = 3600000, DAY = 24 * H;
-const IDS = { daily: 301, streak: 302, upgrade: 303, back3: 304, back7: 305, back14: 306 };
+const IDS = { daily: 301, streak: 302, upgrade: 303, back3: 304, back7: 305, back14: 306, play: 307, play2: 308 };
 let onOpen = () => {};
 
 function allowed(ms) {
@@ -29,6 +29,17 @@ const usualHour = () => { const h = new Date().getHours(); return Math.min(20, M
 // alla notiser som borde ligga i kö just nu: [{ id, prio, t, body, data }]
 export function plan(now = Date.now()) {
   const N = save.notis, out = [];
+  // svit: påminn om att köra ett lopp så att den inte bryts. Högsta prio – det är det som får folk att komma tillbaka.
+  if (N.streak !== false) {
+    const ss = streakState(), evening = (d) => at(d, 18, 30);
+    if (ss.today && ss.n >= 1) {
+      out.push({ id: IDS.play, prio: 0, t: evening(1), body: t(ss.n >= 2 ? 'nStreakKeep' : 'nStreakStart', { n: ss.n, m: ss.n + 1 }), data: { open: 'play' } });
+      if (ss.n >= 3) out.push({ id: IDS.play2, prio: 0, t: at(1, 20, 15), body: t('nStreakLast', { n: ss.n }), data: { open: 'play' } });
+    } else if (ss.atRisk) {
+      const late = new Date(now).getHours() >= 18 ? now + 45 * 60000 : evening(0);
+      if (new Date(late).getHours() < 21) out.push({ id: IDS.play, prio: 0, t: late, body: t('nStreakRisk', { n: ss.n }), data: { open: 'play' } });
+    }
+  }
   if (N.daily) {
     const ds = dailyState(), next = ds.ready ? ds.step : (save.daily.step % 7) + 1;
     out.push({ id: IDS.daily, prio: 1, t: at(ds.ready ? 0 : 1, usualHour()), body: t('nDaily', { c: dailyPreview(next), d: next }), data: { open: 'daily' } });

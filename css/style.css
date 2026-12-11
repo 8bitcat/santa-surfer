@@ -261,3 +261,30 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
   .hint { display: none; }
 }
 @media (max-height: 700px) and (orientation: portrait) { .side { top: calc(env(safe-area-inset-top) + 150px); } .logo span { font-size: 44px; } .logo .l2 { font-size: 48px; } #goal { display: none; } }
+
+/* ---------- svit: dagar i rad med minst ett lopp ---------- */
+.streak { font-family: var(--disp); font-size: 22px; display: flex; align-items: center; gap: 4px; background: linear-gradient(#fff3d6, #ffd27a); color: #7a3300; border-radius: 999px; padding: 4px 12px 4px 8px;
+  border: 3px solid #f0a020; box-shadow: 0 4px 0 #b86a00; margin-right: auto; margin-left: 8px; }
+.streak b { font-weight: 400; }
+.streak.cold { filter: grayscale(.7); opacity: .85; }
+.streak:active { transform: translateY(3px); }
+.streakbox { text-align: center; }
+.streakbox .big { font-family: var(--disp); font-size: 64px; line-height: 1; color: #e2600c; text-shadow: 0 4px 0 #ffd27a; }
+.streakbox .mile { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.streakbox .mile span { background: #fff; border: 2px solid var(--iceb); border-radius: 12px; padding: 4px 8px; font-weight: 800; color: var(--ink); }
+.streakbox .mile span.done { background: #ffe3a8; border-color: #f0a020; }
+
+/* ---------- tacklingsknappen under loppet ---------- */
+#btnTackle { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 22px); width: 92px; height: 92px; border-radius: 50%; z-index: 6;
+  background: radial-gradient(circle at 50% 35%, #ff6b5a, #d8283b 60%, #9e1527); border: 4px solid #fff; box-shadow: 0 6px 0 #6b0a14, 0 8px 18px rgba(0,0,0,.25);
+  color: #fff; display: grid; place-items: center; align-content: center; gap: 0; touch-action: none; -webkit-user-select: none; user-select: none; overflow: hidden; }
+#btnTackle span { font-size: 34px; line-height: 1; }
+#btnTackle small { font-family: var(--disp); font-size: 15px; letter-spacing: .5px; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+#btnTackle:active { transform: translateY(4px); box-shadow: 0 2px 0 #6b0a14; }
+#btnTackle #tackleCD { position: absolute; inset: 0; background: rgba(20,30,60,.55); transform-origin: bottom; transform: scaleY(0); pointer-events: none; }
+#btnTackle.cool { filter: saturate(.5); }
+.sledlist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.sledlist div { background: #fff; border: 2px solid var(--iceb); border-radius: 12px; padding: 6px 8px; font-weight: 800; color: var(--ink); font-size: 14px; }
+.sledlist div.on { background: #e6f7e9; border-color: var(--green); }
+.sledlist div.lock { opacity: .55; }
+.sledlist small { display: block; font-weight: 600; opacity: .75; }
