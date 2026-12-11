@@ -18,6 +18,9 @@ import { happyMoment } from './rate.js';
 import { startaAppuppdatering } from './appupdate.js';
 
 startaAppuppdatering();                                        // tidigt: Capgo vill ha notifyAppReady inom 15 s
+// anonym statistik (stats.8bitcat.io, js/stats8.js): befintlig = har åkt innan statistiken fanns, forsta = första speldagen
+window.stats8?.start('santa-surfer', { version: VERSION, befintlig: save.races > 0, forsta: save.firstDay });
+const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
 const $ = (id) => document.getElementById(id);
 const IS_APP = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
 const TIERS = [[1, '🙂', 'Mjuk start', 'Easy start'], [3, '😀', 'Pudersnö', 'Powder snow'], [5, '😮', 'Isiga backar', 'Icy slopes'], [7, '😬', 'Stupen', 'The drops'],
@@ -274,10 +277,12 @@ function endRace() {
   if (stars > (save.stars[L] || 0)) save.stars[L] = stars;
   const dist = Math.min(R.s, G.T.len); if (dist > (save.best[L] || 0)) { if (save.best[L]) msgs.push(t('newBest')); save.best[L] = Math.round(dist); }
   let happy = fin && place === 1 && n > 1 ? 'win' : '';
-  if (fin && L === save.level) { save.level++; save.sel = save.level; const i = UNLOCKS.indexOf(save.level); if (i > 0 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[i] })); save.suit = i; happy = 'suit'; } }
+  if (fin && L === save.level) { save.level++; save.sel = save.level; if ([2, 3, 5].includes(L)) st8(`bana${L}_klar`); const i = UNLOCKS.indexOf(save.level); if (i > 0 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[i] })); save.suit = i; happy = 'suit'; } }
   else if (fin && save.sel === L && L < save.level) save.sel = Math.min(save.level, L + 1);
   save.hints.steer = 1; save.races++; if (place === 1 && n > 1 && fin) save.wins++; persist();
   if (happy === 'win' && save.wins === 1) FR.firstWin?.();          // värvningen: den som bjöd in får 500 mynt
+  if (save.races === 1) st8('intro_klar');                          // första loppet åkt (styrtipset är avklarat)
+  if (happy === 'win' && save.wins === 1) st8('forsta_vinst');
   setTimeout(() => { if (save.races >= 1) askOnce(); if (happy) happyMoment(happy, save.days); }, 2600);
   G.results = { fin, place, n, earned, stars, msgs };
   if (G.online) G.online.send({ t: 'res', s: Math.round(R.s), ft: R.finishT || 0 });
@@ -337,7 +342,7 @@ function renderMenu() {
     e.stopPropagation(); const k = b.dataset.k, c = upCost(k, save.up[k]);
     if (save.up[k] >= MAXUP) { AU.sfx.no(); return; }
     if (save.coins < c) { AU.sfx.no(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); toast(t('needCoins', { c: fmt(c - save.coins) }), () => openPanel('shop')); return; }
-    save.coins -= c; save.up[k]++; persist(); AU.sfx.buy(); G.me.R = newRider(G.T, save.up); if (k === 'hill') addTower(G.me, save.up.hill); renderMenu();
+    save.coins -= c; save.up[k]++; persist(); st8('uppgradering'); AU.sfx.buy(); G.me.R = newRider(G.T, save.up); if (k === 'hill') addTower(G.me, save.up.hill); renderMenu();
   });
   $('dailyBadge').hidden = !dailyState().ready;
   $('shopBadge').hidden = !!save.kop.starter || !canBuy();
@@ -491,7 +496,7 @@ const PANELS = {
     },
     bind(b) {
       const c = b.querySelector('#btnClaim');
-      if (c) c.onclick = () => { const n = claimDaily(); AU.sfx.gold(); toast(`+${fmt(n)} ${t('coins')}`); renderPanel(); renderMenu(); setTimeout(() => { if (panel === 'daily') closePanel(); }, 1100); };
+      if (c) c.onclick = () => { const n = claimDaily(); if (n > 0) st8('gava_oppnad'); AU.sfx.gold(); toast(`+${fmt(n)} ${t('coins')}`); renderPanel(); renderMenu(); setTimeout(() => { if (panel === 'daily') closePanel(); }, 1100); };
       const o = b.querySelector('#btnDailyOk'); if (o) o.onclick = closePanel;
     },
   },

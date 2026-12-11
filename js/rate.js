@@ -13,6 +13,7 @@ export function happyMoment(why, days = 0) {
   if (days < 3 && s.happy < 4) return false;
   if (s.last && Date.now() - s.last < 120 * 864e5) return false;
   s.last = Date.now(); s.n = (s.n | 0) + 1; s.why = String(why || '').slice(0, 12); write(s);
+  try { window.stats8?.h('betyg_fragad'); } catch { /* ingen statistik */ }
   setTimeout(() => { try { P.requestReview()?.catch?.(() => {}); } catch { /* ok */ } }, 1800);
   return true;
 }
