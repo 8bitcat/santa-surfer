@@ -46,20 +46,23 @@ export function trainSpan(o, t) {
   const b = p.x - p.dir * MOVER.tag.len; return [Math.min(p.x, b), Math.max(p.x, b)];
 }
 
-export function makeTrack(L) {
-  const r = rng(L * 9301 + 49297), alp = isAlp(L);
-  const len = levelLength(L), N = PRE + len + 320;
+// o (störtloppet): { seed, len, dh: true } – alltid alpint, fler portar, och en missad port kostar tid
+// o (Grand Snow Prix): { seed, len, gp: true } – brant och snabb, inga uppförsbackar, tåg eller djurflockar, rader med fartplattor
+export function makeTrack(L, o = {}) {
+  const seed = o.seed ?? L * 9301 + 49297, dh = !!o.dh, gp = !!o.gp;
+  const r = rng(seed), alp = dh || (!gp && isAlp(L));
+  const len = o.len ?? levelLength(L), N = PRE + len + 320;
   // 1) lutning per meter: segment av utför, brant, flackt och uppför
   const segs = []; let s = 0;
   const push = (l, k, kind) => { segs.push({ s0: s, s1: s + l, k, kind }); s += l; };
   push(70, -0.36, 'brant');
-  const climbK = Math.min(0.085 + 0.006 * L, 0.17), climbL = Math.min(45 + 11 * L, 240), pClimb = Math.min(0.17 + 0.013 * L, 0.36) * (alp ? 0.45 : 1);
+  const climbK = Math.min(0.085 + 0.006 * L, 0.17), climbL = Math.min(45 + 11 * L, 240), pClimb = dh || gp ? 0 : Math.min(0.17 + 0.013 * L, 0.36) * (alp ? 0.45 : 1);   // störtloppet går bara nedför
   while (s < len - 140) {
     const q = r(), prev = segs[segs.length - 1].kind;
     if (prev === 'upp' || prev === 'flack' && segs[segs.length - 2]?.kind === 'upp') { push(50 + 40 * r(), -0.3 - 0.1 * r(), 'brant'); continue; } // aldrig två backar i rad
     if (q < pClimb && s > 120) { const k = climbK * (0.8 + 0.4 * r()); push(Math.min(climbL * (0.6 + 0.6 * r()), (20 + 2.2 * L) / k), k, 'upp'); } // backens höjd högst 20+2,2·L m
-    else if (q < pClimb + (alp ? 0.4 : 0.25)) push(40 + 50 * r(), (alp ? -0.46 : -0.38) - 0.1 * r(), 'brant');
-    else if (q < pClimb + (alp ? 0.5 : 0.42)) push(30 + 40 * r(), -0.05, 'flack');
+    else if (q < pClimb + (alp ? 0.4 : gp ? 0.5 : 0.25)) push(40 + 50 * r(), (alp ? -0.46 : -0.38) - 0.1 * r(), 'brant');
+    else if (q < pClimb + (alp ? 0.5 : gp ? 0.56 : 0.42)) push(30 + 40 * r(), -0.05, 'flack');
     else push(60 + 70 * r(), (alp ? -0.26 : -0.18) - 0.08 * r(), 'utfor');
   }
   push(Math.max(40, len + 30 - s), -0.14, 'mal');
@@ -89,9 +92,9 @@ export function makeTrack(L) {
   // 2) det stora som tar plats: järnvägsövergångar, puckelpister och djur som korsar. Läggs först, inte på stupen.
   const busy = drops.map((d) => [d.s - 15, d.s + d.len + 25]);
   const free = (a, b) => a > 110 && b < len - 70 && !busy.some(([x, y]) => a < y && b > x);
-  const spot = (need, pre = 0) => { for (let k = 0; k < 40; k++) { const at = 130 + r() * (len - 260); if (free(at - pre, at + need)) { busy.push([at - pre, at + need]); return at; } } return null; };
+  const spot = (need, pre = 0) => { for (let k = 0; k < (dh ? 120 : 40); k++) { const at = 130 + r() * (len - 260); if (free(at - pre, at + need)) { busy.push([at - pre, at + need]); return at; } } return null; };
   const objs = [], ramps = [], ice = [], moguls = [], cross = [];
-  const nTrain = alp || L < 3 ? 0 : 1 + (L >= 10 ? 1 : 0) + (L >= 18 ? 1 : 0);
+  const nTrain = alp || gp || L < 3 ? 0 : 1 + (L >= 10 ? 1 : 0) + (L >= 18 ? 1 : 0);
   for (let k = 0; k < nTrain; k++) {
     const at = spot(30, 45); if (at === null) continue;
     cross.push({ s: at });
@@ -101,10 +104,10 @@ export function makeTrack(L) {
   }
   // banken planas ut där tåget går över, så att rälsen går rakt genom dalen
   for (const c of cross) for (let i = 0; i < N; i++) { const ss = i - PRE; bf[i] = Math.min(bf[i], 1 - sstep(c.s - 30, c.s - 8, ss) * (1 - sstep(c.s + 8, c.s + 30, ss))); }
-  const nMog = L < 3 ? 0 : (alp ? 2 : 1) + (L >= 8 ? 1 : 0);
+  const nMog = L < 3 || gp ? 0 : (alp ? 2 : 1) + (L >= 8 ? 1 : 0);
   for (let k = 0; k < nMog; k++) { const l = 45 + r() * 35 + Math.min(L, 12) * 2, at = spot(l); if (at !== null) moguls.push({ s0: at, s1: at + l, A: 0.45 + Math.min(L, 16) * 0.02 }); }
   moguls.sort((a, b) => a.s0 - b.s0);
-  const herds = L < 2 ? 0 : 1 + (L >= 7 ? 1 : 0) + (alp ? 0 : L >= 13 ? 1 : 0);
+  const herds = L < 2 || gp ? 0 : 1 + (L >= 7 ? 1 : 0) + (alp ? 0 : L >= 13 ? 1 : 0);
   for (let k = 0; k < herds; k++) {
     const at = spot(10, 5); if (at === null) continue;
     if (L >= 6 && r() < 0.3) objs.push({ k: 'mover', kind: 'alg', s: at, n: 1, gap: 0, ds: [0], span: 8.5, ph: r() * 40 });
@@ -112,9 +115,10 @@ export function makeTrack(L) {
   }
   if (L >= 5) for (let k = 0; k < 1 + (L >= 12 ? 1 : 0); k++) { const at = spot(8, 4); if (at !== null) objs.push({ k: 'mover', kind: 'snoboll', s: at, n: 1, gap: 0, ds: [0], span: 9, ph: r() * 40 }); }
   // portar i störtloppet: åk igenom för mynt (inga hinder, bara poäng)
-  if (alp) for (let k = 0; k < 3; k++) {
-    const n = 5 + (r() * 3 | 0), at = spot(n * 17 + 5); if (at === null) continue;
-    for (let j = 0; j < n; j++) objs.push({ k: 'gate', s: at + j * 17, dx: (j % 2 ? 1 : -1) * (2.6 + r() * 1.2), w: 3.4, red: j % 2 === 0, v: 4 });
+  if (alp) for (let k = 0; k < (dh ? 5 + Math.floor(len / 500) : 3); k++) {
+    // störtloppet: glesare och bredare portar (de är obligatoriska – en missad port kostar tid)
+    const gap = dh ? 26 : 17, n = dh ? 4 + (r() * 3 | 0) : 5 + (r() * 3 | 0), at = spot(n * gap + 5); if (at === null) continue;
+    for (let j = 0; j < n; j++) objs.push({ k: 'gate', s: at + j * gap, dx: (j % 2 ? 1 : -1) * (dh ? 2.1 + r() * 0.9 : 2.6 + r() * 1.2), w: dh ? 4.4 : 3.4, red: j % 2 === 0, v: 4 });
   }
 
   // 3) föremål: paket, snöhopp, fartplattor, is, hinder och polkagrisar som sticker ut från kanten
@@ -125,7 +129,9 @@ export function makeTrack(L) {
   while (p < len - 50) {
     const hit = inBusy(p); if (hit) { p = hit[1] + 8; continue; }
     const q = r(), d = (r() * 2 - 1) * 5;
-    if (q < (alp ? 0.16 : 0.24)) {
+    // Grand Snow Prix: en rad fartplattor tvärs över banan – alla slåss om dem
+    if (gp && r() < 0.16) { const n = 2 + (r() * 2 | 0); for (let j = 0; j < n; j++) objs.push({ k: 'boost', s: p, dx: (j - (n - 1) / 2) * 4.6 + d * 0.3, len: 3.5 }); p += 26; continue; }
+    if (q < (alp ? 0.16 : gp ? 0.14 : 0.24)) {
       const n = 4 + (r() * 3 | 0), wig = r() < 0.5 ? 0 : 2.5, ph = r() * 6;
       for (let j = 0; j < n; j++) objs.push({ k: 'gift', s: p + j * 3.2, dx: clamp(d + wig * Math.sin(j * 0.9 + ph), -6, 6), air: 0, v: 1 });
       p += n * 3.2;
@@ -163,7 +169,7 @@ export function makeTrack(L) {
   const arches = []; for (let s = 150 + r() * 100; s < len - 60; s += 160 + r() * 160) if (!cross.some((c) => Math.abs(c.s - s) < 25)) arches.push({ s, kind: r() < 0.5 ? 'valv' : 'bro' });
   objs.sort((a, b) => a.s - b.s);
   objs.forEach((o, i) => { o.id = i; });
-  return { L, alp, theme: alp ? 'alp' : 'jul', len, N, h, cx, slope, bf, objs, ramps, ice, moguls, cross, drops, arches, segs, seed: L * 9301 + 49297 };
+  return { L, alp, dh, gp, theme: alp ? 'alp' : 'jul', len, N, h, cx, slope, bf, objs, ramps, ice, moguls, cross, drops, arches, segs, seed };
 }
 
 const idx = (T, s) => { const f = clamp(s + PRE, 0, T.N - 1.001), i = f | 0; return [i, f - i]; };

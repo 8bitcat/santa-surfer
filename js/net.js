@@ -29,6 +29,8 @@ export function connect(code, name, suit, hill, on, van = '', sled = 0) {   // v
       else if (d.t === 'p') on.pos?.(p, d);
       else if (d.t === 'res') on.res?.(p, d);
       else if (d.t === 'tk') on.tackle?.(p, d);   // en vän tacklade mig (servern skickar bara hit)
+      else if (d.t === 'b') on.bots?.(p, d);      // Grand Snow Prix: värden skickar datoråkarnas lägen
+      else if (d.t === 'tkb') on.tackleBot?.(p, d); // en vän körde in i en av värdens datoråkare
     }
   };
   ws.onclose = (e) => { room.open = false; on.closed?.(e.code); };

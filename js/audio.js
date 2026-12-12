@@ -1,10 +1,10 @@
 // Ljud och musik: filer gjorda med vår lokala AI (Stable Audio Open + ACE-Step, se audio/README.md),
 // spelade med Web Audio. Laddas i bakgrunden efter unlock(); tills en fil finns (eller om den inte går att
 // ladda) spelas den gamla syntetiserade versionen. Carls regel: inga köpta ljud, inget från molnet.
-let ac, master, sfxBus, musicBus, windG, windF, windNoise;
+let ac, master, sfxBus, musicBus, voiceBus, windG, windF, windNoise;
 export let muted = false;
 export let musicMuted = false;
-const MASTER = 0.8, MUSIC = 0.32;
+const MASTER = 0.8, MUSIC = 0.32, VOICE_VOL = 0.9;
 export function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : MASTER, ac.currentTime, 0.03); }
 export function setMusicMuted(m) { musicMuted = m; if (musicBus) musicBus.gain.setTargetAtTime(m ? 0 : MUSIC, ac.currentTime, 0.1); }
 
@@ -16,8 +16,13 @@ const SFX = {
   launch: [['launch'], 0.55], count: [['count'], 0.5], go: [['go'], 0.6], finish: [['finish'], 0.6],
   buy: [['buy'], 0.5], no: [['no'], 0.5], click: [['click'], 0.4],
   train: [['train'], 0.55], tackle: [['tackle'], 0.65], bell: [['bell'], 0.5], bump: [['moguls'], 0.45],
+  // omgång 2 (2026-12-12): figurerna, krockar, butik
+  whoosh: [['whoosh'], 0.5], poof: [['poof'], 0.7], crunch: [['crunch'], 0.65], chime: [['chime'], 0.5],
+  levelup: [['levelup'], 0.55], cheer: [['cheer'], 0.5], horn: [['horn'], 0.5], chains: [['chains'], 0.5],
+  jingle: [['jingle'], 0.5], crumble: [['crumble'], 0.55], cashreg: [['cashreg'], 0.5], bonk: [['bonk'], 0.6],
+  slide: [['slide'], 0.5],
 };
-const LOOPS = ['wind', 'runners', 'drift', 'chug'];
+const LOOPS = ['wind', 'runners', 'drift', 'chug', 'sparkle', 'airglide'];
 const SONGS = ['menu', 'race'];
 const buf = {};            // fil → AudioBuffer (null = gick inte att ladda)
 const pending = {};        // fil → Promise
@@ -38,7 +43,7 @@ function preload() {
   LOOPS.forEach((f) => load(f, sfxPath(f)).then((b) => b && setLoop(f, b)));
   const files = [...new Set(Object.values(SFX).flatMap(([f]) => f))];
   files.reduce((p, f) => p.then(() => load(f, sfxPath(f))), Promise.resolve())
-    .then(() => load('m_menu', 'audio/music/menu.m4a'));
+    .then(() => load('m_menu', 'audio/music/menu.m4a')).then(() => preloadVoices('santa'));
 }
 
 // ---- grund -------------------------------------------------------------------------------------
@@ -56,6 +61,9 @@ export function unlock() {
   // reservslingor för snöspray och tåget tills filerna finns
   setLoop('drift', synthBuf(1, (i, sr) => (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / sr * 2 * Math.PI * 3)), 4000));
   setLoop('chug', synthBuf(1, (i, sr) => { const p = (i / sr * 4) % 1; return (Math.random() * 2 - 1) * Math.exp(-p * 9); }, 900));
+  setLoop('airglide', synthBuf(2, () => Math.random() * 2 - 1, 700));
+  setLoop('sparkle', synthBuf(2, (i, sr) => { const t = i / sr, p = (t * 7) % 1, f = 2400 + 1400 * ((Math.floor(t * 7) * 37) % 5) / 4; return Math.sin(2 * Math.PI * f * t) * Math.exp(-p * 14) * 6; }, 9000));
+  voiceBus = ac.createGain(); voiceBus.gain.value = VOICE_VOL; voiceBus.connect(master);
   preload();
   if (want !== undefined) { const w = want; want = undefined; music(w); }
 }
@@ -89,6 +97,14 @@ export function chug(x) {    // ångloket; volymen (t.ex. efter avstånd) sätte
   const L = loop.chug; if (!L) return; const k = Math.min(1, Math.max(0, x || 0));
   L.g.gain.setTargetAtTime(k * (L.synth ? 0.25 : 0.6), ac.currentTime, 0.1);
 }
+export function sparkle(x) { // glittersvans (magi); 0 = tyst, 1 = fullt
+  const L = loop.sparkle; if (!L) return; const k = Math.min(1, Math.max(0, x || 0));
+  L.g.gain.setTargetAtTime(k * (L.synth ? 0.05 : 0.35), ac.currentTime, 0.12);
+}
+export function airglide(x) { // mjukt luftsus när släden svävar
+  const L = loop.airglide; if (!L) return; const k = Math.min(1, Math.max(0, x || 0)), t = ac.currentTime;
+  L.g.gain.setTargetAtTime(k * (L.synth ? 0.1 : 0.4), t, 0.1); L.src.playbackRate.setTargetAtTime(0.9 + 0.2 * k, t, 0.2);
+}
 export function wind(v, air) {
   if (!ac) return; const t = ac.currentTime, k = Math.min(1, Math.max(0, v) / 40);
   if (loop.wind) {
@@ -105,14 +121,18 @@ export function wind(v, air) {
 
 // ---- effekter ------------------------------------------------------------------------------------
 const last = {};
-function play(name, rate = 1, vol = 1) {     // true om filen spelades, annars ska reserven ta över
+function panTo(node, pan, bus) {             // StereoPanner om det finns (Safari 14.1+), annars rakt in
+  if (!pan || !ac.createStereoPanner) { node.connect(bus); return; }
+  const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); node.connect(p).connect(bus);
+}
+function play(name, rate = 1, vol = 1, pan = 0) {     // true om filen spelades, annars ska reserven ta över
   if (!ac || !(name in SFX)) return false;
   const [files, base] = SFX[name], f = files[(Math.random() * files.length) | 0];
   const b = buf[f] || buf[files[0]]; if (!b) return false;
   if (muted) return true;
   const now = ac.currentTime; if (last[name] && now - last[name] < 0.035) return true; last[name] = now;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = base * vol;
-  s.connect(g).connect(sfxBus); s.start(); return true;
+  s.connect(g); panTo(g, pan, sfxBus); s.start(); return true;
 }
 const jitter = (a = 0.04) => 1 + (Math.random() * 2 - 1) * a;
 
@@ -147,6 +167,19 @@ const synth = {
   tackle: () => { noise(0.18, 0.45, 450); tone(140, 0.14, 'sine', 0.3, 0, 0.6); },
   bell: () => [0, 0.06, 0.13, 0.19, 0.26].forEach((w, i) => tone(2100 + (i % 2) * 450, 0.12, 'triangle', 0.07, w)),
   bump: () => tone(110, 0.14, 'sine', 0.25, 0, 0.7),
+  whoosh: () => { noise(0.3, 0.22, 1800); tone(500, 0.25, 'sine', 0.05, 0, 0.5); },
+  poof: () => { noise(0.5, 0.5, 900); tone(90, 0.25, 'sine', 0.3, 0, 0.6); },
+  crunch: () => { noise(0.3, 0.5, 2600); tone(100, 0.2, 'square', 0.15, 0, 0.5); },
+  chime: () => [0, 4, 7, 12, 16].forEach((s, i) => tone(1046 * Math.pow(2, s / 12), 0.25, 'triangle', 0.12, i * 0.05)),
+  levelup: () => { [0, 4, 7].forEach((s, i) => tone(523 * Math.pow(2, s / 12), 0.12, 'square', 0.1, i * 0.08)); [0, 4, 7, 12].forEach((s) => tone(523 * Math.pow(2, s / 12), 0.5, 'triangle', 0.1, 0.26)); },
+  cheer: () => { noise(1.2, 0.25, 3000); [0, 0.15, 0.3, 0.45].forEach((w) => tone(600 + Math.random() * 400, 0.25, 'sawtooth', 0.03, w, 1.3)); },
+  horn: () => { tone(147, 1.2, 'sawtooth', 0.08); tone(294, 1.2, 'triangle', 0.08); },
+  chains: () => [0, 0.05, 0.11, 0.18, 0.24, 0.31].forEach((w) => tone(2500 + Math.random() * 2500, 0.06, 'square', 0.04, w)),
+  jingle: () => [0, 0.06, 0.13, 0.19, 0.26, 0.33].forEach((w, i) => tone(2100 + (i % 2) * 450, 0.12, 'triangle', 0.07, w)),
+  crumble: () => { noise(0.2, 0.3, 3500); tone(900, 0.05, 'square', 0.05); },
+  cashreg: () => { tone(1320, 0.1, 'square', 0.1); tone(1760, 0.3, 'triangle', 0.12, 0.08); },
+  bonk: () => tone(320, 0.16, 'sine', 0.35, 0, 0.45),
+  slide: () => noise(0.45, 0.3, 1800),
 };
 
 const STEG = [0, 2, 4, 7, 9, 12, 14, 16];   // gåvokombo klättrar i en durpentaton
@@ -173,7 +206,79 @@ export const sfx = {
   tackle: () => play('tackle', jitter(0.06)) || synth.tackle(), // tomte knuffar tomte
   bell: () => play('bell', jitter(0.03)) || synth.bell(),       // bjällror, renar över banan
   bump: () => play('bump', jitter(0.08)) || synth.bump(),       // puckel i backen
+  whoosh: (pan = 0) => play('whoosh', jitter(0.06), 1, pan) || synth.whoosh(), // släde susar förbi nära
+  poof: () => play('poof', jitter(0.05)) || synth.poof(),       // in i en snögubbe
+  crunch: () => play('crunch', jitter(0.05)) || synth.crunch(), // in i sten/is
+  chime: () => play('chime') || synth.chime(),                  // ny sak upplåst
+  levelup: () => play('levelup') || synth.levelup(),
+  cheer: () => play('cheer') || synth.cheer(),                  // publiken vid målet
+  horn: () => play('horn') || synth.horn(),                     // alphorn vid start
+  chains: () => play('chains', jitter(0.05)) || synth.chains(), // Krampus kedjor
+  jingle: () => play('jingle', jitter(0.03)) || synth.jingle(), // bjällror som passerar
+  crumble: () => play('crumble', jitter(0.06)) || synth.crumble(), // pepparkakan smular
+  cashreg: () => play('cashreg') || synth.cashreg(),            // köp i butiken
+  bonk: () => play('bonk', jitter(0.06)) || synth.bonk(),
+  slide: () => play('slide', jitter(0.06)) || synth.slide(),    // sladd i snön
 };
+
+// ---- röster ----------------------------------------------------------------------------------------
+// Figurernas repliker (lokal röst-AI: Orpheus TTS + Kokoro, se audio/README.md). Fil: audio/voice/<figur>-<sort>-<n>.m4a
+// figur → sort → antal tagningar (1..n). Sorter: start, pass (kör om någon), passed (blir omkörd), tackle,
+// tackled, win; tomten har också smart (någon tacklas in i ett hinder).
+export const VOICE = {
+  santa: { start: 3, pass: 3, passed: 2, tackle: 2, tackled: 2, win: 3, smart: 2 },
+  grums: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  pepparkaka: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  klumpen: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  nisse: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  krampus: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  frost: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  mor: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  knackare: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+};
+const VOICE_KEY = 'santasurfer.voices';
+export let voicesOn = (() => { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; } })();
+export function setVoices(on) {
+  voicesOn = !!on; try { localStorage.setItem(VOICE_KEY, voicesOn ? '1' : '0'); } catch { }
+  if (!voicesOn) stopVoice();
+}
+const VOICE_GAP = 1.8, VOICE_CHAR_GAP = 5;
+let voiceNow = null, voiceLast = -99;
+const voiceLastBy = {}, voiceLastTake = {}, voicesLoading = {};
+const vfile = (c, k, n) => `v_${c}-${k}-${n}`;
+// Laddar en figurs alla repliker (görs av sig själv första gången figuren pratar; anropa gärna vid loppets start).
+export function preloadVoices(chars = Object.keys(VOICE)) {
+  if (!ac) return;
+  for (const c of [].concat(chars)) {
+    if (!VOICE[c] || voicesLoading[c]) continue; voicesLoading[c] = true;
+    for (const [k, n] of Object.entries(VOICE[c])) for (let i = 1; i <= n; i++) load(vfile(c, k, i), `audio/voice/${c}-${k}-${i}.m4a`);
+  }
+}
+function stopVoice() {
+  if (!voiceNow || !ac) return; const { src, g } = voiceNow, t = ac.currentTime;
+  g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.06);
+  try { src.stop(t + 0.07); } catch { } voiceNow = null;
+}
+// Spelar en slumpad tagning. Högst en röst åt gången, minst 1,8 s mellan repliker och 5 s per figur;
+// opts.force hoppar över spärrarna (och klipper den som pratar). opts.pan −1..1, opts.vol 0..1 (avstånd).
+// Tyst no-op om figuren/sorten saknas, filen inte är laddad än, ljudet är av eller rösterna avstängda.
+export function say(char, kind, opts = {}) {
+  if (!ac || muted || !voicesOn) return false;
+  const n = VOICE[char] && VOICE[char][kind]; if (!n) return false;
+  preloadVoices(char);
+  const now = ac.currentTime;
+  if (!opts.force && (voiceNow || now - voiceLast < VOICE_GAP || now - (voiceLastBy[char] ?? -99) < VOICE_CHAR_GAP)) return false;
+  let i = 1 + ((Math.random() * n) | 0);
+  if (n > 1 && voiceLastTake[char + kind] === i) i = (i % n) + 1;   // inte samma replik två gånger i rad
+  const b = buf[vfile(char, kind, i)]; if (!b) return false;
+  if (voiceNow) stopVoice();
+  const vol = Math.max(0, Math.min(1, opts.vol ?? 1)); if (vol <= 0.01) return false;
+  const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; g.gain.value = vol;
+  src.connect(g); panTo(g, opts.pan || 0, voiceBus); src.start();
+  const me = (voiceNow = { src, g }); src.onended = () => { if (voiceNow === me) voiceNow = null; };
+  voiceLast = now; voiceLastBy[char] = now; voiceLastTake[char + kind] = i;
+  return true;
+}
 
 // ---- musik ---------------------------------------------------------------------------------------
 let want;                  // önskad låt innan unlock() (undefined = ingen önskan)
