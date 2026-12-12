@@ -17,6 +17,7 @@ export const notifyApp = () => !!LN();
 const H = 3600000, DAY = 24 * H;
 const IDS = { daily: 301, streak: 302, upgrade: 303, back3: 304, back7: 305, back14: 306, play: 307, play2: 308 };
 let onOpen = () => {};
+const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
 
 function allowed(ms) {
   const d = new Date(ms);
@@ -74,7 +75,12 @@ export async function askOnce() {
   const ln = LN(); if (!ln) return;
   if (save.notisAsked) return;
   save.notisAsked = true; persist();
-  try { if ((await ln.checkPermissions())?.display === 'prompt') await ln.requestPermissions(); } catch { /* ok */ }
+  try {
+    if ((await ln.checkPermissions())?.display === 'prompt') {
+      const r = await ln.requestPermissions();
+      st8(r?.display === 'granted' ? 'notis_ja' : 'notis_nej');   // svaret på iOS-rutan (statistiken)
+    }
+  } catch { /* ok */ }
   registerPush();
 }
 async function registerPush() {
@@ -90,10 +96,10 @@ async function registerPush() {
 export function startNotify(open) {
   onOpen = open;
   const ln = LN(), pn = PN();
-  if (ln) ln.addListener?.('localNotificationActionPerformed', (e) => onOpen(e?.notification?.extra || {}));
+  if (ln) ln.addListener?.('localNotificationActionPerformed', (e) => { st8('notis_oppnad'); onOpen(e?.notification?.extra || {}); });
   if (pn) {
     pn.addListener?.('registration', (tok) => { if (tok?.value) { save.pushToken = tok.value; persist(); if (save.notis.friends) pushToken(tok.value, LANG); } });
-    pn.addListener?.('pushNotificationActionPerformed', (e) => onOpen(e?.notification?.data || {}));
+    pn.addListener?.('pushNotificationActionPerformed', (e) => { st8('notis_oppnad'); onOpen(e?.notification?.data || {}); });
     if (save.notisAsked) registerPush();
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) schedule(); else clearLocal(); });

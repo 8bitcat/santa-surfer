@@ -23,6 +23,9 @@ import { happyMoment } from './rate.js';
 import { startaAppuppdatering } from './appupdate.js';
 
 startaAppuppdatering();                                        // tidigt: Capgo vill ha notifyAppReady inom 15 s
+// anonym statistik (stats.8bitcat.io, js/stats8.js): befintlig = har åkt innan statistiken fanns, forsta = första speldagen
+window.stats8?.start('santa-surfer', { version: VERSION, befintlig: save.races > 0, forsta: save.firstDay });
+const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
 const $ = (id) => document.getElementById(id);
 const IS_APP = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
 const TIERS = [[1, '🙂', 'Mjuk start', 'Easy start'], [3, '😀', 'Pudersnö', 'Powder snow'], [5, '😮', 'Isiga backar', 'Icy slopes'], [7, '😬', 'Stupen', 'The drops'],
@@ -458,13 +461,15 @@ function endRace() {
   if (stars > (save.stars[L] || 0)) save.stars[L] = stars;
   const dist = Math.min(R.s, G.T.len); if (dist > (save.best[L] || 0)) { if (save.best[L]) msgs.push(t('newBest')); save.best[L] = Math.round(dist); }
   let happy = fin && place === 1 && n > 1 ? 'win' : '';
-  if (fin && L === save.level) { save.level++; save.sel = save.level; const i = UNLOCKS.indexOf(save.level); if (i > 0 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[i] })); save.suit = i; happy = 'suit'; } }
+  if (fin && L === save.level) { save.level++; save.sel = save.level; if ([2, 3, 5].includes(L)) st8(`bana${L}_klar`); const i = UNLOCKS.indexOf(save.level); if (i > 0 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[i] })); save.suit = i; happy = 'suit'; } }
   else if (fin && save.sel === L && L < save.level) save.sel = Math.min(save.level, L + 1);
   save.hints.steer = 1; save.races++; if (place === 1 && n > 1 && fin) save.wins++;
   const sk = streakRace(); if (sk.bonus) { msgs.push(t('streakMile', { n: sk.n, c: fmt(sk.bonus) })); happy = happy || 'streak'; } else if (sk.up && sk.n >= 2) msgs.push(t('streakUp', { n: sk.n }));
   rivalsAfter(fin, list, msgs); xpAfter(fin, place, n, msgs);
   persist();
   if (happy === 'win' && save.wins === 1) FR.firstWin?.();          // värvningen: den som bjöd in får 500 mynt
+  if (save.races === 1) st8('intro_klar');                          // första loppet åkt (styrtipset är avklarat)
+  if (happy === 'win' && save.wins === 1) st8('forsta_vinst');
   setTimeout(() => { if (save.races >= 1) askOnce(); if (happy) happyMoment(happy, save.days); }, 2600);
   G.results = { fin, place, n, earned, stars, msgs };
   if (G.online) G.online.send({ t: 'res', s: Math.round(R.s), ft: R.finishT || 0 });
@@ -498,7 +503,7 @@ function endDownhill(fin, place, n) {
   let earned = R.coins + (fin ? finishBonus(dhLevel()) * R.st.income * [1, 1.3, 1.7, 2.5][medal] : 0); if (fin) earned *= placeBonus[place - 1] || 1; earned = Math.round(earned * coinMul());
   save.coins += earned; d.runs++;
   if (fin && (!d.best || tt < d.best)) { if (d.best) msgs.push(t('dhNew')); d.best = +tt.toFixed(2); }
-  if (medal > d.medal) { d.medal = medal; d.total = (d.total || 0) + 1; }
+  if (medal > d.medal) { d.medal = medal; d.total = (d.total || 0) + 1; if (medal === 3) setTimeout(() => happyMoment('dhgold', save.days), 2600); }   // dagens första guld: glatt ögonblick
   if (medal) msgs.push(t('dhMedal', { m: t('medals')[medal] }));
   if (R.pen) msgs.push(t('penalty', { p: R.pen.toFixed(1) }));
   save.races++; const sk = streakRace(); if (sk.bonus) msgs.push(t('streakMile', { n: sk.n, c: fmt(sk.bonus) }));
@@ -520,6 +525,7 @@ function endGP(fin, place, n) {
   G.results = { fin, place, n, earned, stars: fin && place <= 3 ? 4 - place : 0, msgs, gp: true };
   if (G.online) G.online.send({ t: 'res', s: Math.round(R.s), ft: R.finishT || 0 });
   setTimeout(showResults, fin ? 1400 : 900);
+  if (fin && place === 1) setTimeout(() => happyMoment('gpwin', save.days), 2600);   // vunnit Grand Snow Prix: glatt ögonblick
 }
 function showResults(quiet = false) {
   const r = G.results; if (!r) return;
@@ -587,7 +593,7 @@ function renderMenu() {
     if (save.up[k] >= MAXUP) { AU.sfx.no(); return; }
     if (save.coins < c) { AU.sfx.no(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); toast(t('needCoins', { c: fmt(c - save.coins) }), () => openPanel('shop')); return; }
     const oldSled = mySled();
-    save.coins -= c; save.up[k]++; persist(); AU.sfx.buy(); G.me.R = newRider(G.T, save.up); if (k === 'hill') addTower(G.me, save.up.hill);
+    save.coins -= c; save.up[k]++; persist(); st8('uppgradering'); AU.sfx.buy(); G.me.R = newRider(G.T, save.up); if (k === 'hill') addTower(G.me, save.up.hill);
     if (k === 'sled' && mySled() !== oldSled) { setupLevel(save.sel); flash(t('newSled', { s: sledLabel(mySled()) }), 1.8, 'good'); AU.sfx.gold(); }
     renderMenu();
   });
@@ -762,7 +768,7 @@ const PANELS = {
     },
     bind(b) {
       const c = b.querySelector('#btnClaim');
-      if (c) c.onclick = () => { const n = claimDaily(); AU.sfx.gold(); toast(`+${fmt(n)} ${t('coins')}`); renderPanel(); renderMenu(); setTimeout(() => { if (panel === 'daily') closePanel(); }, 1100); };
+      if (c) c.onclick = () => { const n = claimDaily(); if (n > 0) st8('gava_oppnad'); AU.sfx.gold(); toast(`+${fmt(n)} ${t('coins')}`); renderPanel(); renderMenu(); setTimeout(() => { if (panel === 'daily') closePanel(); }, 1100); };
       const o = b.querySelector('#btnDailyOk'); if (o) o.onclick = closePanel;
     },
   },
@@ -856,7 +862,8 @@ const PANELS = {
       let h = `<div class="box">${sw('swSound', !save.mute, '🔊 ' + t('sound'))}${sw('swMusic', !save.musicOff, '🎵 ' + t('music'))}${AU.setVoices ? sw('swVoices', AU.voicesOn !== false, '🗣️ ' + t('voices')) : ''}</div>`;
       if (notifyApp()) h += `<div class="box"><h3>🔔 ${t('notifs')}</h3>${sw('swDaily', save.notis.daily, t('nsDaily'))}${sw('swBack', save.notis.back, t('nsBack'))}${sw('swFriends', save.notis.friends, t('nsFriends'))}${sw('swStreak', save.notis.streak !== false, t('nsStreak'))}</div>`;
       h += `<div class="box"><div class="row"><span class="grow">${t('name')}</span><input class="field grow" id="nameIn2" maxlength="14" value="${esc(save.name)}" placeholder="${t('name')}"></div></div>`;
-      h += `<div class="box"><h3>🎮 ${t('moreGames')}</h3><div class="more">${MORE.map((g) => `<a href="https://apps.apple.com/app/id${g.id}?pt=129555837&ct=santasurfer-flerspel&mt=8" target="_blank" rel="noopener"><img src="img/more/${g.img}.jpg" alt="">${g.name}</a>`).join('')}</div></div>`;
+      h += `<a class="btn gold" id="btnRateUs" style="display:block;text-align:center;text-decoration:none" href="https://apps.apple.com/app/id${APP_ID}?action=write-review" target="_blank" rel="noopener">⭐ ${t('rateUs')}</a>`;
+      h += `<div class="box"><h3>🎮 ${t('moreGames')}</h3><div class="more">${MORE.filter((g) => !g.bara || g.bara === LANG).map((g) => `<a href="https://apps.apple.com/app/id${g.id}?pt=129555837&ct=santasurfer-flerspel&mt=8" target="_blank" rel="noopener"><img src="img/more/${g.id}.jpg" alt="">${esc(g[LANG] || g.en)}</a>`).join('')}</div></div>`;
       if (canBuy()) h += `<button class="link" id="btnRestore2">${t('restore')}</button>`;
       h += `<a class="link" style="text-align:center" href="${WEB}privacy.html" target="_blank" rel="noopener">${t('privacy')}</a><p class="ver" id="verLine">Santa Surfer v${VERSION}</p>`;
       return h;
@@ -875,10 +882,24 @@ const PANELS = {
     },
   },
 };
-// spel från 8bitcat som finns i App Store (kontrollerat mot Apples sök-API 2026-12-11)
+// «Fler spel från 8bitcat»: allt som är ute i App Store (stats-server/TRE-REGLER-BRIEF.md, 2026-12-12), med namnen
+// i App Store på svenska och engelska (itunes.apple.com/lookup, se/us) och ikonerna i img/more/<id>.jpg (144 px,
+// ligger i appen så rutan fungerar utan nät). Santa Surfer själv visas aldrig; bara = visas bara på det språket.
+const APP_ID = '6846173985';
 const MORE = [
-  { id: '6844266864', img: 'addconquer', name: 'Add & Conquer' }, { id: '6845627013', img: 'kurvkungen', name: 'Kurvkungen' },
-  { id: '6843474604', img: 'moondust', name: 'Moon Dust' }, { id: '6845551031', img: 'survivethesea', name: 'Survive the Sea' }, { id: '6818844405', img: 'pixelcity', name: 'Pixelcity' },
+  { id: '6818844405', sv: 'Pixelcity: Familj & husdjur', en: 'Pixelcity: Life Sim' },
+  { id: '6844266864', sv: 'Add & Conquer', en: 'Add & Conquer' },
+  { id: '6845627013', sv: 'Kurvkungen', en: 'Kurvkungen' },
+  { id: '6845551031', sv: 'Survive the Sea', en: 'Survive the Sea' },
+  { id: '6843474604', sv: 'Moon Dust Inc', en: 'Moon Dust Inc' },
+  { id: '6843512242', sv: 'Last Fire: Survive the Night', en: 'Last Fire: Survive the Night' },
+  { id: '6839119728', sv: 'Mobilfabriken: Tycoon', en: 'Smartphone Empire: Tycoon' },
+  { id: '6840295031', sv: 'Imperium: Lagar & Nationer', en: 'Imperium: Laws & Nations' },
+  { id: '6843678986', sv: '2011 Jupiter Incident Lite', en: '2011 Jupiter Incident Lite' },   // gratisversionen
+  { id: '6841989640', sv: 'Momiji: Lär dig japanska', en: 'Momiji: Learn Japanese' },
+  { id: '6840662887', sv: 'Strength Stretching', en: 'Strength Stretching' },
+  { id: '6821125548', sv: 'Pixelskolan: Matte & läxor', bara: 'sv' },
+  { id: '6842198520', sv: 'Elprisprognos: Elpris idag', bara: 'sv' },
 ];
 
 // köpknapparna: App Store-priset i grönt (riktiga pengar), «köpt» när det redan är ägt, «finns i appen» på webben
