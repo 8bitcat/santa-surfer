@@ -1,6 +1,6 @@
 {
-  "version": "0.3.0",
-  "title": "snöhopp, tåg, tackling, slädar, alperna",
-  "zip": "app-paket/santasurfer-0.3.0.zip",
-  "sha256": "076a71c029ae2fae1a5f54991cb3185604f36a3381319e9823b5ac75ded08628"
+  "version": "0.3.1",
+  "title": "ljud och musik från lokal AI",
+  "zip": "app-paket/santasurfer-0.3.1.zip",
+  "sha256": "77574c660c294d60b2e5938d6b1ae2da46032efb6816aac18d7fbbd234831260"
 }
