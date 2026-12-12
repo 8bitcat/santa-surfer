@@ -7,3 +7,4 @@ app/ios/App/build/
 app/store/raw/
 tools/out/
 *.log
+audio-pack.js

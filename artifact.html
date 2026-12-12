@@ -3,6 +3,7 @@
 <title>Santa Surfer</title>
 <meta name="claude:search" content="Santa Surfer is a 3D sledding race game. Santa drops from a ski-jump start tower, steers down a snowy valley, collects presents, hits boost pads and does flips in the air while racing three computer Santas. Between runs you upgrade the start hill, the sled and your income, and unlock new levels and Santa suits. Similar to endless snow runner and downhill sled games.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<script src="audio-pack.js"></script>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
@@ -17,16 +18,20 @@
   <div id="levelTitle"></div>
   <div id="prog"></div>
   <div id="gauge"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="bg"/><circle cx="50" cy="50" r="42" class="fg"/></svg><b id="speed">0</b><small>km/h</small><span id="flame" hidden>🔥</span></div>
+  <div id="cuTag" hidden></div>
   <div id="flashes"></div>
   <div id="floaters"></div>
 </div>
 <div id="joy" hidden><i id="knob"></i></div>
+<button id="btnTackle" hidden aria-label="Tackla"><span>💥</span><small data-t="tackle">Tackla</small><i id="tackleCD"></i></button>
 <div id="timing" hidden><i id="timingFill"></i><span class="zone"></span></div>
 
 <!-- startskärmen: allt viktigt ett tryck bort -->
 <div id="menu" hidden>
   <header class="mtop">
     <button id="btnCoins" class="pill"><i class="coin"></i><b id="menuCoins">0</b><span class="plus">+</span></button>
+    <button id="btnStreak" class="streak" hidden><span>🔥</span><b id="streakN">0</b></button>
+    <button id="btnLvl" class="plv"><b>⭐<span id="plvN">1</span></b><i class="xpbar"><i id="xpFill"></i></i></button>
     <div class="mtop-r">
       <button id="btnDaily" class="ice-btn"><span>🎁</span><i id="dailyBadge" class="badge" hidden>!</i></button>
       <button id="btnSettings" class="ice-btn"><span>⚙️</span></button>
@@ -39,6 +44,12 @@
     <button class="side-btn" data-panel="shop"><span>🛍️</span><b data-t="tabShop"></b><i id="shopBadge" class="badge" hidden>!</i></button>
     <button class="side-btn" data-panel="friends"><span>👥</span><b data-t="tabFriends"></b><i id="friendsBadge" class="badge live" hidden></i></button>
   </nav>
+  <nav class="side r">
+    <button class="side-btn" data-panel="gp" id="btnGp"><span>🏁</span><b data-t="gpShort"></b><i id="gpBadge" class="badge" hidden>!</i></button>
+    <button class="side-btn" data-panel="downhill" id="btnDh"><span>⛷️</span><b data-t="dhShort"></b><i id="dhBadge" class="badge" hidden>!</i></button>
+    <button class="side-btn" data-panel="rivals"><span>😈</span><b data-t="rivalsT"></b><i id="rivalBadge" class="badge" hidden>!</i></button>
+    <button class="side-btn" data-panel="workshop"><span>✨</span><b data-t="workshopT"></b></button>
+  </nav>
   <div class="mbottom">
     <div class="lvlbar">
       <button id="lvlPrev" class="arrow" aria-label="◀">◀</button>
@@ -46,6 +57,7 @@
       <button id="lvlNext" class="arrow" aria-label="▶">▶</button>
     </div>
     <div id="goal"></div>
+    <div id="boosts"></div>
     <div id="ups"></div>
     <button id="btnPlay" class="go"><span data-t="playBtn"></span></button>
     <p class="hint" data-t="play"></p>

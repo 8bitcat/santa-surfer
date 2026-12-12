@@ -34,6 +34,13 @@ function decode(ab) {      // Safari äldre än 14.1 har bara callback-varianten
 function load(file, path) {
   if (file in buf) return Promise.resolve(buf[file]);
   if (pending[file]) return pending[file];
+  // artefakten på claude.ai kan inte lämna ut .m4a: där ligger ljuden som base64 i audio-pack.js (tools/artifact.mjs)
+  const packed = globalThis.__SS_AUDIO?.[path];
+  if (packed) {
+    const bin = atob(packed), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return (pending[file] = decode(u8.buffer).then((b) => (buf[file] = b)).catch(() => (buf[file] = null)));
+  }
   return (pending[file] = fetch(url(path)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
     .then(decode).then((b) => (buf[file] = b)).catch(() => (buf[file] = null)));
 }
@@ -156,7 +163,6 @@ const synth = {
   jump: () => tone(400, 0.15, 'triangle', 0.15, 0, 1.8),
   land: () => noise(0.15, 0.3, 500),
   flip: (n) => [0, 4, 7, 12, 16].slice(0, 2 + n).forEach((s, i) => tone(523 * Math.pow(2, s / 12), 0.12, 'square', 0.1, i * 0.06)),
-  pull: (k) => tone(200 + k * 300, 0.05, 'triangle', 0.06),
   launch: () => { tone(180, 0.4, 'triangle', 0.25, 0, 3); noise(0.3, 0.2, 1500); },
   count: (go) => tone(go ? 880 : 440, go ? 0.4 : 0.18, 'square', 0.12),
   finish: () => [0, 4, 7, 12, 7, 12].forEach((s, i) => tone(523 * Math.pow(2, s / 12), 0.2, 'triangle', 0.2, i * 0.11)),
@@ -195,7 +201,6 @@ export const sfx = {
     if (!play('flip', 1 + 0.07 * Math.min(4, Math.max(0, n - 1)))) return synth.flip(n);
     if (n >= 2) play('gift', Math.pow(2, (7 + 2 * Math.min(n, 5)) / 12), 0.6);   // gnistra för dubbla och fler
   },
-  pull: (k) => synth.pull(k),
   launch: () => play('launch') || synth.launch(),
   count: (go) => play(go ? 'go' : 'count') || synth.count(go),
   finish: () => play('finish') || synth.finish(),
