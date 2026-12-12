@@ -1,6 +1,6 @@
 {
-  "version": "0.4.0",
-  "title": "rivaler, störtlopp, Verkstan, röster och Grand Snow Prix",
-  "zip": "app-paket/santasurfer-0.4.0.zip",
-  "sha256": "8ca6ad2447b62db118ed26b517045aa37e3f64b16cffda7126ed4ae82561d137"
+  "version": "0.4.1",
+  "title": "statistik, betygsfrågan, fler spel och rutor som går att skrolla",
+  "zip": "app-paket/santasurfer-0.4.1.zip",
+  "sha256": "0b78d97ed0e7d0d25f0d45a60a7edf7f951882ee9ca66c393398e57900a37145"
 }
