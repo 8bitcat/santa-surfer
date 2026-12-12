@@ -1,6 +1,7 @@
 // Alla modeller byggs i koden (lågpolygon, platta ytor). Ingen modell är hämtad utifrån.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { sledModel } from './sleds.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, flatShading: true, ...o });
 export const MAT = {
@@ -26,50 +27,36 @@ export const SUITS = [
   { coat: 0xe24c9a, trim: 0xffffff, name: 'rosa' }, { coat: 0x15a3a3, trim: 0xffffff, name: 'turkos' },
   { coat: 0xe8b02a, trim: 0xffffff, name: 'guld', metal: true, sled: 0xf2c440 },   // guldtomten: bara via köp (startpaketet / alla tomtar)
 ];
-export function santa(suit = SUITS[0]) {
+export function santa(suit = SUITS[0], tier = 5) {
   // leksaksstil: runda former, mjuk blank skuggning, stort huvud
   const gl = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.42, ...o });
   const root = new THREE.Group(), pivot = new THREE.Group(), body = new THREE.Group(); root.add(pivot); pivot.add(body);
   pivot.position.y = 0.8; body.position.y = -0.8;
   const coat = gl(suit.coat, suit.metal ? { metalness: 0.55, roughness: 0.28 } : {}), fur = gl(suit.trim, { roughness: 0.9 }), skin = gl(0xf6c6a2), boot = gl(0x2a2530), gold = gl(0xffc94a, { metalness: 0.6, roughness: 0.3 });
   const M = (geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; return m; };
-  // släden: rundad röd balja på guldmedar, liten raket bak
-  const sled = new THREE.Group(); body.add(sled);
-  const tub = M(new THREE.CapsuleGeometry(0.46, 1.0, 6, 16).rotateX(Math.PI / 2), gl(suit.sled || 0xe0303f, suit.metal ? { metalness: 0.5, roughness: 0.3 } : {}), 0, 0.42, 0.05, 1.05, 0.34, 1); sled.add(tub);
-  sled.add(M(new THREE.TorusGeometry(0.5, 0.06, 8, 24).rotateX(Math.PI / 2), gold, 0, 0.52, 0.05, 1, 1, 1.55));
-  for (const sx of [-0.42, 0.42]) {
-    const path = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.12, 0.85), new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(0, 0.1, -0.75), new THREE.Vector3(0, 0.38, -1.05), new THREE.Vector3(0, 0.62, -0.92), new THREE.Vector3(0, 0.56, -0.78)]);
-    sled.add(M(new THREE.TubeGeometry(path, 24, 0.055, 8), gold, sx));
-    for (const z of [-0.45, 0.45]) sled.add(M(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 8), gold, sx, 0.24, z));
-  }
-  const rocket = new THREE.Group(); rocket.position.set(0, 0.62, 0.95); sled.add(rocket);
-  rocket.add(M(new THREE.CylinderGeometry(0.17, 0.2, 0.45, 16).rotateX(Math.PI / 2), gl(0xf2f2f6, { metalness: 0.3 })));
-  rocket.add(M(new THREE.CylinderGeometry(0.21, 0.21, 0.08, 16).rotateX(Math.PI / 2), gl(0xe0303f), 0, 0, -0.1));
-  rocket.add(M(new THREE.CylinderGeometry(0.13, 0.19, 0.12, 16).rotateX(Math.PI / 2), boot, 0, 0, 0.26));
-  const flame = new THREE.Group(); flame.position.z = 0.36; rocket.add(flame);
-  flame.add(M(new THREE.ConeGeometry(0.17, 0.7, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb02e, transparent: true, opacity: 0.9 }), 0, 0, 0.3));
-  flame.add(M(new THREE.ConeGeometry(0.09, 0.45, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff3b0 }), 0, 0, 0.18));
-  flame.visible = false;
+  // släden byggs i sleds.js (en modell per uppgraderingsnivå); tomtens kropp sitter i rider, som flyttas efter sitshöjden
+  const S = sledModel(tier, suit); body.add(S.group); const sled = S.group, flame = S.flame, team = S.team;
+  const rider = new THREE.Group(); rider.position.y = S.seatY - 0.55; body.add(rider);
   // kroppen: rund rock med ludd, bälte och guldspänne
-  body.add(M(new THREE.SphereGeometry(0.46, 24, 18), coat, 0, 0.98, 0.08, 1, 1.02, 0.92));
-  body.add(M(new THREE.TorusGeometry(0.44, 0.1, 10, 28).rotateX(Math.PI / 2), fur, 0, 0.66, 0.08));
-  body.add(M(new THREE.TorusGeometry(0.455, 0.055, 8, 28).rotateX(Math.PI / 2), boot, 0, 0.9, 0.08));
-  body.add(M(new THREE.BoxGeometry(0.17, 0.14, 0.06), gold, 0, 0.9, -0.38));
-  body.add(M(new THREE.CapsuleGeometry(0.06, 0.4, 4, 8), fur, 0, 1.12, -0.36));
+  rider.add(M(new THREE.SphereGeometry(0.46, 24, 18), coat, 0, 0.98, 0.08, 1, 1.02, 0.92));
+  rider.add(M(new THREE.TorusGeometry(0.44, 0.1, 10, 28).rotateX(Math.PI / 2), fur, 0, 0.66, 0.08));
+  rider.add(M(new THREE.TorusGeometry(0.455, 0.055, 8, 28).rotateX(Math.PI / 2), boot, 0, 0.9, 0.08));
+  rider.add(M(new THREE.BoxGeometry(0.17, 0.14, 0.06), gold, 0, 0.9, -0.38));
+  rider.add(M(new THREE.CapsuleGeometry(0.06, 0.4, 4, 8), fur, 0, 1.12, -0.36));
   for (const sx of [-0.18, 0.18]) { // ben framåt och stövlar
-    body.add(M(new THREE.CapsuleGeometry(0.13, 0.4, 6, 12).rotateX(Math.PI / 2), coat, sx, 0.66, -0.42));
-    body.add(M(new THREE.SphereGeometry(0.15, 14, 10), boot, sx, 0.68, -0.74, 1, 1.05, 1.35));
+    rider.add(M(new THREE.CapsuleGeometry(0.13, 0.4, 6, 12).rotateX(Math.PI / 2), coat, sx, 0.66, -0.42));
+    rider.add(M(new THREE.SphereGeometry(0.15, 14, 10), boot, sx, 0.68, -0.74, 1, 1.05, 1.35));
   }
   const arms = [];
   for (const sx of [-1, 1]) {
-    const arm = new THREE.Group(); arm.position.set(sx * 0.4, 1.18, 0.08); body.add(arm); arms.push(arm);
+    const arm = new THREE.Group(); arm.position.set(sx * 0.4, 1.18, 0.08); rider.add(arm); arms.push(arm);
     arm.add(M(new THREE.CapsuleGeometry(0.1, 0.36, 6, 12), coat, 0, -0.25, -0.04));
     arm.add(M(new THREE.TorusGeometry(0.1, 0.05, 8, 16).rotateX(Math.PI / 2), fur, 0, -0.5, -0.06));
     arm.add(M(new THREE.SphereGeometry(0.11, 12, 10), gl(0x2a8a4a), 0, -0.6, -0.08));
     arm.rotation.set(-0.45, 0, sx * 0.35);
   }
   // huvudet: stort, med skägg som syns bakifrån som ludd
-  const head = new THREE.Group(); head.position.set(0, 1.66, 0.04); body.add(head);
+  const head = new THREE.Group(); head.position.set(0, 1.66, 0.04); rider.add(head);
   head.add(M(new THREE.SphereGeometry(0.34, 24, 18), skin));
   head.add(M(new THREE.SphereGeometry(0.34, 20, 14), fur, 0, -0.16, -0.06, 1.12, 0.92, 1.05));      // skägg runt hakan
   head.add(M(new THREE.SphereGeometry(0.33, 20, 14), fur, 0, 0.04, 0.1, 1.06, 0.86, 0.9));          // hår bak
@@ -84,7 +71,7 @@ export function santa(suit = SUITS[0]) {
   tip.add(M(new THREE.ConeGeometry(0.17, 0.42, 16), coat, 0, 0.18, 0));
   tip.add(M(new THREE.SphereGeometry(0.12, 14, 10), fur, 0, 0.4, 0));
   root.scale.setScalar(1.1);
-  return { root, pivot, body, sled, head, hat, arms, coat, flame };
+  return { root, pivot, body, sled, head, hat, arms, coat, flame, team };
 }
 
 // ---------- natur och föremål ----------

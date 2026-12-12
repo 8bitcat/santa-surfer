@@ -8,7 +8,7 @@ const plug = () => { try { const C = window.Capacitor; return C?.isNativePlatfor
 
 export function happyMoment(why, days = 0) {
   const s = read(); s.happy = (s.happy | 0) + 1; write(s);
-  const P = plug() || window.__rateTest;
+  const P = plug() || window.__betygTest || window.__rateTest;   // låtsaspluginen i proven
   if (!P?.requestReview) return false;
   if (days < 3 && s.happy < 4) return false;
   if (s.last && Date.now() - s.last < 120 * 864e5) return false;

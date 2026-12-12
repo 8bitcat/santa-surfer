@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Slädarna</title>
+<style>
+  html, body { margin: 0; background: #bfe3ff; font: 600 14px system-ui, sans-serif; color: #1f2a44; }
+  #wrap { position: relative; }
+  canvas { display: block; }
+  .lab { position: absolute; padding: 3px 8px; background: rgba(255,255,255,0.85); border-radius: 8px; }
+  .lab small { font-weight: 400; color: #4a5670; }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js", "three/addons/": "../vendor/addons/" } }</script>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<script type="module">
+// Förhandsvisning av alla slädar: bakifrån snett ovanifrån (som spelkameran), från sidan (med boostlåga) och snett framifrån.
+//   tools/sleds-preview.html[?suit=8][&tier=9]   (tier = bara en nivå, större)
+import * as THREE from 'three';
+import { santa, SUITS } from '../js/models.js';
+import { SLEDS, gallop } from '../js/sleds.js';
+const q = new URLSearchParams(location.search), suit = SUITS[+(q.get('suit') || 0)], only = q.has('tier') ? +q.get('tier') : null;
+const tiers = only == null ? SLEDS.map((_, i) => i) : [only];
+const W = only == null ? 300 : 600, H = only == null ? 230 : 480, COLS = only == null ? 2 : 1, VIEWS = 3;
+const rows = Math.ceil(tiers.length / COLS), CW = W * VIEWS * COLS, CH = H * rows;
+const cv = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(CW, CH);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0xbfe3ff); renderer.setScissorTest(true);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9cc0e8, 1.6));
+const sun = new THREE.DirectionalLight(0xfffaf0, 2.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.position.set(-4, 9, 3); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 30 }); scene.add(sun, sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.95 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const cam = new THREE.PerspectiveCamera(32, W / H, 0.05, 100);
+const tris = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return Math.round(n); };
+const calls = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n++; }); return n; };
+const box = new THREE.Box3(), ctr = new THREE.Vector3(), size = new THREE.Vector3();
+tiers.forEach((ti, k) => {
+  const m = santa(suit, ti); scene.add(m.root);
+  if (m.team) gallop(m.team, 0.13, 20);
+  m.root.updateMatrixWorld(true);
+  box.setFromObject(m.root); box.getCenter(ctr); box.getSize(size);
+  const team = m.team ? tris(m.team.group) : 0, sledT = tris(m.sled) - team;
+  const col = k % COLS, row = Math.floor(k / COLS), x0 = col * W * VIEWS, y0 = row * H;
+  const views = [[1.0, 0.75, 1.45, false], [1.75, 0.35, 0.0, true], [-1.0, 0.55, -1.4, false]];
+  views.forEach(([dx, dy, dz, fl], v) => {
+    m.flame.visible = fl;
+    const dir = new THREE.Vector3(dx, dy, dz).normalize(), rad = Math.max(size.x, size.y, size.z) * 0.62;
+    const look = ctr.clone(); if (m.team && v === 0) look.z = Math.max(box.min.z + 1.5, -1.6);
+    const dist = (m.team && v === 0 ? 3.6 : rad) / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2)) * (m.team ? 0.75 : 1.0);
+    cam.position.copy(look).addScaledVector(dir, dist); cam.lookAt(look);
+    const px = x0 + v * W, py = CH - y0 - H;
+    renderer.setViewport(px, py, W, H); renderer.setScissor(px, py, W, H); renderer.render(scene, cam);
+  });
+  scene.remove(m.root);
+  const s = SLEDS[ti], lab = document.createElement('div'); lab.className = 'lab';
+  lab.style.left = x0 + 6 + 'px'; lab.style.top = y0 + 6 + 'px';
+  lab.innerHTML = `${ti}. ${s.sv} <small>/ ${s.en} · nivå ${s.at}+ · ${sledT} tri${team ? ` + spann ${team} (ren ${tris(m.team.deer[0])})` : ''} · ${calls(m.sled)} anrop</small>`;
+  document.getElementById('wrap').append(lab);
+});
+window.__done = true;
+</script>
+</body>
+</html>

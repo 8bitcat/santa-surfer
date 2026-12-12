@@ -16,26 +16,58 @@ export function bank(dx) { const t = Math.abs(dx) - W; if (t <= 0) return 0; ret
 export function bankSlope(dx) { const t = Math.abs(dx) - W; if (t <= 0) return 0; return Math.sign(dx) * (t < 6 ? 0.2 * t : 1.2); }
 
 export function levelLength(L) { return Math.round(Math.min(600 + 200 * (L - 1), 4200) / 10) * 10; }
+// var fjärde bana (4, 8, 12 …) är ett alpint störtlopp: brantare, portar, linbana och chaléer
+export const isAlp = (L) => L >= 4 && L % 4 === 0;
 
-export function makeTrack(L) {
-  const r = rng(L * 9301 + 49297);
-  const len = levelLength(L), N = PRE + len + 320;
+// hinder: halva bredden r (i sidled), höjd och från vilken bana de finns (modellerna i js/props.js)
+export const OBST = {
+  snogubbe: { r: 0.8, hgt: 1.7, from: 1 }, gran: { r: 0.9, hgt: 3, from: 1 }, paketstapel: { r: 1.1, hgt: 1.9, from: 2 },
+  sten: { r: 1.0, hgt: 1.7, from: 3 }, isblock: { r: 1.0, hgt: 1.4, from: 3 }, vedtrave: { r: 1.8, hgt: 1.1, from: 4 },
+  staket: { r: 2.4, hgt: 1.0, from: 5 }, pepparkaka: { r: 1.4, hgt: 2.4, from: 6 }, slade: { r: 1.3, hgt: 1.5, from: 7 }, snoskulptur: { r: 1.2, hgt: 2.0, from: 7 },
+};
+const ALP_OBST = ['sten', 'gran', 'isblock', 'vedtrave', 'staket'];
+// det som lever och rör sig i sidled: tåget över banan, renar, älgen och den rullande snöbollen
+export const MOVER = { tag: { r: 0, hgt: 3.9, len: 20.4, v: 13, RX: 48, pause: 3 }, ren: { r: 0.75, hgt: 1.7, v: 2.4 }, alg: { r: 1.15, hgt: 2.3, v: 1.6 }, snoboll: { r: 1.25, hgt: 2.5, v: 5.5 } };
+const pingpong = (d, A) => { const L = 2 * A, m = ((d % (2 * L)) + 2 * L) % (2 * L); return m < L ? [-A + m, 1] : [A - (m - L), -1]; };
+// var en levande sak är vid tiden t (sekunder sedan starten): { x = dx (för tåget: loket), dir, hidden }
+export function moverPos(o, t, j = 0) {
+  const M = MOVER[o.kind];
+  if (o.kind === 'tag') {
+    const P = (2 * M.RX + M.len) / M.v + M.pause, u = (((t + o.ph) % P) + P) % P, d = u * M.v;
+    if (d > 2 * M.RX + M.len) return { x: 0, dir: o.dir, hidden: true };
+    return { x: o.dir * (-M.RX + d), dir: o.dir, hidden: false };
+  }
+  const [x, dir] = pingpong(t * M.v + o.ph - j * o.gap, o.span);
+  return { x, dir, hidden: false };
+}
+// tågets utsträckning i sidled just nu (eller null)
+export function trainSpan(o, t) {
+  const p = moverPos(o, t); if (p.hidden) return null;
+  const b = p.x - p.dir * MOVER.tag.len; return [Math.min(p.x, b), Math.max(p.x, b)];
+}
+
+// o (störtloppet): { seed, len, dh: true } – alltid alpint, fler portar, och en missad port kostar tid
+// o (Grand Snow Prix): { seed, len, gp: true } – brant och snabb, inga uppförsbackar, tåg eller djurflockar, rader med fartplattor
+export function makeTrack(L, o = {}) {
+  const seed = o.seed ?? L * 9301 + 49297, dh = !!o.dh, gp = !!o.gp;
+  const r = rng(seed), alp = dh || (!gp && isAlp(L));
+  const len = o.len ?? levelLength(L), N = PRE + len + 320;
   // 1) lutning per meter: segment av utför, brant, flackt och uppför
   const segs = []; let s = 0;
   const push = (l, k, kind) => { segs.push({ s0: s, s1: s + l, k, kind }); s += l; };
   push(70, -0.36, 'brant');
-  const climbK = Math.min(0.085 + 0.006 * L, 0.17), climbL = Math.min(45 + 11 * L, 240), pClimb = Math.min(0.17 + 0.013 * L, 0.36);
+  const climbK = Math.min(0.085 + 0.006 * L, 0.17), climbL = Math.min(45 + 11 * L, 240), pClimb = dh || gp ? 0 : Math.min(0.17 + 0.013 * L, 0.36) * (alp ? 0.45 : 1);   // störtloppet går bara nedför
   while (s < len - 140) {
     const q = r(), prev = segs[segs.length - 1].kind;
     if (prev === 'upp' || prev === 'flack' && segs[segs.length - 2]?.kind === 'upp') { push(50 + 40 * r(), -0.3 - 0.1 * r(), 'brant'); continue; } // aldrig två backar i rad
     if (q < pClimb && s > 120) { const k = climbK * (0.8 + 0.4 * r()); push(Math.min(climbL * (0.6 + 0.6 * r()), (20 + 2.2 * L) / k), k, 'upp'); } // backens höjd högst 20+2,2·L m
-    else if (q < pClimb + 0.25) push(40 + 50 * r(), -0.38 - 0.1 * r(), 'brant');
-    else if (q < pClimb + 0.42) push(30 + 40 * r(), -0.05, 'flack');
-    else push(60 + 70 * r(), -0.18 - 0.08 * r(), 'utfor');
+    else if (q < pClimb + (alp ? 0.4 : gp ? 0.5 : 0.25)) push(40 + 50 * r(), (alp ? -0.46 : -0.38) - 0.1 * r(), 'brant');
+    else if (q < pClimb + (alp ? 0.5 : gp ? 0.56 : 0.42)) push(30 + 40 * r(), -0.05, 'flack');
+    else push(60 + 70 * r(), (alp ? -0.26 : -0.18) - 0.08 * r(), 'utfor');
   }
   push(Math.max(40, len + 30 - s), -0.14, 'mal');
   push(N, 0.22, 'broms');                          // uppförsbacke efter målet som bromsar
-  const raw = new Float32Array(N), slope = new Float32Array(N), h = new Float32Array(N), cx = new Float32Array(N);
+  const raw = new Float32Array(N), slope = new Float32Array(N), h = new Float32Array(N), cx = new Float32Array(N), bf = new Float32Array(N).fill(1);
   let si = 0;
   for (let i = 0; i < N; i++) {
     const ss = i - PRE; if (ss < 0) { raw[i] = 0; continue; }
@@ -57,52 +89,118 @@ export function makeTrack(L) {
   const p1 = r() * 6.28, p2 = r() * 6.28, A1 = 14, A2 = 6 * Math.min(1, L / 4);
   for (let i = 0; i < N; i++) { const ss = i - PRE; cx[i] = sstep(0, 90, ss) * (A1 * (Math.sin(ss / 170 + p1) - Math.sin(p1)) + A2 * (Math.sin(ss / 70 + p2) - Math.sin(p2))); }
 
-  // 2) föremål: paket, hopp, fartplattor, is och hinder
-  const objs = [], ramps = [], ice = [];
-  const pObst = Math.min(0.12 + 0.025 * L, 0.42);
+  // 2) det stora som tar plats: järnvägsövergångar, puckelpister och djur som korsar. Läggs först, inte på stupen.
+  const busy = drops.map((d) => [d.s - 15, d.s + d.len + 25]);
+  const free = (a, b) => a > 110 && b < len - 70 && !busy.some(([x, y]) => a < y && b > x);
+  const spot = (need, pre = 0) => { for (let k = 0; k < (dh ? 120 : 40); k++) { const at = 130 + r() * (len - 260); if (free(at - pre, at + need)) { busy.push([at - pre, at + need]); return at; } } return null; };
+  const objs = [], ramps = [], ice = [], moguls = [], cross = [];
+  const nTrain = alp || gp || L < 3 ? 0 : 1 + (L >= 10 ? 1 : 0) + (L >= 18 ? 1 : 0);
+  for (let k = 0; k < nTrain; k++) {
+    const at = spot(30, 45); if (at === null) continue;
+    cross.push({ s: at });
+    objs.push({ k: 'mover', kind: 'tag', s: at, dir: r() < 0.5 ? 1 : -1, ph: r() * 20 });
+    // ett stort snöhopp före spåret: flyg över tåget (eller chansa runt hoppet)
+    const rp = { k: 'ramp', s: at - 26, dx: 0, w: 6, len: 10, back: 4, h: 3.2 + Math.min(L, 15) * 0.06, big: true }; ramps.push(rp); objs.push(rp);
+  }
+  // banken planas ut där tåget går över, så att rälsen går rakt genom dalen
+  for (const c of cross) for (let i = 0; i < N; i++) { const ss = i - PRE; bf[i] = Math.min(bf[i], 1 - sstep(c.s - 30, c.s - 8, ss) * (1 - sstep(c.s + 8, c.s + 30, ss))); }
+  const nMog = L < 3 || gp ? 0 : (alp ? 2 : 1) + (L >= 8 ? 1 : 0);
+  for (let k = 0; k < nMog; k++) { const l = 45 + r() * 35 + Math.min(L, 12) * 2, at = spot(l); if (at !== null) moguls.push({ s0: at, s1: at + l, A: 0.45 + Math.min(L, 16) * 0.02 }); }
+  moguls.sort((a, b) => a.s0 - b.s0);
+  const herds = L < 2 || gp ? 0 : 1 + (L >= 7 ? 1 : 0) + (alp ? 0 : L >= 13 ? 1 : 0);
+  for (let k = 0; k < herds; k++) {
+    const at = spot(10, 5); if (at === null) continue;
+    if (L >= 6 && r() < 0.3) objs.push({ k: 'mover', kind: 'alg', s: at, n: 1, gap: 0, ds: [0], span: 8.5, ph: r() * 40 });
+    else { const n = 3 + (r() * 2 | 0); objs.push({ k: 'mover', kind: 'ren', s: at, n, gap: 2.6, ds: Array.from({ length: n }, (_, j) => (j % 2 ? 1.3 : -1.1) * (j > 1 ? 1.6 : 1)), span: 8.5, ph: r() * 40 }); }
+  }
+  if (L >= 5) for (let k = 0; k < 1 + (L >= 12 ? 1 : 0); k++) { const at = spot(8, 4); if (at !== null) objs.push({ k: 'mover', kind: 'snoboll', s: at, n: 1, gap: 0, ds: [0], span: 9, ph: r() * 40 }); }
+  // portar i störtloppet: åk igenom för mynt (inga hinder, bara poäng)
+  if (alp) for (let k = 0; k < (dh ? 5 + Math.floor(len / 500) : 3); k++) {
+    // störtloppet: glesare och bredare portar (de är obligatoriska – en missad port kostar tid)
+    const gap = dh ? 26 : 17, n = dh ? 4 + (r() * 3 | 0) : 5 + (r() * 3 | 0), at = spot(n * gap + 5); if (at === null) continue;
+    for (let j = 0; j < n; j++) objs.push({ k: 'gate', s: at + j * gap, dx: (j % 2 ? 1 : -1) * (dh ? 2.1 + r() * 0.9 : 2.6 + r() * 1.2), w: dh ? 4.4 : 3.4, red: j % 2 === 0, v: 4 });
+  }
+
+  // 3) föremål: paket, snöhopp, fartplattor, is, hinder och polkagrisar som sticker ut från kanten
+  const kinds = (alp ? ALP_OBST : Object.keys(OBST)).filter((k) => OBST[k].from <= L);
+  const pObst = Math.min(0.14 + 0.028 * L, 0.46);
+  const inBusy = (x) => busy.find(([a, b]) => x > a - 6 && x < b + 6);
   let p = 90;
   while (p < len - 50) {
+    const hit = inBusy(p); if (hit) { p = hit[1] + 8; continue; }
     const q = r(), d = (r() * 2 - 1) * 5;
-    if (q < 0.26) {
+    // Grand Snow Prix: en rad fartplattor tvärs över banan – alla slåss om dem
+    if (gp && r() < 0.16) { const n = 2 + (r() * 2 | 0); for (let j = 0; j < n; j++) objs.push({ k: 'boost', s: p, dx: (j - (n - 1) / 2) * 4.6 + d * 0.3, len: 3.5 }); p += 26; continue; }
+    if (q < (alp ? 0.16 : gp ? 0.14 : 0.24)) {
       const n = 4 + (r() * 3 | 0), wig = r() < 0.5 ? 0 : 2.5, ph = r() * 6;
       for (let j = 0; j < n; j++) objs.push({ k: 'gift', s: p + j * 3.2, dx: clamp(d + wig * Math.sin(j * 0.9 + ph), -6, 6), air: 0, v: 1 });
       p += n * 3.2;
-    } else if (q < 0.42) {
-      const rp = { k: 'ramp', s: p + 7, dx: clamp(d * 0.6, -3.5, 3.5), w: 4.4, len: 7, h: 2.6 + Math.min(L, 15) * 0.07 };
+    } else if (q < 0.38) {
+      // snöhopp: oftast mellan, ibland ett litet och på senare banor ett stort
+      const big = L >= 4 && r() < 0.25, small = !big && r() < 0.3;
+      const rp = { k: 'ramp', s: p + 8, dx: clamp(d * 0.6, -3.5, 3.5), w: big ? 5.2 : 4.4, len: big ? 9 : small ? 5 : 7, back: big ? 4 : 3, h: (big ? 3.6 : small ? 1.5 : 2.6) + Math.min(L, 15) * 0.07, big };
+      if (inBusy(rp.s + 30)) { p += 10; continue; }
       ramps.push(rp); objs.push(rp);
-      for (let j = 0; j < 4; j++) objs.push({ k: 'gift', s: rp.s + 8 + j * 5, dx: rp.dx, air: 2.2 + Math.sin((j + 0.5) / 4 * Math.PI) * 2.6, v: 1 });
-      p += 34;
-    } else if (q < 0.52) { objs.push({ k: 'boost', s: p, dx: clamp(d * 0.8, -5, 5), len: 3.5 }); p += 6; }
-    else if (q < 0.59) { const l = 25 + 20 * r(); ice.push({ s0: p, s1: p + l }); p += l; }
-    else if (q < 0.59 + pObst) {
-      const kinds = ['snogubbe', 'sten', 'gran'];
-      const add = (x) => { const kind = kinds[r() * 3 | 0]; objs.push({ k: 'obst', kind, s: p, dx: clamp(x, -6.5, 6.5), r: kind === 'gran' ? 0.9 : kind === 'sten' ? 1.0 : 0.8, hgt: kind === 'gran' ? 3 : 1.7 }); };
+      for (let j = 0; j < 4; j++) objs.push({ k: 'gift', s: rp.s + 8 + j * 5, dx: rp.dx, air: 2.2 + Math.sin((j + 0.5) / 4 * Math.PI) * (small ? 1.2 : 2.6), v: 1 });
+      p += 36;
+    } else if (q < 0.47) { objs.push({ k: 'boost', s: p, dx: clamp(d * 0.8, -5, 5), len: 3.5 }); p += 6; }
+    else if (q < 0.52 && !alp) { const l = 25 + 20 * r(); ice.push({ s0: p, s1: p + l }); p += l; }
+    else if (q < 0.6 && L >= 2) {
+      // polkagrisar som sticker ut från kanten: en, eller två från var sin sida i sicksack
+      const both = L >= 4 && r() < 0.45, side = r() < 0.5 ? -1 : 1, l0 = 3.6 + Math.min(L, 12) * 0.3;
+      const bar = (sd, at) => { const l = l0 * (0.85 + 0.3 * r()), x0 = 10.6 - l; objs.push({ k: 'obst', kind: 'polka', side: sd, s: at, l, dx: sd * (x0 + 10.6) / 2, r: (10.6 - x0) / 2, hgt: 1.45 }); };
+      bar(side, p); if (both) bar(-side, p + 11);
+      p += both ? 16 : 5;
+    } else if (q < 0.6 + pObst) {
+      const add = (x) => { const kind = kinds[r() * kinds.length | 0], O = OBST[kind]; objs.push({ k: 'obst', kind, s: p, dx: clamp(x, -7 + O.r * 0.5, 7 - O.r * 0.5), r: O.r, hgt: O.hgt }); };
       add(d);
-      if (L > 2 && r() < 0.45) add(d + (d > 0 ? -1 : 1) * (4 + r()));
+      if (L > 2 && r() < 0.5) add(d + (d > 0 ? -1 : 1) * (4.2 + r()));
+      if (L > 6 && r() < 0.25) { p += 9; add(-d * 0.8); }      // en till strax efter: sicksack
       p += 4;
     } else if (q < 0.97) { const n = 3 + (r() * 3 | 0); for (let j = 0; j < n; j++) objs.push({ k: 'gift', s: p + j * 3.2, dx: clamp(d, -6, 6), air: 0, v: 1 }); p += n * 3.2; }
     else { objs.push({ k: 'gift', gold: true, s: p, dx: clamp(d, -6, 6), air: 0.4, v: 10 }); p += 3; }
-    p += 14 + r() * 22 - Math.min(L, 8);
+    p += 13 + r() * 20 - Math.min(L, 8);
   }
-  // mer is på senare banor: långa blanka sträckor
-  for (let k = 0; k < Math.min(Math.floor(L / 3), 6); k++) { const s0 = 120 + r() * (len - 220); ice.push({ s0, s1: s0 + 40 + 40 * r() }); }
+  // mer is på senare banor: långa blanka sträckor (inte i puckelpisten)
+  if (!alp) for (let k = 0; k < Math.min(Math.floor(L / 3), 6); k++) { const s0 = 120 + r() * (len - 220); if (!moguls.some((m) => s0 < m.s1 && s0 + 80 > m.s0)) ice.push({ s0, s1: s0 + 40 + 40 * r() }); }
   ice.sort((a, b) => a.s0 - b.s0);
+  ramps.sort((a, b) => a.s - b.s);
   // valv och broar över banan (bara dekor)
-  const arches = []; for (let s = 150 + r() * 100; s < len - 60; s += 160 + r() * 160) arches.push({ s, kind: r() < 0.5 ? 'valv' : 'bro' });
+  const arches = []; for (let s = 150 + r() * 100; s < len - 60; s += 160 + r() * 160) if (!cross.some((c) => Math.abs(c.s - s) < 25)) arches.push({ s, kind: r() < 0.5 ? 'valv' : 'bro' });
   objs.sort((a, b) => a.s - b.s);
   objs.forEach((o, i) => { o.id = i; });
-  return { L, len, N, h, cx, slope, objs, ramps, ice, drops, arches, segs, seed: L * 9301 + 49297 };
+  return { L, alp, dh, gp, theme: alp ? 'alp' : 'jul', len, N, h, cx, slope, bf, objs, ramps, ice, moguls, cross, drops, arches, segs, seed };
 }
 
 const idx = (T, s) => { const f = clamp(s + PRE, 0, T.N - 1.001), i = f | 0; return [i, f - i]; };
 export function hAt(T, s) { const [i, t] = idx(T, s); return T.h[i] + (T.h[i + 1] - T.h[i]) * t; }
 export function cxAt(T, s) { const [i, t] = idx(T, s); return T.cx[i] + (T.cx[i + 1] - T.cx[i]) * t; }
 export function slopeAt(T, s) { const [i, t] = idx(T, s); return T.slope[i] + (T.slope[i + 1] - T.slope[i]) * t; }
+export function bankF(T, s) { if (!T.bf) return 1; const [i, t] = idx(T, s); return T.bf[i] + (T.bf[i + 1] - T.bf[i]) * t; }
 export function yawAt(T, s) { return Math.atan2(cxAt(T, s + 2) - cxAt(T, s - 2), 4); }
-export function baseY(T, s, dx) { return hAt(T, s) + bank(dx); }
+export function baseY(T, s, dx) { return hAt(T, s) + bank(dx) * bankF(T, s); }
+// snöhopp: en mjuk kurva upp till kanten, en kort baksida ner och rundade sidor
 export function rampH(T, s, dx) {
-  for (const r of T.ramps) { if (r.s < s) continue; if (r.s - r.len > s) break; if (Math.abs(dx - r.dx) < r.w / 2) return r.h * (s - (r.s - r.len)) / r.len; }
+  for (const r of T.ramps) {
+    if (s > r.s + r.back) continue; if (s < r.s - r.len) break;
+    const ax = Math.abs(dx - r.dx) - r.w / 2; if (ax >= 1.4) continue;
+    const side = ax <= 0 ? 1 : 1 - sstep(0, 1.4, ax);
+    const y = s <= r.s ? Math.pow((s - (r.s - r.len)) / r.len, 1.5) : 1 - sstep(0, 1, (s - r.s) / r.back);
+    return r.h * y * side;
+  }
   return 0;
 }
-export function groundY(T, s, dx) { return baseY(T, s, dx) + rampH(T, s, dx); }
+// puckelpisten: pucklar i sicksack (äggkartong), som man åker över utan att lyfta
+export function mogulH(T, s, dx) {
+  if (!T.moguls) return 0;
+  for (const z of T.moguls) {
+    if (s < z.s0) return 0; if (s > z.s1) continue;
+    const a = Math.abs(dx); if (a > W + 1) return 0;
+    const f = sstep(z.s0, z.s0 + 10, s) * (1 - sstep(z.s1 - 10, z.s1, s)) * (1 - sstep(W - 1.5, W + 1, a));
+    return z.A * f * (0.5 + 0.5 * Math.sin(s * 1.05) * Math.sin(dx * 0.92 + 0.6));
+  }
+  return 0;
+}
+export function onMogul(T, s) { if (!T.moguls) return false; for (const z of T.moguls) { if (s < z.s0) return false; if (s <= z.s1) return true; } return false; }
+export function groundY(T, s, dx) { return baseY(T, s, dx) + rampH(T, s, dx) + mogulH(T, s, dx); }
 export function onIce(T, s) { for (const z of T.ice) { if (s < z.s0) return false; if (s <= z.s1) return true; } return false; }

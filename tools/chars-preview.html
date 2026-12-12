@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Figurerna</title>
+<style>
+  html, body { margin: 0; background: #bfe3ff; font: 600 14px system-ui, sans-serif; color: #1f2a44; }
+  #wrap { position: relative; }
+  canvas { display: block; }
+  .lab { position: absolute; padding: 3px 8px; background: rgba(255,255,255,0.85); border-radius: 8px; }
+  .lab small { font-weight: 400; color: #4a5670; }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js", "three/addons/": "../vendor/addons/" } }</script>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<script type="module">
+// Förhandsvisning av js/chars.js: tomten + åtta figurer på samma släde, i ett rutnät med samma avstånd (så storleken jämförs).
+//   tools/chars-preview.html?view=front|back|row|game[&tier=3][&t=0.4][&only=grums,krampus]
+//   face = närbild på ansiktet, side = från sidan, front = snett framifrån, back = bakifrån snett ovanifrån (som spelkameran), row = alla på rad, game = långt bak som i spelet
+import * as THREE from 'three';
+import { santa, SUITS } from '../js/models.js';
+import { CHARS, rider } from '../js/chars.js';
+import { gallop } from '../js/sleds.js';
+const q = new URLSearchParams(location.search), view = q.get('view') || 'front', tier = +(q.get('tier') ?? 3), T = +(q.get('t') ?? 0.4);
+const only = q.get('only') ? q.get('only').split(',') : null;
+const list = [{ id: 'santa', name: { sv: 'Tomten' } }, ...CHARS].filter((c) => !only || only.includes(c.id));
+const COLS = view === 'row' ? 1 : Math.min(3, list.length), ROWS = view === 'row' ? 1 : Math.ceil(list.length / COLS);
+const W = view === 'row' ? 1800 : 600, H = view === 'row' ? 700 : 440, CW = W * COLS, CH = H * ROWS;
+const cv = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(CW, CH);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0xbfe3ff); renderer.setScissorTest(true);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9cc0e8, 1.6));
+const sun = new THREE.DirectionalLight(0xfffaf0, 2.3); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+sun.position.set(-6, 14, 5); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 0.5, far: 40 }); scene.add(sun, sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.95 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const tris = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh && m.visible !== false) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return Math.round(n); };
+const calls = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n++; }); return n; };
+const models = list.map((c, k) => {
+  const m = c.id === 'santa' ? santa(SUITS[0], tier) : rider(c.id, tier);
+  if (m.team) gallop(m.team, 0.13, 20);
+  if (m.idle) m.idle(T);
+  for (const [i, a] of m.arms.entries()) a.rotation.z = (i ? 1 : -1) * (q.has('air') ? 1.95 : 0.35);
+  m.hat.rotation.x = +(q.get('hat') ?? 0.15);
+  if (view === 'row') m.root.position.x = (k - (list.length - 1) / 2) * 2.3;
+  scene.add(m.root); m.root.updateMatrixWorld(true);
+  const riderT = tris(m.root) - tris(m.sled), sledT = tris(m.sled);
+  const fig = m.rider || m.body.children[1];
+  return { c, m, riderT, sledT, call: calls(m.root) - calls(m.sled) };
+});
+const cam = new THREE.PerspectiveCamera(view === 'row' ? 28 : 30, W / H, 0.05, 200);
+const dirs = { front: [-0.6, 0.38, -1], back: [0.28, 0.5, 1], game: [0, 0.32, 1], face: [-0.35, 0.12, -1], side: [1, 0.25, 0.05] };
+if (view === 'row') {
+  cam.position.set(-3, 5.5, -23); cam.lookAt(0, 1.2, 0);
+  renderer.setViewport(0, 0, CW, CH); renderer.setScissor(0, 0, CW, CH); renderer.render(scene, cam);
+  const lab = document.createElement('div'); lab.className = 'lab'; lab.style.left = '8px'; lab.style.top = '8px';
+  lab.innerHTML = models.map((x) => `${x.c.name.sv} <small>${x.riderT}</small>`).join(' · '); document.getElementById('wrap').append(lab);
+} else {
+  models.forEach((x, k) => {
+    for (const y of models) y.m.root.visible = y === x;
+    const col = k % COLS, row = Math.floor(k / COLS), px = col * W, py = CH - (row + 1) * H;
+    const dir = new THREE.Vector3(...dirs[view] || dirs.front).normalize(), look = new THREE.Vector3(0, view === 'face' ? 1.95 : 1.55, view === 'face' ? -0.1 : 0);
+    cam.position.copy(look).addScaledVector(dir, view === 'game' ? 11 : view === 'face' ? 3.0 : 7.0); cam.lookAt(look);
+    renderer.setViewport(px, py, W, H); renderer.setScissor(px, py, W, H); renderer.render(scene, cam);
+    const lab = document.createElement('div'); lab.className = 'lab'; lab.style.left = px + 6 + 'px'; lab.style.top = row * H + 6 + 'px';
+    lab.innerHTML = `${x.c.name.sv} <small>${x.c.id} · figur ${x.riderT} tri / ${x.call} anrop · släde ${x.sledT} · tagY ${x.m.tagY ? x.m.tagY.toFixed(2) : '–'}</small>`;
+    document.getElementById('wrap').append(lab);
+  });
+}
+window.__info = models.map((x) => ({ id: x.c.id, tri: x.riderT, calls: x.call, sled: x.sledT, tagY: x.m.tagY }));
+window.__done = true;
+</script>
+</body>
+</html>

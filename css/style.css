@@ -131,7 +131,7 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .hint.dark { color: var(--ink2); text-shadow: none; }
 
 /* ---------- rutorna (ram av is med snö på kanten, rött band som rubrik) ---------- */
-.pwrap { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(18,48,110,.42); padding: calc(env(safe-area-inset-top) + 34px) 12px calc(env(safe-area-inset-bottom) + 12px); animation: fade .15s; }
+.pwrap { position: fixed; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; background: rgba(18,48,110,.42); padding: calc(env(safe-area-inset-top) + 34px) 12px calc(env(safe-area-inset-bottom) + 12px); animation: fade .15s; }
 @keyframes fade { from { opacity: 0; } }
 .frame { position: relative; width: min(430px, 100%); max-height: 100%; display: flex; flex-direction: column; background: linear-gradient(#fff, var(--ice)); color: var(--ink);
   border: 4px solid var(--iceb); border-radius: 26px; box-shadow: 0 8px 0 var(--blue-d), 0 16px 40px rgba(0,0,0,.3); padding: 34px 14px 14px; animation: popin .22s cubic-bezier(.3,1.5,.6,1); }
@@ -147,7 +147,7 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .ribbon::after { right: -14px; clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%); }
 .xbtn { position: absolute; right: -10px; top: -14px; width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(#ff6a74, var(--red)); color: #fff; font-size: 20px; border: 3px solid #fff; box-shadow: 0 4px 0 var(--red-d); z-index: 3; font-family: var(--disp); }
 .xbtn:active { transform: translateY(3px); }
-.pbody { overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; gap: 12px; padding: 2px; touch-action: pan-y; }
+.pbody { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; gap: 12px; padding: 2px; touch-action: pan-y; }
 .pbody h3 { margin: 2px 0 -4px; font-family: var(--disp); font-weight: 400; font-size: 18px; color: var(--blue-d); letter-spacing: .3px; }
 .pbody p { margin: 0; font-size: 14px; color: var(--ink2); line-height: 1.35; }
 .box { background: #fff; border: 3px solid var(--ice2); border-radius: 16px; padding: 10px; display: grid; gap: 8px; }
@@ -231,7 +231,7 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .sw { position: relative; width: 56px; height: 32px; border-radius: 16px; background: #c4d4e4; transition: background .15s; flex: 0 0 auto; box-shadow: inset 0 2px 0 rgba(0,0,0,.1); }
 .sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgba(0,0,0,.2); transition: left .15s; }
 .sw.on { background: var(--green); } .sw.on::after { left: 27px; }
-.more { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.more { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; }
 .more a { display: grid; justify-items: center; gap: 3px; text-decoration: none; color: var(--ink); font-size: 10px; text-align: center; line-height: 1.1; }
 .more img { width: 52px; height: 52px; border-radius: 12px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
 .ver { text-align: center; font-size: 11px; color: var(--ink2); opacity: .7; }
@@ -261,3 +261,86 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
   .hint { display: none; }
 }
 @media (max-height: 700px) and (orientation: portrait) { .side { top: calc(env(safe-area-inset-top) + 150px); } .logo span { font-size: 44px; } .logo .l2 { font-size: 48px; } #goal { display: none; } }
+
+/* ---------- svit: dagar i rad med minst ett lopp ---------- */
+.streak { font-family: var(--disp); font-size: 22px; display: flex; align-items: center; gap: 4px; background: linear-gradient(#fff3d6, #ffd27a); color: #7a3300; border-radius: 999px; padding: 4px 12px 4px 8px;
+  border: 3px solid #f0a020; box-shadow: 0 4px 0 #b86a00; margin-right: auto; margin-left: 8px; }
+.streak b { font-weight: 400; }
+.streak.cold { filter: grayscale(.7); opacity: .85; }
+.streak:active { transform: translateY(3px); }
+.streakbox { text-align: center; }
+.streakbox .big { font-family: var(--disp); font-size: 64px; line-height: 1; color: #e2600c; text-shadow: 0 4px 0 #ffd27a; }
+.streakbox .mile { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.streakbox .mile span { background: #fff; border: 2px solid var(--iceb); border-radius: 12px; padding: 4px 8px; font-weight: 800; color: var(--ink); }
+.streakbox .mile span.done { background: #ffe3a8; border-color: #f0a020; }
+
+/* ---------- tacklingsknappen under loppet ---------- */
+#btnTackle { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 22px); width: 92px; height: 92px; border-radius: 50%; z-index: 6;
+  background: radial-gradient(circle at 50% 35%, #ff6b5a, #d8283b 60%, #9e1527); border: 4px solid #fff; box-shadow: 0 6px 0 #6b0a14, 0 8px 18px rgba(0,0,0,.25);
+  color: #fff; display: grid; place-items: center; align-content: center; gap: 0; touch-action: none; -webkit-user-select: none; user-select: none; overflow: hidden; }
+#btnTackle span { font-size: 34px; line-height: 1; }
+#btnTackle small { font-family: var(--disp); font-size: 15px; letter-spacing: .5px; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+#btnTackle:active { transform: translateY(4px); box-shadow: 0 2px 0 #6b0a14; }
+#btnTackle #tackleCD { position: absolute; inset: 0; background: rgba(20,30,60,.55); transform-origin: bottom; transform: scaleY(0); pointer-events: none; }
+#btnTackle.cool { filter: saturate(.5); }
+.sledlist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.sledlist div { background: #fff; border: 2px solid var(--iceb); border-radius: 12px; padding: 6px 8px; font-weight: 800; color: var(--ink); font-size: 14px; }
+.sledlist div.on { background: #e6f7e9; border-color: var(--green); }
+.sledlist div.lock { opacity: .55; }
+.sledlist small { display: block; font-weight: 600; opacity: .75; }
+
+/* ---------- 0.4: tomtenivå, högerkolumnen, engångssaker, fyra uppgraderingar, nya rutor ---------- */
+.plv { position: relative; display: grid; justify-items: center; gap: 2px; padding: 4px 10px 6px; border-radius: 16px; background: linear-gradient(#fff, var(--ice2)); border: 3px solid var(--iceb); box-shadow: 0 3px 0 var(--blue-d); color: var(--ink); font-family: var(--disp); font-size: 17px; }
+.plv b { font-weight: 400; letter-spacing: .3px; }
+.plv .xpbar { display: block; width: 46px; height: 5px; border-radius: 3px; background: #d5e6f5; overflow: hidden; }
+.plv .xpbar i { display: block; height: 100%; background: var(--gold); width: 0; }
+.side.r { left: auto; right: 10px; }
+#ups { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#ups .up { padding: 10px 2px 6px; border-radius: 16px; }
+#ups .up .ic { font-size: 24px; }
+#ups .up b { font-size: 13.5px; }
+#ups .up small { font-size: 10px; text-align: center; line-height: 1.15; }
+#ups .up em { font-size: 9.5px; min-height: 24px; }
+#ups .up .cost { font-size: 13.5px; padding: 3px 2px 4px; }
+#boosts { display: flex; justify-content: center; gap: 8px; margin: 2px 0 6px; }
+.bchip { display: flex; align-items: center; gap: 4px; padding: 4px 10px 5px; border-radius: 14px; background: linear-gradient(#fff, var(--ice)); border: 3px solid var(--iceb); box-shadow: 0 3px 0 var(--blue-d); color: var(--ink); font-family: var(--disp); font-size: 15px; }
+.bchip span { font-size: 18px; }
+.bchip small { font-family: var(--body, inherit); font-size: 11px; color: var(--ink2); }
+.bchip.on { background: linear-gradient(#fff6c8, #ffd95a); border-color: #f0b322; box-shadow: 0 3px 0 #b8860b, 0 0 12px rgba(255, 210, 60, .8); }
+.bchip:active { transform: translateY(2px); }
+.trails { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.trailc { position: relative; display: grid; gap: 4px; padding: 8px; border-radius: 16px; background: linear-gradient(#fff, var(--ice)); border: 3px solid var(--iceb); color: var(--ink); text-align: left; }
+.trailc .swatch { height: 22px; border-radius: 11px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12); }
+.trailc b { font-family: var(--disp); font-weight: 400; font-size: 15px; }
+.trailc small { font-size: 12px; color: var(--ink2); }
+.trailc.sel { border-color: #36b45a; background: linear-gradient(#fff, #e6f8ea); }
+.trailc.poor small { color: #c0392b; }
+.brow { display: flex; align-items: center; gap: 8px; padding: 8px; margin: 6px 0; border-radius: 14px; background: #fff; border: 2px solid var(--iceb); }
+.brow .ic { font-size: 26px; width: 34px; text-align: center; }
+.brow .grow { flex: 1; }
+.brow small { display: block; font-size: 12px; color: var(--ink2); }
+.rivals { display: grid; gap: 8px; }
+.rcard { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; background: linear-gradient(#fff, var(--ice)); border: 3px solid var(--iceb); color: var(--ink); text-align: left; }
+.rcard .rav { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--c); display: grid; place-items: center; font-size: 26px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); }
+.rcard .grow { flex: 1; }
+.rcard b { font-family: var(--disp); font-weight: 400; font-size: 16px; }
+.rcard small { display: block; font-size: 12px; color: var(--ink2); line-height: 1.25; }
+.rcard .st { font-size: 12px; font-weight: 700; color: var(--blue-d); }
+.rcard.locked { opacity: .6; filter: grayscale(.7); }
+.rcard.sel { border-color: #36b45a; background: linear-gradient(#fff, #e6f8ea); }
+.dhbox { text-align: center; }
+.dhbox .big { font-size: 46px; }
+.dhbox .medals { display: flex; justify-content: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.dhbox .medals span { padding: 4px 10px; border-radius: 12px; background: #fff; border: 2px solid var(--iceb); font-weight: 700; font-size: 13px; }
+.dhbox .medals span.got { background: #fff4c4; border-color: #f0b322; }
+@media (max-height: 700px) and (orientation: portrait) { #boosts { margin: 0 0 4px; } .bchip { padding: 2px 8px 3px; } }
+.side-btn.lockd { opacity: .55; filter: grayscale(.6); }
+
+.brow .bbtns { display: grid; gap: 4px; flex: none; }
+.brow .bbtns .btn { padding: 4px 10px; font-size: 14px; min-width: 104px; }
+
+/* Grand Snow Prix: fartbonus bakifrån vid hastighetsmätaren */
+#cuTag { position: absolute; left: 118px; bottom: calc(env(safe-area-inset-bottom) + 30px); padding: 4px 10px; border-radius: 12px; background: rgba(18,48,110,.7); color: #7fe3ff; font-family: var(--disp); font-size: 15px; text-shadow: 0 1px 0 var(--ink); white-space: nowrap; }
+#cuTag.lead { color: #ffd45a; }
+.gpopt { display: flex; align-items: center; gap: 8px; justify-content: center; margin: 6px 0; font-weight: 700; }
+.gpopt input { width: 22px; height: 22px; }
