@@ -11,7 +11,7 @@ HAR=$(cd "$(dirname "$0")" && pwd)
 . "$HAR/variant.sh" "${3:-santa}"
 REPO=$(cd "$HAR/.." && pwd)
 PROJ="${PROJ:-$HOME/xt/$APPNAMN}"
-UT="${UTMAPP:-$HOME/xt/ut}"
+UT="${UTMAPP:-$HOME/xt/ut-$APPNAMN}"  # en utmapp per app (två byggen samtidigt)
 SDKX="$HOME/.swiftpm/swift-sdks/darwin.artifactbundle/Xcode.app"
 
 rm -rf "$UT" && mkdir -p "$UT/Payload" "$UT/tmp"
