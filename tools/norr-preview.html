@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norr preview</title>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #000; } canvas { display: block; }</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js", "three/addons/": "../vendor/addons/" } }</script>
+</head>
+<body>
+<script type="module">
+// Provbild av en bana i spelets egen kamera, utan resten av spelet.
+//   ?theme=norr|jul  &L=bana  &s=meter  &dx=sidled  &back=jul (bygg norr först, byt sedan tillbaka till jul i samma scen)
+//   &take=1 (ta kulan, med &freeze=antal bilder)  &old=1 (jämför med incheckade world.js)  &t=sekunder (loppets klocka för djuren)  &look=far (kameran tittar längre fram/upp)
+// Saknar track.js ännu glaciären byggs en låtsasbana: hinder, djur och kulor byts mot glaciärens.
+import * as THREE from 'three';
+import * as TR from '../js/track.js';
+import * as MD from '../js/models.js';
+
+const q0 = new URLSearchParams(location.search);
+// &old=1: den incheckade world.js (kopieras till js/world-old.js av norr-shot.mjs) för att jämföra julen före/efter
+const { buildSky, buildWorld, setSkyTheme, snowfall, P } = await import(q0.get('old') ? '../js/world-old.js' : '../js/world.js');
+const q = q0, num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const theme = q.get('theme') || 'norr', L = num('L', 7), S0 = num('s', 140), DX = num('dx', 0), RT = num('t', 3);
+TR.MOVER.isbjorn ||= { r: 1.3, hgt: 2.0, v: 1.4 };
+
+function norrTrack(i) {
+  let T = TR.makeTrack(5 + i, { w2: i });
+  if (T.theme !== 'norr') fakeNorr(T, i);
+  if (q.get('show') !== '0') showcase(T);
+  T.objs.sort((a, b) => a.s - b.s); T.objs.forEach((o, j) => { o.id = j; });
+  return T;
+}
+// låtsasglaciär (om track.js ännu inte kan glaciären): samma bana med glaciärens saker
+function fakeNorr(T, i) {
+  T.theme = 'norr'; T.alp = false; T.w2 = i;
+  const KINDS = ['iskristall', 'igloo', 'isgran', 'isblock', 'iskristall', 'isgran'], DIM = { iskristall: [1.0, 2.2], igloo: [1.6, 1.8], isgran: [0.9, 3.0], isblock: [1.0, 1.4] };
+  let k = 0;
+  for (const o of T.objs) {
+    if (o.k === 'obst' && o.kind !== 'polka') { o.kind = KINDS[k++ % KINDS.length]; [o.r, o.hgt] = DIM[o.kind]; }
+    if (o.k === 'mover' && (o.kind === 'ren' || o.kind === 'alg')) Object.assign(o, { kind: 'isbjorn', n: 1, gap: 0, ds: [0], span: 8.5 });
+  }
+  // en kula högt efter första stora hoppet
+  const big = T.ramps.find((r) => r.big) || T.ramps[0];
+  if (big) T.objs.push({ k: 'gift', orb: true, s: big.s + 14, dx: big.dx, air: 5.5, v: 25 });
+}
+// visa upp det nya framför kameran: en kula, en isbjörn och de tre nya hindren (&show=0 stänger av)
+function showcase(T) {
+  T.objs = T.objs.filter((o) => !((o.k === 'obst' || o.k === 'gift' || o.k === 'mover' && o.kind !== 'tag') && o.s > S0 + 8 && o.s < S0 + 62));
+  T.objs.push({ k: 'gift', orb: true, s: S0 + 13, dx: DX + 2.0, air: 1.0, v: 25 });
+  // en isbjörn och en rad hinder nära kameran för bilden
+  T.objs.push({ k: 'mover', kind: 'isbjorn', s: S0 + 22, n: 1, gap: 0, ds: [0], span: 8.5, ph: 5 });
+  T.objs.push({ k: 'obst', kind: 'iskristall', s: S0 + 34, dx: -4.5, r: 1, hgt: 2.2 }, { k: 'obst', kind: 'igloo', s: S0 + 44, dx: 3.8, r: 1.6, hgt: 1.8 }, { k: 'obst', kind: 'isgran', s: S0 + 56, dx: -1.5, r: 0.9, hgt: 3 });
+  T.ice.push({ s0: S0 - 20, s1: S0 + 30 }); T.ice.sort((a, b) => a.s0 - b.s0);
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xe9f5ff, 90, 340);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 2000);
+const sky = buildSky(scene);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x9cc0e8, 1.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfffaf0, 2.3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 }); sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
+const snow = snowfall(scene);
+if (q.get('nosnow')) scene.children.filter((o) => o.isPoints).forEach((o) => { o.visible = false; });
+
+let T, world;
+function setup(th) {
+  if (world) world.dispose();
+  T = th === 'norr' ? norrTrack(Math.max(1, L - 5)) : TR.makeTrack(L);   // glaciärbana i = makeTrack(5 + i, { w2: i }): &L=5+i
+  // fritt runt tomten (inga hinder eller paket i tomtens knä)
+  T.objs = T.objs.filter((o) => !((o.k === 'obst' || o.k === 'gift' || o.k === 'gate') && o.s > S0 - 10 && o.s < S0 + 8));
+  world = buildWorld(T, scene, { finishText: 'MÅL' });
+  setSkyTheme(sky, T.theme, scene, { hemi, sun });
+}
+if (q.get('back')) { setup('norr'); renderer.render(scene, camera); setup(q.get('back')); } else setup(theme);
+
+// tomten där kameran följer, samma kamera som main.js camFollow i loppet
+const santa = MD.santa(MD.SUITS[0], 5); scene.add(santa.root);
+const F = P(T, S0, DX, TR.groundY(T, S0, DX)); santa.root.position.copy(F); santa.root.rotation.y = -TR.yawAt(T, S0);
+const v = 22, yaw = TR.yawAt(T, S0 + 6), fwd = new THREE.Vector3(Math.sin(yaw), 0, -Math.cos(yaw));
+const cam = F.clone().addScaledVector(fwd, -(8.5 + Math.min(4, v * 0.06))); cam.y += 4.2;
+const look = P(T, S0 + 12, DX * 0.5, 0); look.y = TR.hAt(T, S0) * 0.7 + TR.hAt(T, S0 + 12) * 0.3 + 0.5;
+if (q.get('look') === 'far') look.y += 6;
+camera.position.copy(cam); camera.lookAt(look); camera.fov = 62 + Math.min(20, v * 0.3); camera.updateProjectionMatrix();
+sun.position.set(F.x + 12, F.y + 30, F.z + 6); sun.target.position.copy(F);
+
+let f = 0, t = 0, last = performance.now();
+// fast klocka (1/60 s per bild) och stopp efter 20 bilder, så att bilderna går att jämföra pixel för pixel (&nosnow=1 tar bort snöfallet)
+const freeze = q.has('freeze') ? +q.get('freeze') : 20;
+if (q.get('nosnow')) snow.hidden = true;
+renderer.setAnimationLoop(() => {
+  const dt = f < freeze ? 1 / 60 : 0; t += dt;
+  // &take=1: ta kulan nära tomten efter 10 bilder (gnistregnet syns i bilden)
+  if (q.get('take') && f === 10) { const o = T.objs.find((x) => x.orb && Math.abs(x.s - (S0 + 13)) < 1); if (o) world.takeGift(o); }
+  if (dt) { world.update(dt, t, S0, RT + t); if (!q.get('nosnow')) snow(dt, camera, 6); }
+  sky.sky.position.copy(camera.position); sky.far.position.set(camera.position.x, camera.position.y - 25, camera.position.z);
+  renderer.render(scene, camera);
+  if (++f === 20) window.__ready = true;
+});
+window.__take = (o) => world.takeGift(o);
+window.__T = () => T;
+</script>
+</body>
+</html>

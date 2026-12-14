@@ -7,35 +7,93 @@ import * as PR from './props.js';
 export const P = (T, s, dx, y) => new THREE.Vector3(cxAt(T, s) + dx, y, -s);
 const COLS = [-72, -54, -40, -30, -23, -18.5, -15, -12.5, -10.5, -8.8, -7, -5, -2.5, 0, 2.5, 5, 7, 8.8, 10.5, 12.5, 15, 18.5, 23, 30, 40, 54, 72];
 
+// norrsken i himlens shader: tre ridåer runt hela horisonten med en skarp ljus underkant, strålar och veck som rör sig.
+// night = 0 hoppar över allt nattligt, så att dagshimlen blir exakt som förut.
+const SKY_FRAG = `uniform vec3 top, mid, bot; uniform float night, t; varying vec3 vp;
+vec3 curtain(float az, float h, float i) {
+  float base = 0.13 + 0.06 * i + 0.045 * sin(az * 2.0 + t * 0.06 + i * 2.1) + 0.02 * sin(az * 5.3 - t * 0.09 + i * 1.3);
+  float y = h - base, H = 0.2 + 0.08 * sin(az * 1.6 + i * 0.7 + t * 0.04), v = max(y, 0.0) / H;
+  float body = smoothstep(-0.015, 0.004, y) * (exp(-v * 1.7) + 0.8 * exp(-v * 12.0));
+  float rays = 0.55 + 0.45 * sin(az * 36.0 + 3.0 * sin(az * 6.0 + t * 0.22 + i) + t * 0.45 + i * 4.0);
+  rays *= 0.7 + 0.3 * sin(az * 91.0 - t * 0.8 + i * 7.0);
+  float fold = smoothstep(0.1, 0.9, 0.5 + 0.5 * sin(az * 2.7 - t * 0.11 + i * 2.4));
+  float shim = 0.8 + 0.2 * sin(t * 1.3 + az * 11.0 + i * 5.0);
+  vec3 g = i < 0.5 ? vec3(0.25, 1.0, 0.62) : i < 1.5 ? vec3(0.2, 0.95, 0.8) : vec3(0.45, 0.95, 0.7);
+  vec3 c = mix(g, vec3(0.6, 0.32, 1.0), smoothstep(0.15, 0.85, v));
+  c = mix(c, vec3(1.0, 0.42, 0.85), smoothstep(0.8, 1.6, v) * 0.7);
+  return c * body * rays * (0.25 + 0.75 * fold) * shim;
+}
+void main(){
+  vec3 d = normalize(vp); float h = vp.y;
+  vec3 c = h > 0.12 ? mix(mid, top, smoothstep(0.12, 0.7, h)) : mix(bot, mid, smoothstep(-0.05, 0.12, h));
+  if (night > 0.0) {
+    float az = atan(d.x, -d.z);
+    vec3 a = curtain(az, d.y, 0.0) * 1.6 + curtain(az + 1.3, d.y, 1.0) * 1.25 + curtain(az - 2.2, d.y, 2.0) * 1.0;
+    c += a * night * smoothstep(-0.02, 0.06, h);
+  }
+  gl_FragColor = vec4(c, 1.0);
+}`;
 export function buildSky(scene) {
   // dagsljus: klarblå himmel som bleknar mot ett ljust dis vid horisonten
-  const geo = new THREE.SphereGeometry(900, 32, 16);
+  const geo = new THREE.SphereGeometry(900, 32, 16), tU = { value: 0 };
   const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(0x3f8fe6) }, mid: { value: new THREE.Color(0x9fd2fa) }, bot: { value: new THREE.Color(0xeef8ff) } },
+    uniforms: { top: { value: new THREE.Color(0x3f8fe6) }, mid: { value: new THREE.Color(0x9fd2fa) }, bot: { value: new THREE.Color(0xeef8ff) }, night: { value: 0 }, t: tU },
     vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 top, mid, bot; varying vec3 vp; void main(){ float h = vp.y; vec3 c = h > 0.12 ? mix(mid, top, smoothstep(0.12, 0.7, h)) : mix(bot, mid, smoothstep(-0.05, 0.12, h)); gl_FragColor = vec4(c, 1.0); }' });
+    fragmentShader: SKY_FRAG });
   const sky = new THREE.Mesh(geo, mat); sky.renderOrder = -10; scene.add(sky);
+  // stjärnor (bara i natten): följer himlen, eftersom de sitter i den
+  const NS = 1400, sp = new Float32Array(NS * 3), sc = new Float32Array(NS * 3), sr = rng(91), cc = new THREE.Color();
+  for (let i = 0; i < NS; i++) {
+    const az = sr() * Math.PI * 2, el = Math.asin(0.04 + sr() * 0.96) , R = 860;
+    sp[i * 3] = Math.cos(el) * Math.sin(az) * R; sp[i * 3 + 1] = Math.sin(el) * R; sp[i * 3 + 2] = -Math.cos(el) * Math.cos(az) * R;
+    const b = 0.35 + Math.pow(sr(), 3) * 0.65; cc.setHSL(sr() < 0.3 ? 0.6 : 0.12, 0.5, 0.82).multiplyScalar(b); sc[i * 3] = cc.r; sc[i * 3 + 1] = cc.g; sc[i * 3 + 2] = cc.b;
+  }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(sc, 3));
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 3.2, sizeAttenuation: false, map: dot(), vertexColors: true, transparent: true, depthWrite: false, fog: false }));
+  stars.renderOrder = -9; stars.visible = false; stars.frustumCulled = false; sky.add(stars);
   // berg långt bort i tre lager: blekare ju längre bort
   const far = new THREE.Group(); scene.add(far);
   const r = rng(77), mats = [];
   const layers = [[760, 0xd7e9fa, 0xffffff, 26], [620, 0xbcd9f3, 0xf4faff, 22], [500, 0xa9cdee, 0xffffff, 18]];
   for (const [R, rock, cap, n] of layers) {
-    const mr = new THREE.MeshBasicMaterial({ color: rock, fog: false }), mc = new THREE.MeshBasicMaterial({ color: cap, fog: false }); mats.push([mr, rock]);
+    const mr = new THREE.MeshBasicMaterial({ color: rock, fog: false }), mc = new THREE.MeshBasicMaterial({ color: cap, fog: false }); mats.push([mr, rock, mc, cap]);
     for (let i = 0; i < n; i++) {
       const a = -Math.PI * 0.95 + (i / n) * Math.PI * 1.9 + r() * 0.1, h = 70 + r() * 150, w = 90 + r() * 120;
       const m = new THREE.Mesh(new THREE.ConeGeometry(w, h, 5 + (r() * 3 | 0)), mr); m.position.set(Math.sin(a) * R, h / 2 - 60, -Math.cos(a) * R); m.rotation.y = r() * 6; m.renderOrder = -8; far.add(m);
       const c = new THREE.Mesh(new THREE.ConeGeometry(w * 0.4, h * 0.36, m.geometry.parameters.radialSegments), mc); c.position.copy(m.position); c.position.y += h * 0.33; c.rotation.y = m.rotation.y; c.renderOrder = -8; far.add(c);
     }
   }
-  return { sky, far, mats, aurora: { uniforms: { t: { value: 0 } } } };
+  // norrskenet rör sig av sig självt: himlen räknar upp sin klocka varje gång den ritas (S.update(dt) går också)
+  const S = { sky, far, mats, stars, theme: 'jul', aurora: { uniforms: mat.uniforms }, clock: 0, manual: false,
+    update(dt) { S.manual = true; S.clock += Math.min(dt || 0, 0.1); tU.value = S.clock; } };
+  sky.onBeforeRender = () => { if (!S.manual) tU.value = performance.now() / 1000; };
+  return S;
 }
-// alperna: djupare blå himmel, högre och gråare berg längst bort
-export function setSkyTheme(S, theme, scene) {
-  const alp = theme === 'alp', u = S.sky.material.uniforms;
-  u.top.value.set(alp ? 0x2a6fd6 : 0x3f8fe6); u.mid.value.set(alp ? 0x8cc4f5 : 0x9fd2fa);
-  S.mats.forEach(([m, c], i) => m.color.set(alp ? [0xc9d6e6, 0xa9bad0, 0x8c9fba][i] : c));
+// himlens tema: jul (dag), alp (djupare blå, högre gråa berg) eller norr (natt med stjärnor och norrsken).
+// lights = { hemi, sun } från main.js; utelämnas de letas ljusen upp i scenen. Allt återställs när man byter tillbaka.
+const NIGHT = { top: 0x070b26, mid: 0x1a1d58, bot: 0x2b3a7c, fog: 0x22306a, rock: [0x34448a, 0x2a3878, 0x222e66], cap: [0x6a80bf, 0x8095cb, 0x98acd9],
+  hemi: [0xb4c8ff, 0x4a5aa8, 1.45], sun: [0xd2deff, 1.75] };
+export function setSkyTheme(S, theme, scene, lights) {
+  const alp = theme === 'alp', norr = theme === 'norr', u = S.sky.material.uniforms;
+  const hemi = lights?.hemi || scene?.children.find((o) => o.isHemisphereLight), sun = lights?.sun || scene?.children.find((o) => o.isDirectionalLight);
+  // dagens värden sparas första gången, så att de kan läggas tillbaka
+  if (!S.base) S.base = { fog: scene?.fog ? [scene.fog.near, scene.fog.far] : null, hemi: hemi && [hemi.color.clone(), hemi.groundColor.clone(), hemi.intensity], sun: sun && [sun.color.clone(), sun.intensity] };
+  S.theme = theme; u.night.value = norr ? 1 : 0; S.stars.visible = norr;
+  if (norr) {
+    // ShaderMaterial skriver färgen rakt ut: sätt värdena som de ska synas
+    u.top.value.setHex(NIGHT.top, THREE.LinearSRGBColorSpace); u.mid.value.setHex(NIGHT.mid, THREE.LinearSRGBColorSpace); u.bot.value.setHex(NIGHT.bot, THREE.LinearSRGBColorSpace);
+    S.mats.forEach(([m, , mc], i) => { m.color.set(NIGHT.rock[i]); mc.color.set(NIGHT.cap[i]); });
+  } else {
+    u.top.value.set(alp ? 0x2a6fd6 : 0x3f8fe6); u.mid.value.set(alp ? 0x8cc4f5 : 0x9fd2fa); u.bot.value.set(0xeef8ff);
+    S.mats.forEach(([m, c, mc, cc], i) => { m.color.set(alp ? [0xc9d6e6, 0xa9bad0, 0x8c9fba][i] : c); mc.color.set(cc); });
+  }
   S.far.scale.set(1, alp ? 1.7 : 1, 1);
-  if (scene?.fog) scene.fog.color.set(alp ? 0xe3f0ff : 0xe9f5ff);
+  if (scene?.fog) {
+    scene.fog.color.set(norr ? NIGHT.fog : alp ? 0xe3f0ff : 0xe9f5ff);
+    if (S.base.fog) { scene.fog.near = S.base.fog[0] + (norr ? 20 : 0); scene.fog.far = S.base.fog[1] + (norr ? 40 : 0); }
+  }
+  if (hemi && S.base.hemi) { const [c, g, k] = norr ? NIGHT.hemi : S.base.hemi; hemi.color.set(c); hemi.groundColor.set(g); hemi.intensity = k; }
+  if (sun && S.base.sun) { const [c, k] = norr ? NIGHT.sun : S.base.sun; sun.color.set(c); sun.intensity = k; }
 }
 
 // snöstruktur: mjuka ränder längs åkriktningen och små glittriga prickar (multipliceras med markens färg)
@@ -63,13 +121,13 @@ function gridMesh(T, s0, s1, ds, dx0, dx1, ddx, yFn, colFn, mat) {
 
 export function buildWorld(T, scene, opts = {}) {
   const g = new THREE.Group(); scene.add(g);
-  const r = rng(T.seed + 5), end = T.len + 300, alp = T.theme === 'alp';
-  const nearCross = (s, pad = 14) => T.cross.some((c) => Math.abs(c.s - s) < pad);
+  const r = rng(T.seed + 5), end = T.len + 300, alp = T.theme === 'alp', norr = T.theme === 'norr';
+  const nearCross = (s, pad = 14) => (T.cross || []).some((c) => Math.abs(c.s - s) < pad);
   // ---------- marken ----------
   const rows = []; for (let s = -PRE; s <= end; s += 2) rows.push(s);
   const nc = COLS.length, pos = new Float32Array(rows.length * nc * 3), colr = new Float32Array(rows.length * nc * 3), uvs = new Float32Array(rows.length * nc * 2), idx = [];
-  // isblå åkbana i mitten, vita snövallar, lite blåare längre upp på dalväggarna (gråblått i alperna)
-  const ice = new THREE.Color(alp ? 0xd3ebfd : 0xbfe3fb), snow = new THREE.Color(0xffffff), wall = new THREE.Color(alp ? 0xd6e3f2 : 0xe4f0fc), tmp = new THREE.Color();
+  // isblå åkbana i mitten, vita snövallar, lite blåare längre upp på dalväggarna (gråblått i alperna, djupblå blank is och blåvit snö i glaciären)
+  const ice = new THREE.Color(norr ? 0xa2caf0 : alp ? 0xd3ebfd : 0xbfe3fb), snow = new THREE.Color(norr ? 0xeef4ff : 0xffffff), wall = new THREE.Color(norr ? 0xc2d4f4 : alp ? 0xd6e3f2 : 0xe4f0fc), tmp = new THREE.Color();
   rows.forEach((s, i) => COLS.forEach((dx, j) => {
     const k = (i * nc + j) * 3, x = cxAt(T, s) + dx, y = hAt(T, s) + bank(dx) * bankF(T, s), a = Math.abs(dx);
     pos[k] = x; pos[k + 1] = y; pos[k + 2] = -s; uvs[(i * nc + j) * 2] = dx / 24; uvs[(i * nc + j) * 2 + 1] = s / 30;
@@ -78,14 +136,15 @@ export function buildWorld(T, scene, opts = {}) {
   }));
   for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < nc - 1; j++) { const a = i * nc + j, b = a + nc; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gg.setAttribute('color', new THREE.BufferAttribute(colr, 3)); gg.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); gg.setIndex(idx); gg.computeVertexNormals();
-  const snowMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: snowTexture(), roughness: 0.55, metalness: 0.02 });
+  const snowMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: snowTexture(), roughness: norr ? 0.42 : 0.55, metalness: 0.02 });
   const ground = new THREE.Mesh(gg, snowMat); ground.receiveShadow = true; g.add(ground);
   // klippor längs dalväggarna: bruna med snötoppar, i alperna grå toppar som reser sig högt
   const cliffs = [];
-  for (let s = -PRE; s < end; s += 9 + r() * 8) for (const side of [-1, 1]) if (r() < 0.7 && !nearCross(s, 16)) cliffs.push([s, side * (19 + r() * 16), 5 + r() * 7, (6 + r() * 12) * (alp ? 1.7 : 1), r() * 6]);
+  for (let s = -PRE; s < end; s += 9 + r() * 8) for (const side of [-1, 1]) if (r() < 0.7 && !nearCross(s, 16)) cliffs.push([s, side * (19 + r() * 16), 5 + r() * 7, (6 + r() * 12) * (alp ? 1.7 : norr ? 1.35 : 1), r() * 6]);
   const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sv = new THREE.Vector3(), yax = new THREE.Vector3(0, 1, 0);
-  if (alp) {
-    const pk = new THREE.InstancedMesh(PR.peakGeo(), MD.MAT.vcol, cliffs.length); pk.castShadow = true; pk.receiveShadow = true;
+  if (alp || norr) {
+    // alperna: grå toppar. Glaciären: istoppar som lyser svagt (MAT_GLOW)
+    const pk = new THREE.InstancedMesh(norr ? PR.peakGeo(7, true) : PR.peakGeo(), norr ? PR.MAT_GLOW : MD.MAT.vcol, cliffs.length); pk.castShadow = true; pk.receiveShadow = true;
     // toppen är ~1.25·w bred åt varje håll – håll innerkanten utanför näten (dx 10.2)
     cliffs.forEach(([s, dx, w, h, ry], i) => { dx = Math.sign(dx) * Math.max(Math.abs(dx), 12.5 + w * 1.3); qq.setFromAxisAngle(yax, ry); m4.compose(P(T, s, dx, baseY(T, s, dx) - 1.5), qq, sv.set(w, h, w)); pk.setMatrixAt(i, m4); });
     g.add(pk);
@@ -110,7 +169,9 @@ export function buildWorld(T, scene, opts = {}) {
     const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); return m;
   };
   // ---------- is, fartplattor ----------
-  const iceMat = new THREE.MeshStandardMaterial({ color: 0x8fd3ff, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.78, polygonOffset: true, polygonOffsetFactor: -2 });
+  // glaciären: djupare blå blankis som lyser lite i mörkret (en spegelblank yta utan omgivning blir svart, så inte för blank)
+  const iceMat = norr ? new THREE.MeshStandardMaterial({ color: 0x9fd4ff, emissive: 0x2f6cb8, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2 })
+    : new THREE.MeshStandardMaterial({ color: 0x8fd3ff, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.78, polygonOffset: true, polygonOffsetFactor: -2 });
   for (const z of T.ice) strip(z.s0, z.s1, -W - 0.5, W + 0.5, 0.03, iceMat);
   const bt = MD.boostTexture(); const boostMat = new THREE.MeshBasicMaterial({ map: bt, polygonOffset: true, polygonOffsetFactor: -3 });
   for (const o of T.objs) if (o.k === 'boost') strip(o.s, o.s + o.len, o.dx - 1.6, o.dx + 1.6, 0.05, boostMat, 1.75);
@@ -138,7 +199,7 @@ export function buildWorld(T, scene, opts = {}) {
     for (const sd of [-1, 1]) { const sg = PR.signGeo ? new THREE.Mesh(PR.signGeo('mogul'), MD.MAT.vcol) : null; if (sg) { sg.position.copy(P(T, z.s0 - 6, sd * 9.2, baseY(T, z.s0 - 6, sd * 9.2))); sg.rotation.y = -yawAt(T, z.s0); g.add(sg); } }
   }
   // ---------- paket (instanser) ----------
-  const gifts = T.objs.filter((o) => o.k === 'gift');
+  const gifts = T.objs.filter((o) => o.k === 'gift' && !o.orb);
   const GCOL = [0xd8283b, 0x2a8a4a, 0x2f6fd6, 0x8a3fd0, 0xf08a1c, 0xe24c9a];
   const boxM = new THREE.InstancedMesh(MD.giftGeo(), new THREE.MeshStandardMaterial({ roughness: 0.5 }), gifts.length || 1);
   const ribM = new THREE.InstancedMesh(MD.ribbonGeo(), new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.3 }), gifts.length || 1);
@@ -152,14 +213,20 @@ export function buildWorld(T, scene, opts = {}) {
   });
   g.add(boxM, ribM);
   const giftById = new Map(giftBase.map((b, i) => [b.o.id, i]));
+  // ---------- norrskenskulor (gåvor med orb: true): egen modell som snurrar, guppar och glöder ----------
+  const orbs = new Map();
+  for (const o of T.objs) if (o.k === 'gift' && o.orb) {
+    const m = PR.orb(), y = groundY(T, o.s, o.dx) + o.air + 0.75; m.group.position.copy(P(T, o.s, o.dx, y)); m.group.scale.setScalar(1.25); g.add(m.group);
+    orbs.set(o.id, { o, m, y, gone: 0, burst: null });
+  }
   // ---------- hinder: allt från js/props.js, polkagrisarna som sticker ut från kanten byggs här ----------
   const geoCache = {};
   const obstGeo = (kind) => geoCache[kind] ||= ({ snogubbe: MD.snowmanGeo, sten: MD.rockGeo, gran: MD.pineGeo }[kind]?.() || PR.obstGeo(kind));
   const obst = new Map();
   for (const o of T.objs) if (o.k === 'obst') {
     if (o.kind === 'polka') { const m = candyBar(T, o); g.add(m); obst.set(o.id, { m, wob: 0, bar: true }); continue; }
-    const m = new THREE.Mesh(obstGeo(o.kind), MD.MAT.vcol); m.position.copy(P(T, o.s, o.dx, baseY(T, o.s, o.dx)));
-    m.rotation.y = ['snogubbe', 'sten', 'gran'].includes(o.kind) ? r() * 6.28 : -yawAt(T, o.s) + (r() - 0.5) * 0.3;   // props.js: framsidan mot +z, mot åkaren
+    const m = new THREE.Mesh(obstGeo(o.kind), PR.GLOW_OBST?.has(o.kind) ? PR.MAT_GLOW : MD.MAT.vcol); m.position.copy(P(T, o.s, o.dx, baseY(T, o.s, o.dx)));
+    m.rotation.y = ['snogubbe', 'sten', 'gran', 'isgran'].includes(o.kind) ? r() * 6.28 : -yawAt(T, o.s) + (r() - 0.5) * 0.3;   // props.js: framsidan mot +z, mot åkaren
     if (o.kind === 'gran') m.scale.setScalar(0.85); m.castShadow = true; g.add(m); obst.set(o.id, { m, fly: null });
   }
   // ---------- det som lever: tåg, renar, älgar, snöbollar ----------
@@ -175,7 +242,7 @@ export function buildWorld(T, scene, opts = {}) {
     } else {
       const parts = [];
       for (let j = 0; j < o.n; j++) {
-        const a = o.kind === 'snoboll' ? { group: PR.snowball() } : o.kind === 'alg' ? PR.moose() : PR.reindeer();
+        const a = o.kind === 'snoboll' ? { group: PR.snowball() } : o.kind === 'alg' ? PR.moose() : o.kind === 'isbjorn' ? PR.polarBear() : PR.reindeer();
         a.group.traverse?.((x) => { if (x.isMesh) x.castShadow = true; }); if (a.isMesh) a.castShadow = true;
         if (o.kind === 'snoboll') a.group.scale.setScalar(MOVER.snoboll.r);
         g.add(a.group); parts.push({ ...a, hop: 0, ph: j * 1.7 });
@@ -192,22 +259,35 @@ export function buildWorld(T, scene, opts = {}) {
   // ---------- dekor ----------
   const trees = [];
   for (let s = -PRE; s < end; s += 2.6) for (const side of [-1, 1]) {
-    if (r() < (alp ? 0.55 : 0.35) || nearCross(s, 12)) continue;
+    if (r() < (alp ? 0.55 : norr ? 0.45 : 0.35) || nearCross(s, 12)) continue;
     const far = r() < 0.55, dx = side * (far ? 22 + r() * 48 : 14.2 + r() * 7);
     trees.push([s + r() * 2, dx, 0.8 + r() * (far ? 1.1 : 0.7), r() * 6.28]);
   }
-  const treeM = new THREE.InstancedMesh(MD.pineGeo(), MD.MAT.vcol, trees.length); treeM.castShadow = !opts.low;
+  // glaciären: frostiga granar
+  const treeM = new THREE.InstancedMesh(norr ? PR.obstGeo('isgran') : MD.pineGeo(), MD.MAT.vcol, trees.length); treeM.castShadow = !opts.low;
   const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  trees.forEach(([s, dx, k, ry], i) => { q.setFromAxisAngle(up, ry); sc.setScalar(k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.2), q, sc); treeM.setMatrixAt(i, mm); });
+  trees.forEach(([s, dx, k, ry], i) => { q.setFromAxisAngle(up, ry); sc.setScalar(norr ? k * 1.15 : k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.2), q, sc); treeM.setMatrixAt(i, mm); });
   g.add(treeM);
-  const houseGeos = alp ? [PR.chaletGeo()] : [MD.houseGeo(0xb5523b), MD.houseGeo(0x5b7fb5), MD.houseGeo(0xd9a441)];
-  for (let s = 60 + r() * 60; s < end - 40; s += (alp ? 120 : 90) + r() * 90) {
+  // hus i byn: stugor, chaléer i alperna och igloor i glaciären (ingången mot banan)
+  const houseGeos = alp ? [PR.chaletGeo()] : norr ? [PR.obstGeo('igloo')] : [MD.houseGeo(0xb5523b), MD.houseGeo(0x5b7fb5), MD.houseGeo(0xd9a441)];
+  for (let s = 60 + r() * 60; s < end - 40; s += (alp ? 120 : norr ? 70 : 90) + r() * 90) {
     if (nearCross(s, 20)) continue;
     const side = r() < 0.5 ? -1 : 1, dx = side * ((alp ? 22 : 19) + r() * 8);
-    const m = new THREE.Mesh(houseGeos[r() * houseGeos.length | 0], MD.MAT.vcol); m.position.copy(P(T, s, dx, baseY(T, s, dx) - 0.3 - Math.abs(dx) * 0.06));
+    const m = new THREE.Mesh(houseGeos[r() * houseGeos.length | 0], norr ? PR.MAT_GLOW : MD.MAT.vcol); m.position.copy(P(T, s, dx, baseY(T, s, dx) - 0.3 - Math.abs(dx) * 0.06));
     m.rotation.y = -side * Math.PI / 2 + (r() - 0.5) * 0.4; m.castShadow = true; g.add(m);
+    if (norr) { m.scale.setScalar(2.1); m.position.y += 0.2; }
   }
-  if (alp) {
+  if (norr) {
+    // isfacklor längs kanterna (där lyktorna står i Tomteland): ispelare med en lysande kristall, och kristallklungor på sluttningarna
+    const lamps = []; for (let s = 20; s < end; s += 30) for (const side of [-1, 1]) if (!nearCross(s + (side > 0 ? 15 : 0), 10)) lamps.push([s + (side > 0 ? 15 : 0), side * 9.8]);
+    const lampM = new THREE.InstancedMesh(PR.lanternGeo(), MD.MAT.vcol, lamps.length), glowM = new THREE.InstancedMesh(PR.lanternGlowGeo(), new THREE.MeshBasicMaterial({ color: 0x9dffe0 }), lamps.length);
+    const GC = [0x9dffe0, 0xd0b0ff, 0x9fe4ff], gc = new THREE.Color();
+    lamps.forEach(([s, dx], i) => { mm.compose(P(T, s, dx, baseY(T, s, dx)), q.identity(), sc.setScalar(1)); lampM.setMatrixAt(i, mm); glowM.setMatrixAt(i, mm); glowM.setColorAt(i, gc.set(GC[i % 3])); });
+    lampM.castShadow = true; g.add(lampM, glowM);
+    const cr = []; for (let s = -PRE + 10; s < end; s += 22 + r() * 30) { const side = r() < 0.5 ? -1 : 1, dx = side * (15.5 + r() * 30); if (!nearCross(s, 14)) cr.push([s, dx, 1.3 + r() * 1.6, r() * 6.28]); }
+    const crM = new THREE.InstancedMesh(PR.obstGeo('iskristall'), PR.MAT_GLOW, cr.length);
+    cr.forEach(([s, dx, k, ry], i) => { q.setFromAxisAngle(up, ry); sc.setScalar(k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.15), q, sc); crM.setMatrixAt(i, mm); }); g.add(crM);
+  } else if (alp) {
     // skyddsnät längs kanterna, en linbana med gondoler längs dalen och flaggor vid målet
     const netG = PR.netGeo(12);
     for (let s = 10; s < end - 20; s += 12) for (const sd of [-1, 1]) {
@@ -239,6 +319,15 @@ export function buildWorld(T, scene, opts = {}) {
       boxM.setMatrixAt(i, mm); ribM.setMatrixAt(i, mm);
     }
     boxM.instanceMatrix.needsUpdate = ribM.instanceMatrix.needsUpdate = true;
+    for (const [, b] of orbs) {
+      if (b.burst && !b.burst.update(dt)) { g.remove(b.burst.group); b.burst.dispose(); b.burst = null; }
+      const d = b.o.s - s, M = b.m, gr = M.group; gr.visible = d > -15 && d < 260 && b.gone < 0.35; if (!gr.visible) continue;
+      gr.position.y = b.y + Math.sin(t * 2.2 + b.o.s) * 0.16;
+      M.ball.rotation.y = t * 1.3; M.ring.rotation.y = -t * 2.4;
+      const pulse = 1 + 0.12 * Math.sin(t * 4 + b.o.s); M.halos[0].scale.setScalar(2.3 * pulse); M.halos[1].scale.setScalar(3.6 * (2 - pulse));
+      // tagen: sväller lite och krymper sedan bort medan gnistorna flyger
+      if (b.gone) { b.gone += dt; gr.scale.setScalar(1.25 * (b.gone < 0.1 ? 1 + b.gone * 3 : Math.max(0, 1.3 - (b.gone - 0.1) * 5.2))); }
+    }
     for (const [, h] of obst) {
       if (h.fly) { h.fly.t += dt; const f = h.fly; h.m.position.addScaledVector(f.v, dt); f.v.y -= 14 * dt; h.m.rotation.x += f.spin * dt; h.m.rotation.z += f.spin * 0.6 * dt; if (f.t > 1.6) { h.m.visible = false; h.fly = null; } }
       if (h.wob > 0) { h.wob = Math.max(0, h.wob - dt); h.m.rotation.x = Math.sin(h.wob * 30) * h.wob * 0.25; }
@@ -268,15 +357,21 @@ export function buildWorld(T, scene, opts = {}) {
         if (o.kind === 'snoboll') a.group.rotation.z -= p.dir * MOVER.snoboll.v / MOVER.snoboll.r * dt;
         else {
           a.group.rotation.y = p.dir > 0 ? 0 : Math.PI;
-          const sp = MOVER[o.kind].v * (o.kind === 'alg' ? 2.6 : 3.4);
-          a.legs?.forEach((l, k) => { l.rotation.z = Math.sin(rt * sp + a.ph + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.55; });
+          const sp = (MOVER[o.kind]?.v ?? 1.4) * (o.kind === 'alg' ? 2.6 : o.kind === 'isbjorn' ? 3.0 : 3.4), bear = o.kind === 'isbjorn';
+          a.legs?.forEach((l, k) => { l.rotation.z = Math.sin(rt * sp + a.ph + (k === 0 || k === 3 ? 0 : Math.PI)) * (bear ? 0.45 : 0.55); });
           if (a.head) a.head.rotation.z = Math.sin(rt * sp * 0.5 + a.ph) * 0.08;
+          // isbjörnen vaggar med kroppen när den lufsar fram
+          if (bear) { a.group.rotation.x = Math.sin(rt * sp + a.ph) * 0.05; a.head.rotation.y = Math.sin(rt * sp * 0.25 + a.ph) * 0.25; }
         }
       });
     }
     if (lift) lift.update(dt, t);
   }
-  function takeGift(o) { const i = giftById.get(o.id); if (i !== undefined && !giftBase[i].gone) giftBase[i].gone = 0.001; }
+  function takeGift(o) {
+    const b = orbs.get(o.id);
+    if (b) { if (!b.gone) { b.gone = 0.001; b.burst = PR.orbBurst(); b.burst.group.position.copy(b.m.group.position); g.add(b.burst.group); } return; }
+    const i = giftById.get(o.id); if (i !== undefined && !giftBase[i].gone) giftBase[i].gone = 0.001;
+  }
   function hitObst(o, dir = 1, j = 0) {
     if (o.k === 'mover') { const M = movers.find((x) => x.o === o); if (M?.parts?.[j]) M.parts[j].hop = 1; return; }
     const h = obst.get(o.id); if (!h) return;
@@ -286,7 +381,10 @@ export function buildWorld(T, scene, opts = {}) {
   function passGate(o) { const h = gates.get(o.id); if (h) h.m.rotation.x = -0.25; }
   // hur nära närmaste tåg är (för ljudet)
   const trainNear = () => movers.reduce((m, x) => Math.min(m, x.near ?? 999), 999);
-  function reset() { for (const b of giftBase) b.gone = 0; for (const [, h] of obst) { h.fly = null; h.m.visible = true; } }
+  function reset() {
+    for (const b of giftBase) b.gone = 0; for (const [, h] of obst) { h.fly = null; h.m.visible = true; }
+    for (const [, b] of orbs) { b.gone = 0; b.m.group.scale.setScalar(1.25); if (b.burst) { g.remove(b.burst.group); b.burst.dispose(); b.burst = null; } }
+  }
   for (const [, h] of obst) h.home = h.m.position.clone();
   const reset2 = reset; function resetAll() { reset2(); for (const [, h] of obst) { h.m.position.copy(h.home); h.m.rotation.x = h.m.rotation.z = 0; } }
   function dispose() { scene.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }

@@ -93,9 +93,15 @@ export const OBST = {
   pepparkaka: { r: 1.4, hgt: 2.4 },
   slade: { r: 1.3, hgt: 1.5 },
   snoskulptur: { r: 1.2, hgt: 2.0 },
+  // Norrskensglaciären (tema norr)
+  iskristall: { r: 1.0, hgt: 2.2 },
+  igloo: { r: 1.6, hgt: 1.8 },
+  isgran: { r: 0.9, hgt: 3.0 },
 };
+// hinder som ska ritas med MAT_GLOW (lyser svagt i sin egen färg i natten)
+export const GLOW_OBST = new Set(['iskristall', 'igloo']);
 export function obstGeo(kind) {
-  const f = { isblock: isblockGeo, paketstapel: giftStackGeo, vedtrave: woodpileGeo, staket: fenceGeo, pepparkaka: gingerGeo, slade: sleighGeo, snoskulptur: sculptureGeo }[kind];
+  const f = { isblock: isblockGeo, paketstapel: giftStackGeo, vedtrave: woodpileGeo, staket: fenceGeo, pepparkaka: gingerGeo, slade: sleighGeo, snoskulptur: sculptureGeo, iskristall: crystalGeo, igloo: iglooGeo, isgran: frostPineGeo }[kind];
   if (!f) throw new Error('okänt hinder: ' + kind);
   return f();
 }
@@ -595,7 +601,8 @@ export function gondola() {
   return group;
 }
 // alpin bergstopp: vass, grå, snö på övre halvan och på flacka ytor. Radie ≈ 1, botten i y=0
-export function peakGeo(seed = 7) {
+// ice = true: glaciärens istoppar (blå is i stället för grå sten)
+export function peakGeo(seed = 7, ice = false) {
   const R = rng(seed);
   const lump = (r, x, z, hs, sd) => {
     const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position;
@@ -608,6 +615,7 @@ export function peakGeo(seed = 7) {
   const out = colourBy(g, (cx, cy, cz, nx, ny) => {
     const n = (Math.sin(cx * 7.1 + cz * 3.3) + Math.sin(cz * 5.7 - cx * 2.1)) * 0.12, r = R();
     if ((cy > 0.85 + n && ny > -0.1) || (cy > 0.5 + n && ny > 0.55)) return r < 0.5 ? 0xffffff : r < 0.8 ? CAP : 0xe3ecf7;
+    if (ice) return r < 0.3 ? 0x5f9fe0 : r < 0.6 ? 0x7bb6ee : r < 0.85 ? 0x4b86cf : 0x9fd0f7;
     return r < 0.35 ? 0x7d8698 : r < 0.7 ? RK : r < 0.9 ? 0x6c7385 : 0x9ea8ba;
   });
   out.translate(0, -0.02, 0); out.computeBoundingSphere(); out.computeBoundingBox(); return out;
@@ -654,6 +662,186 @@ export function snowball() {
   for (let i = 0; i < 5; i++) { const d = dir().multiplyScalar(0.99); P.push(sph(i < 2 ? 0.14 : 0.08, 5, 3, d.x, d.y, d.z, i < 2 ? 0x6d7486 : RD)); }
   if (!ballMat) ballMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
   const m = new THREE.Mesh(merge(P), ballMat); m.castShadow = true; return m;
+}
+
+// ---------- 7. Norrskensglaciären (tema norr) ----------
+// MAT_GLOW: som MAT.vcol, men mättade färger lyser lite av sig själva (vit snö lyser inte). Syns i natten.
+export const MAT_GLOW = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.28, metalness: 0.05, flatShading: true });
+MAT_GLOW.onBeforeCompile = (sh) => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+    '#include <emissivemap_fragment>\n  { vec3 vc = vColor.rgb; float sat = max(vc.r, max(vc.g, vc.b)) - min(vc.r, min(vc.g, vc.b)); totalEmissiveRadiance += vc * sat * 0.9; }');
+};
+MAT_GLOW.customProgramCacheKey = () => 'ss-glow-1';
+
+// en sexkantig iskristall med spets, foten i origo (lutas runt foten), en ljus glanskant mot +z
+function crystal(r, h, c, x, z, rx, rz, ry, seed) {
+  const tip = r * 1.7;
+  const P = [shade(col(at(new THREE.CylinderGeometry(r, r * 0.88, h, 6), 0, h / 2, 0), c), seed, 0.78, 1.3, 0xffffff),
+    shade(col(at(new THREE.ConeGeometry(r, tip, 6), 0, h + tip / 2, 0), c), seed + 1, 0.85, 1.45, 0xffffff),
+    box(0.035, h * 0.8, 0.035, 0, h * 0.5, r * 0.97, 0xffffff)];
+  return xf(P, x, 0, z, rx, ry, rz);
+}
+// iskristall: en klunga kristaller i norrskensfärger på en isig fot
+function crystalGeo() {
+  const P = [], CY = 0x9fe9ff, VI = 0xb98cff, GN = 0x6ff5c8, PK = 0xe7a6ff, DB = 0x6cb8ff;
+  P.push(crystal(0.34, 1.55, CY, 0, 0, 0, 0.04, 0.3, 201));
+  P.push(crystal(0.25, 1.05, VI, -0.42, 0.12, 0.1, 0.42, 0.1, 203));
+  P.push(crystal(0.23, 0.92, GN, 0.46, 0.08, -0.05, -0.45, 0.5, 205));
+  P.push(crystal(0.18, 0.7, PK, 0.16, 0.42, 0.5, -0.15, 0.2, 207));
+  P.push(crystal(0.17, 0.62, DB, -0.22, -0.4, -0.5, 0.2, 0.7, 209));
+  P.push(crystal(0.13, 0.45, VI, 0.64, -0.22, -0.3, -0.7, 0.1, 211));
+  P.push(crystal(0.12, 0.4, GN, -0.7, 0.32, 0.3, 0.75, 0.4, 213));
+  for (const [x, z, s, sd] of [[0.1, 0.05, 1, 215], [-0.5, -0.1, 0.6, 216], [0.55, 0.25, 0.55, 217]]) {
+    const g = noisy(new THREE.IcosahedronGeometry(0.5 * s, 0), 0.05, sd); g.scale(1.5, 0.5, 1.2); g.translate(x, 0.08, z); P.push(shade(col(g, ICE), sd, 0.85, 1.3, 0xeaf8ff));
+  }
+  P.push(drift(1.05, 0.16, 0.85, 0, 0, 0.05, 219));
+  return merge(P);
+}
+
+// igloo: kupol av snöblock (fogar som ringar), ingång mot +z med varmt sken inifrån och en liten lykta
+function iglooGeo() {
+  const P = [], R = 1.42, HY = 1.2, ROWS = 6, NB = 12, tones = [0xf6f9ff, 0xe6eefb, 0xdbe7f8, 0xeef4fd];
+  const brick = (cx, cy, cz) => {
+    const th = Math.acos(Math.min(1, Math.max(0, cy / (R * HY)))), row = Math.min(ROWS - 1, Math.floor((Math.PI / 2 - th) / (Math.PI / 2) * ROWS));
+    const b = Math.floor((Math.atan2(cx, cz) / (Math.PI * 2) + 1) * NB + (row % 2) * 0.5);
+    return tones[(b * 7 + row * 3) % 4];
+  };
+  const dome = new THREE.SphereGeometry(R, NB * 2, ROWS * 2, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(1, HY, 1);
+  P.push(colourBy(dome, brick));
+  for (let k = 1; k < ROWS; k++) { const th = Math.PI / 2 - k * (Math.PI / 2) / ROWS; P.push(ring(R * Math.sin(th) + 0.005, 0.028, V(0, R * HY * Math.cos(th), 0), V(0, 1, 0), 0xb4c8e6, 3, 36)); }
+  // ingången: en halv tunnel med blockfogar, mörkt varmt hål
+  const tz = 1.45, tl = 0.8, TR = 0.62;
+  const tun = new THREE.CylinderGeometry(TR, TR, tl, 14, 2, true, Math.PI / 2, Math.PI); tun.rotateX(Math.PI / 2); tun.translate(0, 0, tz);
+  P.push(colourBy(tun, (cx, cy, cz) => tones[(Math.floor(Math.atan2(cy, cx) * 2.2) + Math.floor(cz * 3)) & 3]));
+  P.push(col(at(new THREE.TorusGeometry(TR, 0.07, 4, 14, Math.PI), 0, 0, tz + tl / 2), 0xdfe9f8));
+  P.push(col(at(new THREE.CircleGeometry(TR - 0.04, 14, 0, Math.PI), 0, 0, tz + tl / 2 - 0.05), 0xffb347));
+  P.push(col(at(new THREE.CircleGeometry(TR * 0.62, 12, 0, Math.PI), 0, 0, tz + tl / 2 - 0.03), 0xffd98a));
+  for (let i = 0; i < 5; i++) { const a = 0.35 + i * 0.6; P.push(cone(0.035, 0.12 + (i % 2) * 0.06, 4, Math.cos(a) * (TR + 0.04), Math.sin(a) * (TR + 0.04) - 0.08, tz + tl / 2 + 0.02, 0xc9f1ff, Math.PI)); }
+  // snö på toppen, lösa block och en lykta vid ingången
+  P.push(drift(0.75, 0.16, 0.7, 0, R * HY - 0.06, 0, 231));
+  P.push(shade(box(0.42, 0.24, 0.3, -1.25, 0.12, 1.05, 0xe9f0fb, 0, 0.5), 232, 0.9, 1.05), shade(box(0.38, 0.22, 0.28, -1.0, 0.11, 1.45, 0xf6f9ff, 0, -0.3), 233, 0.9, 1.05));
+  P.push(box(0.06, 0.75, 0.06, 0.92, 0.37, 1.55, 0x3a4458), box(0.2, 0.22, 0.2, 0.92, 0.85, 1.55, 0xffc35a), box(0.26, 0.05, 0.26, 0.92, 0.98, 1.55, 0x3a4458), sph(0.08, 6, 3, 0.92, 1.02, 1.55, SN, 1.6, 0.5, 1.6));
+  P.push(drift(1.65, 0.18, 1.6, 0, 0, 0.15, 235));
+  return merge(P);
+}
+
+// isgran: mörk blågrön gran tung av snö och rimfrost, istappar längs varven och en isstjärna i toppen
+function frostPineGeo() {
+  const P = [], ND = 0x1d5a62, NL = 0x2a7478;
+  P.push(cyl(0.13, 0.18, 0.62, 6, 0, 0.31, 0, 0x4a3228));
+  const tiers = [[0.95, 1.1, 0.95], [0.76, 0.95, 1.55], [0.56, 0.82, 2.08], [0.36, 0.64, 2.52]];
+  tiers.forEach(([r, h, y], i) => {
+    const t = noisy(new THREE.ConeGeometry(r, h, 9, 1), 0.03, 223 + i); t.translate(0, y, 0);
+    P.push(shade(col(t, i % 2 ? NL : ND), 230 + i, 0.82, 1.12, 0x9fe0e0));
+    // snötäcket: ett skal utanpå varvets synliga del (under nästa varv), med en vågig nederkant; toppvarvet får en hel snömössa
+    const top = i === tiers.length - 1, z0 = h * 0.3, z1 = top ? h : h * 0.72, rr = (z) => r * (1 - z / h) * 1.07 + 0.025;
+    const s = noisy(new THREE.CylinderGeometry(top ? 0.02 : rr(z1), rr(z0), z1 - z0, 9, 1, true), 0.04, 240 + i, 0.05); s.translate(0, y - h / 2 + (z0 + z1) / 2, 0);
+    P.push(shade(col(s, SN), 250 + i, 0.9, 1.04, 0xd8f0ff));
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + i * 0.5; P.push(cone(0.035, 0.1 + ((k + i) % 3) * 0.05, 4, Math.sin(a) * r * 0.9, y - h / 2 - 0.04, Math.cos(a) * r * 0.9, 0xc9f1ff, Math.PI)); }
+  });
+  P.push(col(at(new THREE.OctahedronGeometry(0.15, 0), 0, 2.98, 0, 0, 0.4, 0), 0xbff6ff), col(at(new THREE.OctahedronGeometry(0.09, 0), 0, 2.98, 0, 0.8, 0, 0.8), 0xffffff));
+  P.push(drift(1.0, 0.16, 0.9, 0, 0, 0, 259));
+  return merge(P);
+}
+// dekor längs glaciärbanan: ispelare med en lysande kristall överst (kristallen ritas för sig, olitt, med lanternGlowGeo)
+export function lanternGeo() {
+  const P = [];
+  P.push(shade(col(noisy(new THREE.CylinderGeometry(0.24, 0.3, 1.6, 6, 2), 0.025, 261), 0xbfe4fb), 262, 0.85, 1.2, 0xffffff).translate(0, 0.8, 0));
+  P.push(shade(col(new THREE.CylinderGeometry(0.34, 0.3, 0.14, 6), 0xdff1ff), 263, 0.9, 1.1).translate(0, 1.66, 0));
+  P.push(drift(0.5, 0.18, 0.5, 0, 0, 0, 264));
+  return merge(P);
+}
+export function lanternGlowGeo() { const g = new THREE.OctahedronGeometry(0.26, 0); g.scale(1, 1.6, 1); g.translate(0, 2.05, 0); return g; }
+
+// ---------- 8. isbjörnen (samma gränssnitt som moose(): { group, legs, head }, huvudet åt +x) ----------
+export function polarBear() {
+  const FU = 0xf6f2e6, F2 = 0xe6dfcd, F3 = 0xd6cfbd, NO = 0x22222a, SC1 = 0x2fb8a8, SC2 = 0x9a6cf0;
+  const fur = (r, x, y, z, sx, sy, sz, c, seed) => shade(sph(r, 12, 9, x, y, z, c, sx, sy, sz), seed, 0.93, 1.04);
+  const body = [
+    fur(0.56, -0.08, 1.08, 0, 1.65, 0.98, 1.0, FU, 271),            // kropp
+    fur(0.48, 0.5, 1.16, 0, 1.0, 1.06, 1.0, FU, 272),               // bogen
+    fur(0.46, -0.6, 1.06, 0, 1.0, 1.0, 1.02, F2, 273),              // bakdelen
+    sph(0.1, 6, 4, -1.02, 1.22, 0, F2),                             // svans
+    rod(V(0.78, 1.26, 0), V(1.05, 1.34, 0), 0.3, FU, 10, 0.27),      // hals
+  ];
+  // halsduk i norrskensfärger (turkos och lila) med en flik
+  body.push(ring(0.3, 0.08, V(0.92, 1.31, 0), V(1, 0.35, 0), SC1, 5, 14));
+  for (let i = 0; i < 4; i++) body.push(box(0.1, 0.11, 0.16, 0.86 - i * 0.02, 1.18 - i * 0.11, 0.3, i % 2 ? SC2 : SC1, 0.15, 0, 0.1));
+  const head = [
+    fur(0.33, 0, 0, 0, 1.08, 0.95, 1.0, FU, 274),
+    fur(0.19, 0.32, -0.08, 0, 1.3, 0.82, 0.9, F2, 275),             // nos
+    sph(0.075, 7, 5, 0.56, -0.05, 0, NO, 1, 0.8, 1.1),               // nostipp
+    sph(0.042, 6, 4, 0.2, 0.1, 0.15, NO), sph(0.042, 6, 4, 0.2, 0.1, -0.15, NO),
+    box(0.1, 0.02, 0.02, 0.4, -0.15, 0, F3),                         // munnen
+  ];
+  for (const s of [-1, 1]) head.push(sph(0.1, 7, 5, -0.06, 0.27, s * 0.2, FU, 1, 1, 0.6), sph(0.055, 6, 4, -0.03, 0.28, s * 0.22, F3, 1, 1, 0.5));
+  const leg = [cyl(0.22, 0.18, 0.46, 8, 0, -0.18, 0, FU), cyl(0.18, 0.17, 0.26, 8, 0, -0.52, 0, F2), sph(0.2, 8, 5, 0.07, -0.68, 0, F2, 1.3, 0.5, 1.1), sph(0.07, 5, 3, 0.24, -0.72, 0, F3, 1.2, 0.4, 2)];
+  return beast({ body, head, leg, headAt: V(1.2, 1.4, 0), hipY: 0.78, hips: [[0.5, 0.3], [0.5, -0.3], [-0.6, 0.3], [-0.6, -0.3]] });
+}
+
+// ---------- 9. norrskenskulan: glödande julgranskula med norrskensband, gloria och gnistor som kretsar ----------
+let orbTex, haloTex, sparkTex, ballMatOrb, capMatOrb;
+function orbTexture() {
+  if (orbTex) return orbTex;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), R = rng(301);
+  const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#3a167a'); g.addColorStop(0.35, '#6a34c8'); g.addColorStop(0.62, '#1d93a0'); g.addColorStop(1, '#0d4a6a');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+  // vågiga band (heltal vågor runt kulan, så att sömmen inte syns)
+  for (const [y0, amp, colr, w, k] of [[40, 8, 'rgba(215,160,255,0.95)', 9, 3], [58, 10, 'rgba(110,255,180,0.95)', 15, 4], [72, 7, 'rgba(190,255,225,0.8)', 5, 4], [94, 8, 'rgba(90,235,255,0.75)', 9, 5]]) {
+    x.strokeStyle = colr; x.lineWidth = w; x.lineCap = 'round'; x.beginPath();
+    for (let i = 0; i <= 256; i += 4) { const y = y0 + Math.sin(i / 256 * Math.PI * 2 * k) * amp + Math.sin(i / 256 * Math.PI * 2 * (k + 5)) * amp * 0.3; i ? x.lineTo(i, y) : x.moveTo(i, y); }
+    x.stroke();
+  }
+  for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(255,255,255,${0.5 + R() * 0.5})`; const s = R() < 0.2 ? 3 : 2; x.fillRect(R() * 256, R() * 128, s, s); }
+  orbTex = new THREE.CanvasTexture(c); orbTex.colorSpace = THREE.SRGBColorSpace; orbTex.wrapS = THREE.RepeatWrapping; orbTex.anisotropy = 4; return orbTex;
+}
+function haloTexture() {
+  if (haloTex) return haloTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.55)'); g.addColorStop(0.6, 'rgba(255,255,255,0.15)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); haloTex = new THREE.CanvasTexture(c); return haloTex;
+}
+function sparkTexture() {
+  if (sparkTex) return sparkTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 12); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  x.fillStyle = 'rgba(255,255,255,0.95)';
+  for (const [w, h] of [[3, 30], [30, 3]]) { x.beginPath(); x.ellipse(32, 32, w, h, 0, 0, Math.PI * 2); x.fill(); }
+  sparkTex = new THREE.CanvasTexture(c); return sparkTex;
+}
+const glowSprite = (tex, color, s, opacity) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.scale.setScalar(s); return m; };
+// { group, ball, halos, ring }: world.js snurrar group/ring och pulserar halos. Kulans mitt i origo, radie 0.5.
+export function orb() {
+  const group = new THREE.Group();
+  if (!ballMatOrb) {
+    const t = orbTexture();
+    ballMatOrb = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.16, metalness: 0.35 });
+    capMatOrb = new THREE.MeshStandardMaterial({ color: 0xffd25a, emissive: 0x7a5410, emissiveIntensity: 0.6, metalness: 0.7, roughness: 0.3 });
+  }
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 20), ballMatOrb); ball.rotation.z = 0.25; group.add(ball);
+  const cap = new THREE.Mesh(merge([cyl(0.13, 0.15, 0.13, 12, 0, 0.53, 0, 0xffffff), cyl(0.15, 0.15, 0.03, 12, 0, 0.47, 0, 0xffffff), col(at(new THREE.TorusGeometry(0.085, 0.025, 6, 14), 0, 0.68, 0), 0xffffff)]), capMatOrb);
+  ball.add(cap);
+  const halos = [glowSprite(haloTexture(), 0x7dffc8, 2.3, 0.6), glowSprite(haloTexture(), 0xb07cff, 3.6, 0.42)];
+  halos.forEach((h) => group.add(h));
+  const ring = new THREE.Group(); ring.rotation.set(0.45, 0, 0.2); group.add(ring);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, s = glowSprite(sparkTexture(), i % 2 ? 0xd9b8ff : 0xb8ffe0, i % 3 ? 0.32 : 0.45, 0.95); s.position.set(Math.cos(a) * 0.92, 0, Math.sin(a) * 0.92); ring.add(s); }
+  return { group, ball, halos, ring };
+}
+// gnistregn när kulan tas: { group, update(dt) -> lever fortfarande? }. Lägg group i scenen vid kulans läge.
+export function orbBurst() {
+  const group = new THREE.Group(), parts = [], C = [0x7dffc4, 0xc59bff, 0xffffff, 0x8fe6ff];
+  const flash = glowSprite(haloTexture(), 0xd8ffee, 1.5, 1); group.add(flash);
+  for (let i = 0; i < 22; i++) {
+    const s = glowSprite(sparkTexture(), C[i % 4], 0.5 + Math.random() * 0.4, 1), d = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9 - 0.2, Math.random() - 0.5).normalize();
+    group.add(s); parts.push({ s, v: d.multiplyScalar(4 + Math.random() * 4), k: s.scale.x });
+  }
+  let t = 0;
+  return { group, update(dt) {
+    t += dt; const f = Math.max(0, 1 - t / 0.9);
+    flash.scale.setScalar(1.5 + t * 9); flash.material.opacity = Math.max(0, 1 - t * 3);
+    for (const p of parts) { p.v.y -= 5 * dt; p.v.multiplyScalar(1 - dt * 1.5); p.s.position.addScaledVector(p.v, dt); p.s.material.opacity = f; p.s.scale.setScalar(p.k * (0.5 + f * 0.5)); p.s.material.rotation += dt * 4; }
+    return t < 0.9;
+  }, dispose() { group.traverse((o) => o.material?.dispose()); } };
 }
 
 // antal trianglar i en geometri eller ett objekt (för förhandsvisningen)

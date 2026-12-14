@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import * as PR from '../js/props.js';
 import { MAT } from '../js/models.js';
 
-const view = new URLSearchParams(location.search).get('view') || 'all';
+const view = new URLSearchParams(location.search).get('view') || 'all', night = new URLSearchParams(location.search).get('night');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -45,7 +45,7 @@ function label(text, x, y, z, s = 1) {
 }
 const items = [];
 function put(name, obj, x, z, ly, ry = 0) {
-  if (obj.isBufferGeometry) obj = new THREE.Mesh(obj, MAT.vcol);
+  if (obj.isBufferGeometry) obj = new THREE.Mesh(obj, PR.GLOW_OBST?.has(name.split(' ')[0]) ? PR.MAT_GLOW : MAT.vcol);
   obj.position.x += x; obj.position.z += z; obj.rotation.y += ry;
   obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   scene.add(obj); const n = PR.triCount(obj); info.push(name.padEnd(16) + String(n).padStart(6) + ' tri');
@@ -84,6 +84,12 @@ put('banner 16', PR.bannerGeo(16), 8, -32, 5.4);
 put('net 16', PR.netGeo(16), 14, -32, 3.0);
 put('gate', PR.gateGeo(0x2f6fd6), 18, -30, 2.6);
 
+// rad E (z=-62): Norrskensglaciären – isbjörnen och norrskenskulan (hindren står i rad A)
+const pb = PR.polarBear(); pb.legs.forEach((l, i) => l.rotation.z = (i === 0 || i === 3 ? 1 : -1) * 0.35); pb.head.rotation.y = 0.3;
+put('isbjörn', pb.group, -8, -62, 2.8, -0.5);
+const ob = PR.orb(); ob.group.position.y = 1.4; ob.group.scale.setScalar(1.25); put('kula', ob.group, 0, -62, 3.4);
+put('isfackla', new THREE.Group().add(new THREE.Mesh(PR.lanternGeo(), MAT.vcol), new THREE.Mesh(PR.lanternGlowGeo(), new THREE.MeshBasicMaterial({ color: 0x9dffe0 }))), 6, -62, 3.2);
+
 // rad D (z=-48): tåget på räls + övergång med tänd lykta
 const tr = PR.train(); tr.wheels.forEach((w, i) => w.rotation.z = i * 0.3);
 put(`train len ${tr.len.toFixed(1)}`, tr.group, 12, -48, 5.0);
@@ -92,6 +98,8 @@ const cr2 = PR.crossing(); PR.setLamp(cr2.lamps[1], true); cr2.bars[0].rotation.
 const smk = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })); tr.smoke.add(smk); smk.position.y = 0.3;
 
 document.getElementById('info').textContent = info.join('\n');
+// &night=1: glaciärens nattljus (samma som setSkyTheme 'norr')
+if (night) { scene.background.set(0x141a48); scene.fog.color.set(0x22306a); const h = scene.children.find((o) => o.isHemisphereLight); h.color.set(0xb4c8ff); h.groundColor.set(0x4a5aa8); h.intensity = 1.45; sun.color.set(0xd2deff); sun.intensity = 1.75; ground.material.color.set(0xdfe9ff); }
 
 const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 500);
 const V = {
