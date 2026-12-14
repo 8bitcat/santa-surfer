@@ -32,9 +32,10 @@ const steg = async (namn, fn) => { try { const r = await fn(); console.log(`✓ 
 const LOC = { sv: 'sv', en: 'en-US' };
 export const EVENTS = {
   // Norrskensveckan = spelets EVENT i js/save.js (18 dec – 6 jan): ett uppdrag och en gåva om dagen. Appen har inget
-  // URL-schema, så händelsen öppnar bara appen. Syns från 15 dec (Apple: högst 14 dagar före start), 19 dagar.
+  // URL-schema (Apple kräver ändå deepLink), så länken går till webbspelet, där ?open=event öppnar Norrskensveckan
+  // (js/main.js, 0.5.2). Nästa bygge bör få ett eget schema (santasurfer://). Syns från 15 dec (Apple: högst 14 dagar före start), 19 dagar.
   aurora: {
-    ref: 'Norrskensveckan 2026', lank: null, badge: 'SPECIAL_EVENT', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    ref: 'Norrskensveckan 2026', lank: 'https://8bitcat.github.io/santa-surfer/?open=event', badge: 'SPECIAL_EVENT', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
     publish: '2026-12-15T08:00:00Z', start: '2026-12-17T23:00:00Z', slut: '2027-01-06T22:59:00Z',
     text: {
       en: ['Aurora Week', 'A new glacier world under the northern lights', 'Race 15 night tracks on the Aurora Glacier, collect glowing orbs and get a new task and gift every day.'],
@@ -127,7 +128,9 @@ if (cmd === 'skicka') {
   const ev = (await finns()).find((x) => x.attributes.referenceName === E?.ref);
   if (!ev) throw new Error('händelsen finns inte');
   await steg(`${a1} → App Review`, async () => {
-    const sub = await call('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: APP } } } } });
+    // återanvänd ett osänt utkast (Apple låter inte tomma utkast avbrytas), annars ett nytt
+    const utkast = (await alla(`/v1/reviewSubmissions?filter[app]=${APP}&filter[platform]=IOS&limit=50`)).find((r) => r.attributes.state === 'READY_FOR_REVIEW');
+    const sub = utkast ? { data: utkast } : await call('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: APP } } } } });
     await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.data.id } }, appEvent: { data: { type: 'appEvents', id: ev.id } } } } });
     await call('PATCH', `/v1/reviewSubmissions/${sub.data.id}`, { data: { type: 'reviewSubmissions', id: sub.data.id, attributes: { submitted: true } } });
     return `inskickad (${sub.data.id})`;
