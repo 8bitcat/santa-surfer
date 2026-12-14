@@ -988,6 +988,7 @@ const PANELS = {
       let h = `<div class="box">${sw('swSound', !save.mute, '🔊 ' + t('sound'))}${sw('swMusic', !save.musicOff, '🎵 ' + t('music'))}${AU.setVoices ? sw('swVoices', AU.voicesOn !== false, '🗣️ ' + t('voices')) : ''}</div>`;
       if (notifyApp()) h += `<div class="box"><h3>🔔 ${t('notifs')}</h3>${sw('swDaily', save.notis.daily, t('nsDaily'))}${sw('swBack', save.notis.back, t('nsBack'))}${sw('swFriends', save.notis.friends, t('nsFriends'))}${sw('swStreak', save.notis.streak !== false, t('nsStreak'))}</div>`;
       h += `<div class="box"><div class="row"><span class="grow">${t('name')}</span><input class="field grow" id="nameIn2" maxlength="14" value="${esc(save.name)}" placeholder="${t('name')}"></div></div>`;
+      h += `<button class="btn blue" id="btnGuide">📖 ${t('gOpen')}</button>`;
       if (window.SSGC?.available?.()) h += `<button class="btn blue" id="btnGC">🏆 ${t('gameCenter')}</button>`;
       h += `<a class="btn gold" id="btnRateUs" style="display:block;text-align:center;text-decoration:none" href="https://apps.apple.com/app/id${APP_ID}?action=write-review" target="_blank" rel="noopener">⭐ ${t('rateUs')}</a>`;
       h += `<div class="box"><h3>🎮 ${t('moreGames')}</h3><div class="more">${MORE.filter((g) => !g.bara || g.bara === LANG).map((g) => `<a href="https://apps.apple.com/app/id${g.id}?pt=129555837&ct=santasurfer-flerspel&mt=8" target="_blank" rel="noopener"><img src="img/more/${g.id}.jpg" alt="">${esc(g[LANG] || g.en)}</a>`).join('')}</div></div>`;
@@ -1006,6 +1007,7 @@ const PANELS = {
       flip('swStreak', () => { save.notis.streak = save.notis.streak === false; persist(); });
       const ni = b.querySelector('#nameIn2'); ni.oninput = () => { save.name = ni.value.slice(0, 14); persist(); }; ni.onchange = () => FR.rename?.();
       const gc = b.querySelector('#btnGC'); if (gc) gc.onclick = () => window.SSGC?.show?.();
+      const gu = b.querySelector('#btnGuide'); if (gu) gu.onclick = () => { AU.sfx.click(); closePanel(); setTimeout(showGuide, 250); };
       const r = b.querySelector('#btnRestore2'); if (r) r.onclick = async () => { const n = await restore(); toast(n === 'error' ? t('buyErr') : t('restored', { n: n | 0 })); afterBuy(); };
     },
   },
@@ -1287,3 +1289,28 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 (() => { const q = new URLSearchParams(location.search), r = q.get('rum'); if (r && /^[A-Za-z]{4}$/.test(r)) setTimeout(() => joinRoom(r), 600); })();
 // dagens gåva visas själv en gång om dagen (inte första gången spelet startas – då ska man åka direkt)
 setTimeout(() => { if (G.mode === 'menu' && !panel && save.races > 0 && dailyState().ready) openPanel('daily'); }, 900);
+// guiden: visas första gången spelet startas (ingen lopp körda), kan hoppas över och öppnas igen under Inställningar
+setTimeout(() => { if (G.mode === 'menu' && !panel && !save.races && !save.hints.guide && !/[?&](testkop|nog)=/.test(location.search)) showGuide(); }, 1400);
+
+// ---- guiden (3–6 steg som pekar på de riktiga knapparna) ----
+const GUIDE = [['#btnPlay', 'gStep1'], [null, 'gStep2', '👆↔️  👆⬆️'], ['#ups', 'gStep3'], ['#btnWorld', 'gStep4'], ['#btnMissions', 'gStep5']];
+function showGuide() {
+  document.getElementById('guide')?.remove();
+  const ov = document.createElement('div'); ov.id = 'guide'; document.body.append(ov);
+  let i = 0;
+  const done = () => { ov.remove(); save.hints.guide = 1; persist(); };
+  const draw = () => {
+    const [sel, key, art] = GUIDE[i], el = sel && document.querySelector(sel), r = el?.getBoundingClientRect();
+    const last = i === GUIDE.length - 1, H = innerHeight;
+    const ring = r && r.width ? `<div class="gring" style="left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px"></div>` : '<div class="gdim"></div>';
+    const below = r && r.width && r.top + r.height / 2 < H / 2;
+    const pos = !r || !r.width ? 'top:30%' : below ? `top:${Math.min(H - 230, r.bottom + 16)}px` : `bottom:${Math.min(H - 230, H - r.top + 16)}px`;
+    ov.innerHTML = ring + `<div class="gcard" style="${pos}"><small>${t('gTitle')} · ${i + 1}/${GUIDE.length}</small>${art ? `<div class="gart">${art}</div>` : ''}<p>${t(key, { go: t('playBtn') })}</p>` +
+      `<div class="grow2"><button class="link" id="gSkip">${t('gSkip')}</button><button class="btn ${last ? 'gold' : 'blue'}" id="gNext">${t(last ? 'gDone' : 'gNext')}</button></div></div>`;
+    ov.querySelector('#gSkip').onclick = (e) => { e.stopPropagation(); AU.sfx.click(); done(); };
+    ov.querySelector('#gNext').onclick = (e) => { e.stopPropagation(); AU.sfx.click(); if (last) done(); else { i++; draw(); } };
+    if (last) ov.querySelector('#gSkip').hidden = true;
+  };
+  draw();
+}
+window.__ssGuide = showGuide;

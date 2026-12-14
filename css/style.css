@@ -376,3 +376,15 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .mrow.done { opacity: .62; }
 .mbar { display: block; height: 7px; margin: 3px 0 2px; border-radius: 4px; background: #d5e6f5; overflow: hidden; border: 1px solid var(--iceb); }
 .mbar i { display: block; height: 100%; background: linear-gradient(90deg, #3dffb0, #7a5cff); }
+
+/* guiden (första start, Inställningar → Visa guiden) */
+#guide { position: fixed; inset: 0; z-index: 9000; }
+#guide .gring { position: fixed; border-radius: 18px; box-shadow: 0 0 0 9999px rgba(8, 20, 50, .62); border: 3px solid #ffd54a; pointer-events: none; animation: gpulse 1.2s ease-in-out infinite; }
+#guide .gdim { position: fixed; inset: 0; background: rgba(8, 20, 50, .62); }
+#guide .gcard { position: fixed; left: 50%; transform: translateX(-50%); width: min(88vw, 360px); background: #fff; color: #17325c; border-radius: 20px; padding: 14px 18px 12px; box-shadow: 0 8px 30px rgba(0,0,0,.35); text-align: center; }
+#guide .gcard small { color: #4a78b8; font-weight: 700; }
+#guide .gcard p { margin: 8px 0 12px; font-size: 17px; line-height: 1.35; font-weight: 600; }
+#guide .gart { font-size: 34px; margin-top: 6px; }
+#guide .grow2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#guide .grow2 .btn { flex: 0 0 auto; min-width: 120px; margin: 0; }
+@keyframes gpulse { 50% { border-color: #fff; } }
