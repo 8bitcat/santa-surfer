@@ -18,7 +18,7 @@ const HAR = path.dirname(fileURLToPath(import.meta.url)), STORE = path.join(HAR,
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6846173985';   // Santa Surfer: Sled Race
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const BILD = path.join(STORE, 'iap', 'granskning.jpg');   // läggs till senare (spelets butik i riktig iPhone-storlek)
-const REVIEW = 'Tap the coin counter (top left) or SHOP on the left side of the main screen. Coins are the in-game currency used for the three upgrades (Start Hill, Sled, Income) on the main screen; they are also earned in every race and from the daily gift. Non-consumables (Starter Pack, Double Coins, All Santas) can be restored with RESTORE PURCHASES at the bottom of the shop. No account needed.';
+const REVIEW = 'Tap the coin counter (top left) or SHOP on the left side of the main screen. Coins are the in-game currency used for the three upgrades (Start Hill, Sled, Income) on the main screen; they are also earned in every race and from the daily gift. Non-consumables (Starter Pack, Double Coins, All Santas, Aurora Pack, Frost Trails, Explorer\'s Box) can be restored with RESTORE PURCHASES at the bottom of the shop. The new Aurora Glacier purchases are in the NEW section at the top of the shop: Aurora Pack opens the second world (Aurora Glacier, otherwise unlocked by finishing Santa Land level 5) and gives 10,000 coins and the Polar Star Santa; Frost Trails gives three sled trails; Explorer\'s Box gives 3,000 coins and three of each power-up (magnet, shield, turbo). No account needed.';
 const key = fs.readFileSync(KEYFILE, 'utf8');
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 function jwt() {
@@ -52,6 +52,13 @@ const PRODUKTER = [
     'en-US': ['12,000 Coins', 'A sleigh full of 12,000 coins.'], sv: ['12 000 mynt', 'En släde full med 12 000 mynt.'] } },
   { sku: PFX + 'coins3', typ: 'CONSUMABLE', usd: 9.99, loc: {
     'en-US': ['30,000 Coins', "Santa's vault: 30,000 coins."], sv: ['30 000 mynt', 'Tomtens valv: 30 000 mynt.'] } },
+  // Norrskensglaciären (app 1.1, 2026-12-14) – priser på spelets befintliga trappa ($0.99/$1.99/$2.99)
+  { sku: PFX + 'aurora', typ: 'NON_CONSUMABLE', usd: 2.99, loc: {
+    'en-US': ['Aurora Pack', 'Aurora Glacier now, 10,000 coins + a Santa'], sv: ['Norrskenspaketet', 'Glaciären direkt, 10 000 mynt + en tomte'] } },
+  { sku: PFX + 'frostkit', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
+    'en-US': ['Frost Trails', 'Three sparkling ice trails for your sled'], sv: ['Frostspåren', 'Tre glittrande isspår till släden'] } },
+  { sku: PFX + 'explorer', typ: 'NON_CONSUMABLE', usd: 0.99, loc: {
+    'en-US': ["Explorer's Box", '3,000 coins + 3 of each power-up'], sv: ['Upptäckarlådan', '3 000 mynt + 3 av varje kraftsak'] } },
 ];
 for (const P of PRODUKTER) {
   P.namn = P.loc['en-US'][0];   // referensnamnet i App Store Connect
