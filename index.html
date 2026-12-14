@@ -37,11 +37,13 @@
     <button id="btnStreak" class="streak" hidden><span>🔥</span><b id="streakN">0</b></button>
     <button id="btnLvl" class="plv"><b>⭐<span id="plvN">1</span></b><i class="xpbar"><i id="xpFill"></i></i></button>
     <div class="mtop-r">
+      <button id="btnMissions" class="ice-btn"><span>🎯</span><i id="missionBadge" class="badge" hidden>!</i></button>
       <button id="btnDaily" class="ice-btn"><span>🎁</span><i id="dailyBadge" class="badge" hidden>!</i></button>
       <button id="btnSettings" class="ice-btn"><span>⚙️</span></button>
     </div>
   </header>
   <div class="logo" aria-label="Santa Surfer"><span class="l1">SANTA</span><span class="l2">SURFER</span></div>
+  <div class="wbar"><button id="btnWorld" class="worldpill"></button><button id="evBanner" class="evbanner" hidden></button></div>
   <nav class="side">
     <button class="side-btn" data-panel="map"><span>🗺️</span><b data-t="tabMap"></b></button>
     <button class="side-btn" data-panel="santas"><span>🎅</span><b data-t="tabSantas"></b></button>
@@ -94,6 +96,7 @@
 <div id="toast" hidden></div>
 
 <script src="js/stats8.js"></script>
+<script src="js/gamecenter.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

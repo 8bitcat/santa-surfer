@@ -26,6 +26,9 @@ export const SUITS = [
   { coat: 0x8a3fd0, trim: 0xffe9a8, name: 'lila' }, { coat: 0xf08a1c, trim: 0xffffff, name: 'orange' }, { coat: 0x1f2a44, trim: 0xffc94a, name: 'natt' },
   { coat: 0xe24c9a, trim: 0xffffff, name: 'rosa' }, { coat: 0x15a3a3, trim: 0xffffff, name: 'turkos' },
   { coat: 0xe8b02a, trim: 0xffffff, name: 'guld', metal: true, sled: 0xf2c440 },   // guldtomten: bara via köp (startpaketet / alla tomtar)
+  // Norrskensglaciären: Glaciär (glaciärbana 5), Norrsken (glaciärbana 12), Polarstjärnan (bara via köpet «aurora»)
+  { coat: 0x5fb8ec, trim: 0xffffff, name: 'glaciär' }, { coat: 0x17a884, trim: 0xd2b0ff, name: 'norrsken' },
+  { coat: 0xe9f0fa, trim: 0x7fb0ff, name: 'polarstjärna', metal: true, sled: 0xcfe6ff },
 ];
 export function santa(suit = SUITS[0], tier = 5) {
   // leksaksstil: runda former, mjuk blank skuggning, stort huvud

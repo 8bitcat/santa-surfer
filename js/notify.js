@@ -49,8 +49,10 @@ export function plan(now = Date.now()) {
     if (can.length) out.push({ id: IDS.upgrade, prio: 3, t: now + 20 * H, body: t('nUpgrade', { u: t(can[0]) }), data: { open: 'menu' } });
   }
   if (N.back) {
-    out.push({ id: IDS.back3, prio: 4, t: at(3, 17), body: t('nBack3', { n: save.level }), data: { open: 'play' } });
-    out.push({ id: IDS.back7, prio: 4, t: at(7, 17), body: t('nBack7'), data: { open: 'daily' } });
+    // Norrskensglaciären är öppen men inte besökt: påminnelsen säger det i stället (E6, «Ny värld öppen!»)
+    const nyVarld = (save.level >= 6 || save.kop?.aurora) && !save.w2?.seen;
+    out.push({ id: IDS.back3, prio: 4, t: at(3, 17), body: nyVarld ? t('nNewWorld') : t('nBack3', { n: save.level }), data: { open: nyVarld ? 'aurora' : 'play' } });
+    out.push({ id: IDS.back7, prio: 4, t: at(7, 17), body: nyVarld ? t('nNewWorld2') : t('nBack7'), data: { open: nyVarld ? 'aurora' : 'daily' } });
     out.push({ id: IDS.back14, prio: 5, t: at(14, 17), body: t('nBack14'), data: { open: 'menu' } });
   }
   for (const n of out) { n.t = allowed(n.t); n.title = 'Santa Surfer'; }

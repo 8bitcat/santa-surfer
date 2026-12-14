@@ -1,9 +1,10 @@
 // Santa Surfer – huvudprogrammet: scen, inmatning, lopp (datortomtar eller vänner online), menyer och progression.
 import * as THREE from 'three';
-import { makeTrack, levelLength, yawAt, slopeAt, bankSlope, bankF, cxAt, hAt, groundY, onMogul, isAlp } from './track.js';
+import { makeTrack, levelLength, yawAt, slopeAt, bankSlope, bankF, cxAt, hAt, groundY, onMogul, isAlp, w2Diff, w2Len } from './track.js';
 import { newRider, launch, step, upCost, UPS, MAXUP, stats, towerH, contact, tackled, tackleWin } from './sim.js';
 import { botInput, wantTackle } from './bot.js';
 import { CAST, byId, lineup, applyCast, BEAT_TO_UNLOCK } from './cast.js';
+import { placeOrb } from './orb.js';
 // figurernas modeller (chars.js); saknas filen eller går den sönder blir alla tomtar
 const CH = await import('./chars.js').catch((e) => { console.warn('chars.js', e); return {}; });
 import { finishBonus, placeBonus } from './rules.js';
@@ -15,8 +16,10 @@ import * as AU from './audio.js';
 import * as NET from './net.js';
 import { VERSION, WEB, APP_STORE_ID } from './config.js';
 import { save, persist, UNLOCKS, GOLD, suitOpen, coinMul, PRODUCTS, dailyState, dailyPreview, claimDaily, streakState, streakRace, STREAK_MILES, streakBonus,
-  TRAILS, buyTrail, BOOSTS, boostCost, buyBoost, useBoosts, xpNeed, addXp, rival, dhSeed, dhToday } from './save.js';
-import { buy, restore, canBuy, priceText, startShop } from './shop.js';
+  TRAILS, buyTrail, BOOSTS, boostCost, buyBoost, useBoosts, xpNeed, addXp, rival, dhSeed, dhToday,
+  SUIT_W2, POLAR, W2_N, W2_OPEN, w2Open, takeOrb, ORB_REWARD, MISSIONS, checkMissions, claimMission, missionsReady,
+  eventState, eventProgress, eventClaimTask, eventClaimGift, eventGiftC, EVENT_TASK_C } from './save.js';
+import { buy, restore, canBuy, priceText, startShop, showProduct } from './shop.js';
 import { startNotify, askOnce, friendPush, notifyApp } from './notify.js';
 import * as FR from './friends.js';
 import { happyMoment } from './rate.js';
@@ -44,7 +47,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.N
 const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xe9f5ff, 90, 340);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 2000);
 const sky = buildSky(scene);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x9cc0e8, 1.6));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x9cc0e8, 1.6); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfffaf0, 2.3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 }); sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
 const snow = snowfall(scene), spray = sprayer(scene);
@@ -119,9 +122,9 @@ const remote = (r) => r.kind === 'net' || r.kind === 'nb';     // styrs från en
 function setupLevel(L, opts = {}) {
   if (G.world) G.world.dispose();
   clearRiders();
-  G.dh = !!opts.dh; G.gp = opts.gp != null; G.L = L;
-  G.T = G.dh ? makeTrack(L, dhOpts()) : G.gp ? makeTrack(L, gpOpts(opts.gp, L)) : makeTrack(L);
-  G.world = buildWorld(G.T, scene, { finishText: t('finish') }); setSkyTheme(sky, G.T.theme, scene);
+  G.dh = !!opts.dh; G.gp = opts.gp != null; G.L = L; G.w2 = G.dh || G.gp ? 0 : opts.w2 | 0; G.orbNew = null; G.giftN = 0;
+  G.T = G.dh ? makeTrack(L, dhOpts()) : G.gp ? makeTrack(L, gpOpts(opts.gp, L)) : G.w2 ? placeOrb(makeTrack(w2Diff(G.w2), { w2: G.w2 }), save.up) : makeTrack(L);
+  G.world = buildWorld(G.T, scene, { finishText: t('finish') }); setSkyTheme(sky, G.T.theme, scene, { hemi, sun }); AU.setTheme?.(G.T.theme);
   const myChar = save.char && byId(save.char) && (rival(save.char).beat >= BEAT_TO_UNLOCK) ? save.char : '';
   const me = { kind: 'me', name: save.name || t('you'), suit: save.suit, char: myChar, R: newRider(G.T, save.up), slot: 0, sled: mySled() };
   me.m = makeModel(me.suit, null, true, me.sled, me.char); G.riders.push(me); G.me = me;
@@ -139,7 +142,7 @@ function setupLevel(L, opts = {}) {
   } else if (!opts.online) {
     // startfältet: banans rival, andra figurer man mött och vanliga tomtar. Fler åkare = tätare lopp och fler tacklingar.
     const names = t('bots'); const off = (L * 3) % names.length;
-    const n = L <= 1 && !G.dh ? 3 : 5, lr = mulberry(L * 77 + (G.dh ? G.T.seed : 0)), cast = lineup(G.dh ? dhLevel() : L, n, lr);
+    const n = L <= 1 && !G.dh ? 3 : 5, lr = mulberry(L * 77 + (G.dh ? G.T.seed : 0) + G.w2 * 1013), cast = lineup(G.dh ? dhLevel() : L, n, lr, G.w2);
     const SK = n === 3 ? [[0.92, 1.05], [0.55, 0.85], [0.75, 0.95]] : [[0.95, 1.05], [0.58, 0.85], [0.72, 0.92], [0.84, 0.98], [0.66, 0.9]];
     const LL = G.dh ? dhLevel() : L; G.rivalR = null;
     SK.forEach(([sk, f], i) => {
@@ -158,8 +161,12 @@ function setupLevel(L, opts = {}) {
   G.results = null; G.endT = 0; G.runCoins = 0; G.flipHinted = false;
   AU.preloadVoices?.([...new Set(G.riders.map(voiceOf))]);       // figurernas repliker laddas innan de ska prata
   placeModels(0); snapCamera();
-  $('levelTitle').textContent = G.gp ? `🏁 ${t('gpT')}` : G.dh ? `⛷️ ${t('dhT')}` : `${t('level', { n: L })} · ${tier(L).name} ${tier(L).face}`;
+  $('levelTitle').textContent = G.gp ? `🏁 ${t('gpT')}` : G.dh ? `⛷️ ${t('dhT')}` : G.w2 ? `🌌 ${t('w2Level', { n: G.w2 })} · ${t('w2Name')}` : `${t('level', { n: L })} · ${tier(L).name} ${tier(L).face}`;
 }
+// vald värld och bana: Tomteland (save.sel) eller Norrskensglaciären (save.w2.sel)
+const inW2 = () => save.world === 2 && w2Open();
+const curSel = () => inW2() ? save.w2.sel : save.sel;
+function setupSel() { if (inW2()) setupLevel(w2Diff(save.w2.sel), { w2: save.w2.sel }); else setupLevel(save.sel); }
 // fältet i Grand Snow Prix: alla figurer man mött och vanliga tomtar, uppgraderade ungefär som spelaren.
 // I ett rum styr värden datoråkarna och skickar deras lägen; hos de andra är de dockor ('nb').
 function addGpBots(L, seed, humans) {
@@ -329,12 +336,18 @@ function onEvent(e, r) {
   if (!me) { if (e.t === 'hit' && nearMe(r, 30)) obstSound(e); return; }
   const pos = P(G.T, R.s, R.dx, R.y + 0.6);
   switch (e.t) {
-    case 'gift': G.world.takeGift(e.o); giftCombo = giftComboT > 0 ? giftCombo + 1 : 0; giftComboT = 0.6; e.o.gold ? AU.sfx.gold() : AU.sfx.gift(giftCombo); floater('+' + Math.round(e.c), e.o.gold ? 'gold' : '');
+    case 'gift': G.world.takeGift(e.o); G.giftN++;
+      if (e.o.orb) {                                   // norrskenskulan (en per glaciärbana)
+        const o = G.w2 ? takeOrb(G.w2) : null; AU.sfx.orb ? AU.sfx.orb() : AU.sfx.gold(); G.shake = Math.max(G.shake, 0.3);
+        if (o) { G.orbNew = o; flash(o.done ? '💎 ' + t('orbsN', { n: o.n }) : t('orbGot', { n: o.n }), 1.8, 'good'); st8(o.done ? 'kulor_alla' : 'kula'); } else floater('🔮 +' + Math.round(e.c), 'gold');
+        for (let i = 0; i < 30; i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, [0x3dffb0, 0xa45cff, 0x2ad4ff][i % 3], 6); break;
+      }
+      giftCombo = giftComboT > 0 ? giftCombo + 1 : 0; giftComboT = 0.6; e.o.gold ? AU.sfx.gold() : AU.sfx.gift(giftCombo); floater('+' + Math.round(e.c), e.o.gold ? 'gold' : '');
       for (let i = 0; i < 8; i++) spray.emit(pos, { x: 0, y: 2, z: 0 }, e.o.gold ? 0xffc94a : 0xfff3b0, 4); break;
     case 'hit': {
       G.world.hitObst(e.o, Math.sign(R.dx - (e.x ?? e.o.dx)) || 1, e.j || 0); AU.sfx.hit(); obstSound(e);
-      const k = e.train ? 'trainHit' : e.o.kind === 'alg' ? 'moose' : e.o.kind === 'ren' ? 'reindeer' : 'crash';
-      if (e.train) AU.sfx.train?.(); if (e.o.kind === 'ren' || e.o.kind === 'alg') AU.sfx.bell?.();
+      const k = e.train ? 'trainHit' : e.o.kind === 'alg' ? 'moose' : e.o.kind === 'ren' ? 'reindeer' : e.o.kind === 'isbjorn' ? 'bear' : 'crash';
+      if (e.train) AU.sfx.train?.(); if (e.o.kind === 'ren' || e.o.kind === 'alg') AU.sfx.bell?.(); if (e.o.kind === 'isbjorn') AU.sfx.bear?.();
       G.shake = e.train ? 1.1 : 0.5; flash(t(k), 0.9, 'bad'); for (let i = 0; i < (e.train ? 40 : 20); i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, 0xffffff, 6); break;
     }
     case 'shield': AU.sfx.chime?.(); flash(t('shield'), 1.1, 'good'); for (let i = 0; i < 24; i++) spray.emit(pos, { x: 0, y: 2.5, z: 0 }, 0x7fd0ff, 5); if (e.o) G.world.hitObst(e.o, 1, 0); break;
@@ -345,7 +358,7 @@ function onEvent(e, r) {
     case 'crash': AU.sfx.crash(); G.shake = 0.6; flash(t('crash'), 0.9, 'bad'); for (let i = 0; i < 25; i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, 0xffffff, 7); break;
     case 'boost': AU.sfx.boost(); flash(t('boost'), 0.7, 'boost'); break;
     case 'takeoff': AU.sfx.jump(); if (!save.hints.flip) { flash(t('holdFlip'), 1.6); } break;
-    case 'flip': { AU.sfx.flip(e.n); const k = e.n === 1 ? 'flip' : e.n === 2 ? 'flip2' : e.n === 3 ? 'flip3' : 'flipN'; flash(t(k, { n: e.n }) + '  +' + Math.round(e.c), 1.1, 'good'); save.hints.flip = 1; break; }
+    case 'flip': { AU.sfx.flip(e.n); const k = e.n === 1 ? 'flip' : e.n === 2 ? 'flip2' : e.n === 3 ? 'flip3' : 'flipN'; flash(t(k, { n: e.n }) + '  +' + Math.round(e.c), 1.1, 'good'); save.hints.flip = 1; if (e.n >= 3) save.feat.flip3 = true; break; }
     case 'air': floater(t('airTime', { t: e.time.toFixed(1) }) + ' +' + Math.round(e.c)); break;
     case 'land': AU.sfx.land(); for (let i = 0; i < 14; i++) spray.emit(pos, { x: 0, y: 1.5, z: 0 }, 0xffffff, 5); break;
     case 'finish': AU.sfx.finish(); flash('🏁 ' + t('finish') + '!', 1.5, 'good'); for (let i = 0; i < 60; i++) spray.emit(pos, { x: 0, y: 5, z: 0 }, [0xd8283b, 0xffc94a, 0x2a8a4a, 0x2f6fd6][i % 4], 9); break;
@@ -354,7 +367,7 @@ function onEvent(e, r) {
 
 const nearMe = (r, d) => Math.abs(r.R.s - G.me.R.s) < d;
 const nearOpts = (r) => { const ds = Math.abs(r.R.s - G.me.R.s); return { pan: Math.max(-1, Math.min(1, (r.R.dx - G.me.R.dx) / 6)), vol: Math.max(0.15, 1 - ds / 40) }; };
-function obstSound(e) { const k = e.o?.kind; if (k === 'snogubbe' || k === 'snoskulptur' || k === 'snoboll') AU.sfx.poof?.(); else if (k === 'sten' || k === 'isblock' || k === 'vedtrave') AU.sfx.crunch?.(); else if (k === 'pepparkaka') AU.sfx.crumble?.(); }
+function obstSound(e) { const k = e.o?.kind; if (k === 'snogubbe' || k === 'snoskulptur' || k === 'snoboll') AU.sfx.poof?.(); else if (k === 'sten' || k === 'isblock' || k === 'vedtrave' || k === 'iskristall' || k === 'igloo' || k === 'isgran') { AU.sfx.crunch?.(); if (k !== 'sten' && k !== 'vedtrave') AU.sfx.icecrack?.(); } else if (k === 'pepparkaka') AU.sfx.crumble?.(); }
 // omkörningar: den som kör förbi säger något (eller den man kör förbi), och det susar förbi
 function overtakes() {
   const me = G.me, R = me.R; if (G.mode !== 'run' || R.t < 2) return; G.passSign ||= new Map();
@@ -456,16 +469,28 @@ function endRace() {
   if (G.gp) return endGP(fin, place, n);
   let earned = R.coins + (fin ? finishBonus(L) * R.st.income : 0); if (fin) earned *= placeBonus[place - 1] || 1; earned = Math.round(earned * coinMul());
   const stars = !fin ? 0 : (place === 1 && n > 1) ? 3 : (place <= 2 && n > 1) ? 2 : 1;
-  const msgs = [];
+  const msgs = [], w2 = G.w2, W = save.w2, K = w2 || L, ST = w2 ? W.stars : save.stars, BE = w2 ? W.best : save.best;
   save.coins += earned;
-  if (stars > (save.stars[L] || 0)) save.stars[L] = stars;
-  const dist = Math.min(R.s, G.T.len); if (dist > (save.best[L] || 0)) { if (save.best[L]) msgs.push(t('newBest')); save.best[L] = Math.round(dist); }
+  const firstFin = fin && !(ST[K] >= 1), wasOpen = w2Open();
+  if (stars > (ST[K] || 0)) ST[K] = stars;
+  const dist = Math.min(R.s, G.T.len); if (dist > (BE[K] || 0)) { if (BE[K]) msgs.push(t('newBest')); BE[K] = Math.round(dist); }
   let happy = fin && place === 1 && n > 1 ? 'win' : '';
-  if (fin && L === save.level) { save.level++; save.sel = save.level; if ([2, 3, 5].includes(L)) st8(`bana${L}_klar`); const i = UNLOCKS.indexOf(save.level); if (i > 0 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[i] })); save.suit = i; happy = 'suit'; } }
+  if (w2) {
+    // Norrskensglaciären: nästa glaciärbana öppnas, dräkterna Glaciär (5) och Norrsken (12)
+    if (G.orbNew) { msgs.push(G.orbNew.done ? t('orbAll', { c: fmt(ORB_REWARD) }) : t('orbGot', { n: G.orbNew.n })); happy = happy || 'orb'; }
+    if (firstFin) {
+      if ([1, 5, 15].includes(w2)) st8(`glaciar${w2}_klar`);
+      for (const [si, lv] of Object.entries(SUIT_W2)) if (lv === w2 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[si] })); save.suit = +si; happy = 'suit'; }
+      if (w2 === W2_N) msgs.push(t('w2Done'));
+    }
+    if (fin && w2 === W.level && w2 < W2_N) { W.level++; W.sel = W.level; }
+    else if (fin && W.sel === w2 && w2 < W.level) W.sel = Math.min(W.level, w2 + 1);
+  } else if (fin && L === save.level) { save.level++; save.sel = save.level; if ([2, 3, 5].includes(L)) st8(`bana${L}_klar`); const i = UNLOCKS.indexOf(save.level); if (i > 0 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[i] })); save.suit = i; happy = 'suit'; } }
   else if (fin && save.sel === L && L < save.level) save.sel = Math.min(save.level, L + 1);
+  if (!wasOpen && w2Open()) { msgs.push(t('w2Opened')); AU.sfx.unlock?.(); happy = happy || 'world'; st8('glaciar_oppnad'); }
   save.hints.steer = 1; save.races++; if (place === 1 && n > 1 && fin) save.wins++;
   const sk = streakRace(); if (sk.bonus) { msgs.push(t('streakMile', { n: sk.n, c: fmt(sk.bonus) })); happy = happy || 'streak'; } else if (sk.up && sk.n >= 2) msgs.push(t('streakUp', { n: sk.n }));
-  rivalsAfter(fin, list, msgs); xpAfter(fin, place, n, msgs);
+  rivalsAfter(fin, list, msgs); xpAfter(fin, place, n, msgs); afterRace(fin, place, n, msgs);
   persist();
   if (happy === 'win' && save.wins === 1) FR.firstWin?.();          // värvningen: den som bjöd in får 500 mynt
   if (save.races === 1) st8('intro_klar');                          // första loppet åkt (styrtipset är avklarat)
@@ -482,6 +507,12 @@ function rivalsAfter(fin, list, msgs) {
     const rv = rival(r.cast.id); rv.beat++;
     if (rv.beat === BEAT_TO_UNLOCK) { msgs.push(t('unlockedChar', { n: r.name })); G.newChar = true; }
   }
+}
+// efter varje lopp: händelsens dagliga uppdrag (Norrskensveckan) och uppdragen/prestationerna
+function afterRace(fin, place, n, msgs) {
+  const R = G.me.R;
+  if (eventProgress({ w2race: G.w2 && fin ? 1 : 0, flips: R.flips || 0, gifts: G.giftN || 0, win: fin && place === 1 && n > 1 ? 1 : 0, tackles: R.tackles || 0 })) msgs.push(t('evDone'));
+  for (const m of checkMissions()) msgs.push(t('mDone', { m: t('m')[m.id] }));
 }
 // tomtenivå: xp för sträcka, mål, placering, tacklingar och volter
 function xpAfter(fin, place, n, msgs) {
@@ -504,10 +535,11 @@ function endDownhill(fin, place, n) {
   save.coins += earned; d.runs++;
   if (fin && (!d.best || tt < d.best)) { if (d.best) msgs.push(t('dhNew')); d.best = +tt.toFixed(2); }
   if (medal > d.medal) { d.medal = medal; d.total = (d.total || 0) + 1; if (medal === 3) setTimeout(() => happyMoment('dhgold', save.days), 2600); }   // dagens första guld: glatt ögonblick
+  if (medal === 3) save.feat.dhGold = true;
   if (medal) msgs.push(t('dhMedal', { m: t('medals')[medal] }));
   if (R.pen) msgs.push(t('penalty', { p: R.pen.toFixed(1) }));
   save.races++; const sk = streakRace(); if (sk.bonus) msgs.push(t('streakMile', { n: sk.n, c: fmt(sk.bonus) }));
-  rivalsAfter(fin, ranked(), msgs); xpAfter(fin, place, n, msgs);
+  rivalsAfter(fin, ranked(), msgs); xpAfter(fin, place, n, msgs); afterRace(fin, place, n, msgs);
   persist();
   G.results = { fin, place, n, earned, stars: medal, msgs, dh: true, tt };
   setTimeout(showResults, fin ? 1400 : 900);
@@ -520,7 +552,7 @@ function endGP(fin, place, n) {
   if (fin && (!g.best || place < g.best)) { if (g.best) msgs.push(t('gpBest', { p: place })); g.best = place; }
   save.hints.steer = 1;
   const sk = streakRace(); if (sk.bonus) msgs.push(t('streakMile', { n: sk.n, c: fmt(sk.bonus) })); else if (sk.up && sk.n >= 2) msgs.push(t('streakUp', { n: sk.n }));
-  rivalsAfter(fin, ranked(), msgs); xpAfter(fin, place, n, msgs);
+  rivalsAfter(fin, ranked(), msgs); xpAfter(fin, place, n, msgs); afterRace(fin, place, n, msgs);
   persist();
   G.results = { fin, place, n, earned, stars: fin && place <= 3 ? 4 - place : 0, msgs, gp: true };
   if (G.online) G.online.send({ t: 'res', s: Math.round(R.s), ft: R.finishT || 0 });
@@ -532,7 +564,7 @@ function showResults(quiet = false) {
   const R = G.me.R;
   $('resTitle').textContent = r.fin ? (r.place === 1 && r.n > 1 ? '🏆 ' + t('won') : t('placed', { p: r.place })) : t('outOfSpeed');
   $('resStars').innerHTML = [1, 2, 3].map((i) => `<i class="${i <= r.stars ? 'on' : ''}">★</i>`).join('');
-  $('resSub').textContent = r.gp ? (r.fin ? t('gpRes', { t: R.finishT.toFixed(1) }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.dh ? (r.fin ? t('dhRes', { t: r.tt.toFixed(1), m: R.miss }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.fin ? `${t('level', { n: G.L })} · ${(R.finishT).toFixed(1)} s` : t('reached', { m: Math.round(R.s), len: G.T.len });
+  $('resSub').textContent = r.gp ? (r.fin ? t('gpRes', { t: R.finishT.toFixed(1) }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.dh ? (r.fin ? t('dhRes', { t: r.tt.toFixed(1), m: R.miss }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.fin ? `${G.w2 ? t('w2Level', { n: G.w2 }) : t('level', { n: G.L })} · ${(R.finishT).toFixed(1)} s` : t('reached', { m: Math.round(R.s), len: G.T.len });
   $('resList').innerHTML = ranked().map((x, i) => {
     if (r.gp && i >= 8 && x !== G.me && x.kind !== 'net') return '';             // 20 åkare: topp 8 + du och vännerna
     const ft = x.R.finishT ? x.R.finishT + (G.dh ? x.R.pen : 0) : x.res?.ft; const sub = ft ? ft.toFixed(1) + ' s' : Math.round(Math.min(x.R.s, G.T.len)) + ' m';
@@ -542,7 +574,7 @@ function showResults(quiet = false) {
   $('resCoins').textContent = t('coinsEarned', { c: r.earned });
   $('resMsgs').innerHTML = r.msgs.map((m) => `<div>${esc(m)}</div>`).join('');
   const host = !G.online || G.online.isHost();
-  $('btnNext').hidden = !host || r.dh || r.gp || !(r.fin || G.L < save.level); $('btnAgain').hidden = !host; $('resWait').hidden = host;
+  $('btnNext').hidden = !host || r.dh || r.gp || !(G.w2 ? G.w2 < W2_N && (r.fin || G.w2 < save.w2.level) : (r.fin || G.L < save.level)); $('btnAgain').hidden = !host; $('resWait').hidden = host;
   $('btnNext').textContent = t('nextBtn'); $('btnAgain').textContent = t('again'); $('btnMenu').textContent = G.online ? t('leave') : t('menu');
   const was = !$('results').hidden; $('results').hidden = false; if (quiet && was) return;
   AU.music?.('menu');
@@ -552,16 +584,20 @@ function showResults(quiet = false) {
 function hideResults() { $('results').hidden = true; }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function toMenu(L = save.sel) {
-  hideResults(); setupLevel(L); G.mode = 'menu'; showMenu(true);
+function toMenu(L, w2) {
+  hideResults(); if (L == null) setupSel(); else if (w2) setupLevel(w2Diff(w2), { w2 }); else setupLevel(L); G.mode = 'menu'; showMenu(true);
 }
 function startDownhill() {
   if (save.level < 4 || G.online) { AU.sfx.no(); return; }
   closePanelQuiet(); hideResults(); dhToday(); setupLevel(dhLevel(), { dh: true }); G.mode = 'menu'; startSolo();
 }
 function closePanelQuiet() { panel = null; $('panel').hidden = true; }
-$('btnAgain').onclick = () => { AU.sfx.click(); if (G.online) return hostStart(G.L, G.gp ? gpSeed() : undefined); if (G.gp) return startGP(); if (G.dh) return startDownhill(); toMenu(G.L); };
-$('btnNext').onclick = () => { AU.sfx.click(); const L = Math.min(save.level, G.L + 1); if (G.online) return hostStart(L); save.sel = L; persist(); toMenu(L); };
+$('btnAgain').onclick = () => { AU.sfx.click(); if (G.online) return hostStart(G.L, G.gp ? gpSeed() : undefined); if (G.gp) return startGP(); if (G.dh) return startDownhill(); toMenu(G.L, G.w2); };
+$('btnNext').onclick = () => {
+  AU.sfx.click();
+  if (G.w2 && !G.online) { save.world = 2; save.w2.sel = Math.min(save.w2.level, G.w2 + 1); persist(); return toMenu(); }
+  const L = Math.min(save.level, G.L + 1); if (G.online) return hostStart(L); save.sel = L; save.world = 1; persist(); toMenu(L);
+};
 $('btnMenu').onclick = () => { AU.sfx.click(); if (G.online) leaveRoom(); toMenu(); };
 
 // ---------- startskärmen: bana, nästa mål, uppgraderingar, KÖR – och sidoknapparna till rutorna ----------
@@ -570,14 +606,30 @@ const hex = (c) => '#' + new THREE.Color(c).getHexString();
 const starsHtml = (n) => [1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('');
 function renderMenu() {
   $('menuCoins').textContent = fmt(save.coins);
-  const L = save.sel, tr = tier(L);
-  $('lvlName').textContent = t('level', { n: L }); $('lvlFace').textContent = tr.face;
-  $('lvlInfo').textContent = `${tr.name} · ${levelLength(L)} m`;
-  $('lvlStars').innerHTML = starsHtml(save.stars[L] || 0);
-  $('lvlPrev').disabled = L <= 1; $('lvlNext').disabled = L >= save.level;
-  // nästa mål: alltid synligt vad som kommer
-  const nu = UNLOCKS.findIndex((x) => x > save.level);
-  $('goal').innerHTML = `<b>${t('next')}:</b> ${t('nextLevel', { n: save.level, m: levelLength(save.level) })}` + (nu > 0 && !save.kop.allsuits ? ` · 🎅 ${t('unlockAt', { suit: t('suits')[nu], n: UNLOCKS[nu] })}` : '');
+  const W2 = inW2(), L = curSel(), tr = tier(L), W = save.w2;
+  $('menu').classList.toggle('w2', W2);
+  if (W2) {
+    $('lvlName').textContent = t('w2Level', { n: L }); $('lvlFace').textContent = '🌌';
+    $('lvlInfo').textContent = `${W.orbs.includes(L) ? '🔮✓' : '🔮'} · ${w2Len(L)} m`;
+    $('lvlStars').innerHTML = starsHtml(W.stars[L] || 0);
+    $('lvlPrev').disabled = L <= 1; $('lvlNext').disabled = L >= W.level;
+    const allFin = (W.stars[W2_N] || 0) >= 1, su = Object.entries(SUIT_W2).find(([i, lv]) => !(W.stars[lv] >= 1) && !save.kop.allsuits);
+    $('goal').innerHTML = (allFin ? t('w2Done') : `<b>${t('next')}:</b> ${t('nextW2', { n: W.level, m: w2Len(W.level) })}`) + ` · ${t('orbsN', { n: W.orbs.length })}` + (su && !allFin ? ` · 🎅 ${t('unlockAt', { suit: t('suits')[su[0]], n: '❄' + su[1] })}` : '');
+  } else {
+    $('lvlName').textContent = t('level', { n: L }); $('lvlFace').textContent = tr.face;
+    $('lvlInfo').textContent = `${tr.name} · ${levelLength(L)} m`;
+    $('lvlStars').innerHTML = starsHtml(save.stars[L] || 0);
+    $('lvlPrev').disabled = L <= 1; $('lvlNext').disabled = L >= save.level;
+    // nästa mål: alltid synligt vad som kommer
+    const nu = UNLOCKS.findIndex((x) => x > save.level);
+    $('goal').innerHTML = `<b>${t('next')}:</b> ${t('nextLevel', { n: save.level, m: levelLength(save.level) })}` + (nu > 0 && !save.kop.allsuits ? ` · 🎅 ${t('unlockAt', { suit: t('suits')[nu], n: UNLOCKS[nu] })}` : '');
+  }
+  // världsknappen under loggan: byt mellan Tomteland och Norrskensglaciären («NY!» tills glaciären är besökt)
+  { const b = $('btnWorld'), open = w2Open();
+    b.innerHTML = W2 ? `🎄 ${t('w1Name')}` : `${open ? '🌌' : '🔒'} ${t('w2Name')}${open && !W.seen ? ` <i class="newtag">${t('newTag')}</i>` : ''}`;
+    b.classList.toggle('lockd', !open); b.classList.toggle('glow', open && !W2); }
+  checkMissions(); $('missionBadge').hidden = !missionsReady();
+  { const es = eventState(); $('evBanner').hidden = !es; if (es) $('evBanner').innerHTML = `${t('evBanner')} <small>${t('evDay', { d: es.day })}</small>${es.gift || (es.done && !es.claimed) ? '<i class="badge">!</i>' : ''}`; }
   // uppgraderingar
   const st0 = stats(save.up);
   $('ups').innerHTML = UPS.map((k) => {
@@ -594,7 +646,7 @@ function renderMenu() {
     if (save.coins < c) { AU.sfx.no(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); toast(t('needCoins', { c: fmt(c - save.coins) }), () => openPanel('shop')); return; }
     const oldSled = mySled();
     save.coins -= c; save.up[k]++; persist(); st8('uppgradering'); AU.sfx.buy(); G.me.R = newRider(G.T, save.up); if (k === 'hill') addTower(G.me, save.up.hill);
-    if (k === 'sled' && mySled() !== oldSled) { setupLevel(save.sel); flash(t('newSled', { s: sledLabel(mySled()) }), 1.8, 'good'); AU.sfx.gold(); }
+    if (k === 'sled' && mySled() !== oldSled) { setupSel(); flash(t('newSled', { s: sledLabel(mySled()) }), 1.8, 'good'); AU.sfx.gold(); }
     renderMenu();
   });
   $('dailyBadge').hidden = !dailyState().ready;
@@ -618,10 +670,23 @@ function renderMenu() {
 const sledLabel = (i) => { const x = SLEDS[Math.max(0, Math.min(SLEDS.length - 1, i))]; return x ? (LANG === 'sv' ? x.sv : x.en) : ''; };
 const topSpeed = (st) => Math.sqrt((9.8 * 0.27 - st.mu * 9.8) / st.drag); // toppfart i en normal backe
 const fmt = (n) => Math.round(n).toLocaleString(LANG === 'sv' ? 'sv-SE' : 'en-US');
-function pickLevel(n) { n = Math.max(1, Math.min(save.level, n)); if (n === save.sel) return; AU.sfx.click(); save.sel = n; persist(); setupLevel(n); renderMenu(); }
+function pickLevel(n) {
+  if (inW2()) { n = Math.max(1, Math.min(save.w2.level, n)); if (n === save.w2.sel) return; AU.sfx.click(); save.w2.sel = n; persist(); setupSel(); renderMenu(); return; }
+  n = Math.max(1, Math.min(save.level, n)); if (n === save.sel) return; AU.sfx.click(); save.sel = n; persist(); setupLevel(n); renderMenu();
+}
+// byt värld: 1 Tomteland, 2 Norrskensglaciären (låst: rutan som säger hur den öppnas)
+function setWorld(w) {
+  if (w === 2 && !w2Open()) { openPanel('aurora'); return; }
+  if (save.world === w) return;
+  save.world = w; if (w === 2 && !save.w2.seen) { save.w2.seen = true; st8('glaciar_sedd'); }
+  persist(); AU.sfx.click(); if (w === 2) AU.sfx.unlock?.(); setupSel(); renderMenu();
+}
 $('btnPlay').onclick = (e) => { e.stopPropagation(); AU.unlock(); startSolo(); };
-$('lvlPrev').onclick = () => pickLevel(save.sel - 1);
-$('lvlNext').onclick = () => pickLevel(save.sel + 1);
+$('lvlPrev').onclick = () => pickLevel(curSel() - 1);
+$('lvlNext').onclick = () => pickLevel(curSel() + 1);
+$('btnWorld').onclick = (e) => { e.stopPropagation(); AU.unlock(); setWorld(inW2() ? 1 : 2); };
+$('btnMissions').onclick = () => openPanel('missions');
+$('evBanner').onclick = (e) => { e.stopPropagation(); openPanel('event'); };
 $('lvlRibbon').onclick = () => openPanel('map');
 $('btnCoins').onclick = () => openPanel('shop');
 $('btnDaily').onclick = () => openPanel('daily');
@@ -638,7 +703,10 @@ function toast(text, onTap) {
 
 // ---------- rutorna ----------
 let panel = null;
+let mapW = 1;
 function openPanel(name) {
+  if (name === 'aurora') { name = 'map'; mapW = 2; } else if (name === 'map') mapW = inW2() ? 2 : 1;
+  if (name === 'map' && mapW === 2 && w2Open() && !save.w2.seen) { save.w2.seen = true; persist(); st8('glaciar_sedd'); }
   AU.unlock(); AU.sfx.click(); panel = name;
   $('panel').hidden = false; $('menu').hidden = true;
   renderPanel();
@@ -663,7 +731,9 @@ const PANELS = {
   map: {
     title: () => t('tabMap'),
     html() {
-      const max = Math.max(save.level + 4, 12); let out = '<div class="map">', lastTier = '';
+      const tabs = `<div class="wtabs"><button data-w="1" class="${mapW === 1 ? 'on' : ''}">🎄 ${t('w1Name')}</button><button data-w="2" class="${mapW === 2 ? 'on' : ''}">${w2Open() ? '🌌' : '🔒'} ${t('w2Name')}</button></div>`;
+      if (mapW === 2) return tabs + w2MapHtml();
+      const max = Math.max(save.level + 4, 12); let out = tabs + '<div class="map">', lastTier = '';
       for (let n = 1; n <= max; n++) {
         const tr = tier(n);
         if (tr.name !== lastTier) { lastTier = tr.name; out += `<div class="tierh">${tr.face} ${tr.name}</div>`; }
@@ -674,7 +744,15 @@ const PANELS = {
       return out + '</div><p style="text-align:center">' + t('mapHint') + '</p>';
     },
     bind(b) {
-      on(b, '.node', (el) => { const n = +el.dataset.l; if (n > save.level) { AU.sfx.no(); el.classList.add('shake'); toast(t('lockedLevel', { n: save.level })); return; } pickLevel(n); closePanel(); });
+      on(b, '[data-w]', (el) => { const w = +el.dataset.w; if (w === mapW) return; mapW = w; if (w === 2 && w2Open() && !save.w2.seen) { save.w2.seen = true; persist(); st8('glaciar_sedd'); } AU.sfx.click(); renderPanel(); });
+      bindBuy(b);
+      on(b, '.node', (el) => {
+        const n = +el.dataset.l;
+        if (mapW === 2) { if (n > save.w2.level) { AU.sfx.no(); el.classList.add('shake'); toast(t('lockedW2', { n: save.w2.level })); return; } save.world = 2; save.w2.sel = n; persist(); setupSel(); closePanel(); return; }
+        if (n > save.level) { AU.sfx.no(); el.classList.add('shake'); toast(t('lockedLevel', { n: save.level })); return; }
+        if (save.world !== 1) { save.world = 1; save.sel = n; persist(); setupSel(); closePanel(); return; }
+        pickLevel(n); closePanel();
+      });
       requestAnimationFrame(() => b.querySelector('.node.sel')?.scrollIntoView({ block: 'center' }));
     },
   },
@@ -683,16 +761,16 @@ const PANELS = {
     title: () => t('tabSantas'),
     html() {
       return '<div class="santas">' + MD.SUITS.map((s, i) => {
-        const open = suitOpen(i), lock = i === GOLD ? t('goldHow') : t('levelN', { n: UNLOCKS[i] });
-        return `<button class="santa ${i === save.suit ? 'sel' : ''} ${open ? '' : 'locked'}" data-i="${i}">${i === GOLD ? `<span class="tag">${t('exclusive')}</span>` : ''}<span class="av" style="--c:${hex(s.coat)};--t:${hex(s.trim)}"></span><b>${t('suits')[i]}</b><small>${i === save.suit ? '✓ ' + t('chosen') : open ? '' : '🔒 ' + lock}</small></button>`;
+        const open = suitOpen(i), lock = i === GOLD ? t('goldHow') : i === POLAR ? t('polarHow') : SUIT_W2[i] ? t('suitW2', { n: SUIT_W2[i] }) : t('levelN', { n: UNLOCKS[i] });
+        return `<button class="santa ${i === save.suit ? 'sel' : ''} ${open ? '' : 'locked'}" data-i="${i}">${i === GOLD || i === POLAR ? `<span class="tag">${t('exclusive')}</span>` : ''}<span class="av" style="--c:${hex(s.coat)};--t:${hex(s.trim)}"></span><b>${t('suits')[i]}</b><small>${i === save.suit ? '✓ ' + t('chosen') : open ? '' : '🔒 ' + lock}</small></button>`;
       }).join('') + `</div>${save.kop.allsuits ? '' : `<div class="perk"><span class="ic">🎨</span><span><b>${t('pAllsuits')}</b><small>${t('pAllsuitsD')}</small></span>${priceBtn('allsuits')}</div>`}` +
         `<h3>🛷 ${t('sledsH')}</h3><div class="sledlist">${SLEDS.map((x, i) => `<div class="${i === mySled() ? 'on' : i > mySled() ? 'lock' : ''}">${i === mySled() ? '✓ ' : i > mySled() ? '🔒 ' : ''}${sledLabel(i)}<small>${t('sled')} ${t('sledLvl', { n: x.at + 1 })}</small></div>`).join('')}</div>`;
     },
     bind(b) {
       on(b, '.santa', (el) => {
         const i = +el.dataset.i;
-        if (!suitOpen(i)) { AU.sfx.no(); el.classList.add('shake'); if (i === GOLD) { openPanel('shop'); } else toast(t('unlockAt', { suit: t('suits')[i], n: UNLOCKS[i] })); return; }
-        AU.sfx.buy(); save.suit = i; persist(); setupLevel(save.sel); renderPanel();
+        if (!suitOpen(i)) { AU.sfx.no(); el.classList.add('shake'); if (i === GOLD || i === POLAR) { openPanel('shop'); } else toast(SUIT_W2[i] ? `🎅 ${t('suits')[i]}: ${t('suitW2', { n: SUIT_W2[i] })}` : t('unlockAt', { suit: t('suits')[i], n: UNLOCKS[i] })); return; }
+        AU.sfx.buy(); save.suit = i; persist(); setupSel(); renderPanel();
       });
       bindBuy(b);
     },
@@ -705,6 +783,12 @@ const PANELS = {
       let h = '';
       if (!canBuy()) h += `<div class="box"><p>📱 ${t('shopWeb')}</p><a class="btn blue small" style="text-align:center;text-decoration:none" href="https://apps.apple.com/app/id${APP_STORE_ID}?pt=129555837&ct=webb-butik&mt=8" target="_blank" rel="noopener">${t('getApp')}</a></div>`;
       h += `<button class="btn gold" id="toWorkshop">✨ ${t('workshopT')}: ${t('trailsH')} · ${t('boostsH')}</button>`;
+      // utbyggnaden: Norrskensglaciärens köp (syns i appen när App Store har gett priset)
+      const nya = ['aurora', 'frostkit', 'explorer'].filter((k) => showProduct(k));
+      if (nya.length) h += `<h3>🌌 ${t('newH')} <i class="newtag">${t('newTag')}</i></h3>` + nya.map((k) => {
+        const [nm, d] = { aurora: ['pAurora', 'pAuroraD'], frostkit: ['pFrost', 'pFrostD'], explorer: ['pExplorer', 'pExplorerD'] }[k];
+        return `<div class="perk ${k === 'aurora' ? 'aurora' : ''}"><span class="ic">${P[k].icon}</span><span><b>${t(nm)}</b><small>${t(d, { c: fmt(P[k].coins || 0) })}</small></span>${priceBtn(k)}</div>`;
+      }).join('');
       if (!save.kop.starter) h += `<div class="offer"><span class="ribbon-mini">${t('bestDeal')}</span><span class="big">🎅</span><span><b>${t('pStarter')}</b><p>${t('pStarterD', { c: fmt(P.starter.coins) })}</p>${priceBtn('starter')}</span></div>`;
       h += `<h3>${t('coinsH')}</h3><div class="packs">` + ['coins1', 'coins2', 'coins3'].map((k) =>
         `<div class="pack">${P[k].tag ? `<span class="ribbon-mini">${t(P[k].tag)}</span>` : ''}<span class="ic">${P[k].icon}</span><b><i class="coin"></i> ${fmt(P[k].coins)}</b>${priceBtn(k)}</div>`).join('') + '</div>';
@@ -817,13 +901,13 @@ const PANELS = {
   rivals: {
     title: () => t('rivalsT'),
     html() {
-      const em = { mor: '🤶', nisse: '🧝', pepparkaka: '🍪', klumpen: '⛄', frost: '❄️', knackare: '💂', grums: '👹', krampus: '😈' };
+      const em = { mor: '🤶', nisse: '🧝', pepparkaka: '🍪', klumpen: '⛄', frost: '❄️', knackare: '💂', grums: '👹', krampus: '😈', isbjorn: '🐻‍❄️', uggla: '🦉', alva: '🧚', frostjatte: '🥶' };
       let h = `<p style="text-align:center">${t('rivalsD', { n: BEAT_TO_UNLOCK })}</p><div class="rivals">`;
       h += `<button class="rcard ${!save.char ? 'sel' : ''}" data-c=""><span class="rav" style="--c:#d8283b">🎅</span><span class="grow"><b>${t('santaSelf')}</b></span><span class="st">${!save.char ? '✓' : t('choose')}</span></button>`;
       for (const c of CAST) {
-        const rv = rival(c.id), open = rv.beat >= BEAT_TO_UNLOCK, met = rv.met || c.meet <= save.level;
+        const rv = rival(c.id), open = rv.beat >= BEAT_TO_UNLOCK, met = rv.met || (c.w ? w2Open() && c.meet <= save.w2.level : c.meet <= save.level);
         const st = open ? (save.char === c.id ? '✓' : t('choose')) : met ? t('beatN', { b: rv.beat, n: BEAT_TO_UNLOCK }) : '🔒';
-        h += `<button class="rcard ${open ? '' : 'locked'} ${save.char === c.id ? 'sel' : ''}" data-c="${c.id}"><span class="rav" style="--c:${hex(c.color)}">${met ? em[c.id] : '❔'}</span><span class="grow"><b>${met ? castName(c) : '???'}</b><small>${met ? t('castD')[c.id] : t('meetAt', { n: c.meet })}</small></span><span class="st">${st}</span></button>`;
+        h += `<button class="rcard ${open ? '' : 'locked'} ${save.char === c.id ? 'sel' : ''}" data-c="${c.id}"><span class="rav" style="--c:${hex(c.color)}">${met ? em[c.id] : '❔'}</span><span class="grow"><b>${met ? castName(c) : '???'}</b><small>${met ? t('castD')[c.id] : c.w ? t('meetAtW2', { n: c.meet }) : t('meetAt', { n: c.meet })}</small></span><span class="st">${st}</span></button>`;
       }
       for (const c of CAST) if (rival(c.id).beat >= BEAT_TO_UNLOCK) rival(c.id).seen = 1;
       persist();
@@ -834,7 +918,7 @@ const PANELS = {
         const id = el.dataset.c;
         if (id && rival(id).beat < BEAT_TO_UNLOCK) { AU.sfx.no(); el.classList.add('shake'); return; }
         save.char = id; persist(); AU.sfx.buy(); if (id) AU.say?.(id, 'start', { force: true }); else AU.say?.('santa', 'start', { force: true });
-        setupLevel(save.sel); renderPanel();
+        setupSel(); renderPanel();
       });
     },
   },
@@ -846,13 +930,53 @@ const PANELS = {
       let h = `<h3>✨ ${t('trailsH')}</h3><p style="text-align:center"><small>${t('trailFx0')} · ✨ ${t('trail')} ${t('lvl', { n: (save.up.trail || 0) + 1 })}</small></p><div class="trails">`;
       h += TRAILS.map((tr, i) => { const own = save.trails.includes(i), sel = save.trail === i;
         return `<button class="trailc ${sel ? 'sel' : ''} ${!own && save.coins < tr.cost ? 'poor' : ''}" data-tr="${i}"><span class="swatch" style="background:${tr.stripe ? `repeating-linear-gradient(90deg, ${hex(tr.c[0])} 0 12px, ${hex(tr.c[1])} 12px 24px)` : grad(tr.c)}"></span><b>${t('tr')[tr.id]}</b><small>${sel ? '✓ ' + t('chosen') : own ? t('owned2') : `<i class="coin"></i> ${fmt(tr.cost)}`}</small></button>`; }).join('') + '</div>';
+      if (showProduct('frostkit') && !save.kop.frostkit) h += `<div class="perk aurora"><span class="ic">❄️</span><span><b>${t('pFrost')}</b><small>${t('pFrostD')}</small></span>${priceBtn('frostkit')}</div>`;
       h += `<h3>🎒 ${t('boostsH')}</h3>`;
       h += Object.entries(BOOSTS).map(([k, b]) => `<div class="brow"><span class="ic">${b.icon}</span><span class="grow"><b>${t('bs')[k]} × ${save.boost[k]}</b><small>${t('bsD')[k]}</small></span><span class="bbtns"><button class="btn gold small" data-bb="${k}:1">1 · <i class="coin"></i> ${fmt(boostCost(k))}</button><button class="btn green small" data-bb="${k}:5">5 · <i class="coin"></i> ${fmt(boostCost(k, 5))}</button></span></div>`).join('');
       return h;
     },
     bind(b) {
       on(b, '[data-tr]', (el) => { const r = buyTrail(+el.dataset.tr); if (r === 'poor') { AU.sfx.no(); el.classList.add('shake'); toast(t('needCoins', { c: fmt(TRAILS[+el.dataset.tr].cost - save.coins) }), () => openPanel('shop')); return; } r === 'ok' ? (AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy()) : AU.sfx.click(); AU.sfx.chime?.(); renderPanel(); renderMenu(); });
+      bindBuy(b);
       on(b, '[data-bb]', (el) => { const [k, n] = el.dataset.bb.split(':'); if (buyBoost(k, +n)) { AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy(); renderPanel(); renderMenu(); } else { AU.sfx.no(); toast(t('needCoins', { c: fmt(boostCost(k, +n) - save.coins) }), () => openPanel('shop')); } });
+    },
+  },
+  // uppdragen = Game Center-prestationerna: framsteg, belöning och «Hämta»
+  missions: {
+    title: () => t('missionsT'),
+    html() {
+      checkMissions();
+      let h = `<p style="text-align:center">${t('missionsD')}</p><div class="missions">`;
+      for (const m of MISSIONS) {
+        const [a, b] = m.p(), st = save.ach[m.id];
+        h += `<div class="mrow ${st === 'claimed' ? 'done' : st === 'done' ? 'ready' : ''}"><span class="ic">${m.ic}</span><span class="grow"><b>${t('m')[m.id]}</b><span class="mbar"><i style="width:${Math.min(100, a / b * 100)}%"></i></span><small>${fmt(Math.min(a, b))} / ${fmt(b)}${m.c ? ` · <i class="coin"></i> ${fmt(m.c)}` : ''}</small></span>${st === 'done' ? `<button class="btn green small" data-claim="${m.id}">${t('claimM', { c: fmt(m.c) })}</button>` : st === 'claimed' ? '<span class="owned">✓</span>' : ''}</div>`;
+      }
+      h += '</div>';
+      if (window.SSGC?.available?.()) h += `<button class="btn blue" id="btnGC2">🏆 ${t('gameCenter')}</button>`;
+      return h;
+    },
+    bind(b) {
+      on(b, '[data-claim]', (el) => { const c = claimMission(el.dataset.claim); if (c) { AU.sfx.gold(); toast(`+${fmt(c)} ${t('coins')}`); st8('uppdrag_hamtat'); } renderPanel(); renderMenu(); });
+      const gc = b.querySelector('#btnGC2'); if (gc) gc.onclick = () => window.SSGC?.show?.();
+    },
+  },
+  // händelsen Norrskensveckan: dagens gåva och dagens uppdrag (samma datum som In-App Event i App Store)
+  event: {
+    title: () => t('evT'),
+    html() {
+      const s = eventState(); if (!s) return `<p style="text-align:center">${t('evD')}</p><button class="btn blue" id="evOk">${t('ok')}</button>`;
+      const task = t('evk')[s.task.k].replace('{n}', s.task.n);
+      return `<div class="dhbox evbox"><div class="big">🌌</div><p>${t('evD')}</p><p><b>${t('evDay', { d: s.day })}</b></p></div>
+        <div class="box"><h3>🎁 ${t('dailyT')}</h3>${s.gift ? `<button class="btn green" id="evGift">${t('evGift', { c: fmt(eventGiftC()) })}</button>` : `<p>${t('evGiftDone')}</p>`}</div>
+        <div class="box"><h3>🎯 ${t('evTaskH')}</h3><p><b>${task}</b> · ${s.p}/${s.task.n}</p><span class="mbar"><i style="width:${Math.min(100, s.p / s.task.n * 100)}%"></i></span>
+        ${s.done && !s.claimed ? `<button class="btn green" id="evTask">${t('evClaim', { c: fmt(EVENT_TASK_C) })}</button>` : s.claimed ? `<p>${t('evClaimed')}</p>` : `<button class="btn blue" id="evGo">${t('playBtn')}</button>`}</div>`;
+    },
+    bind(b) {
+      const q = (x) => b.querySelector(x);
+      if (q('#evOk')) q('#evOk').onclick = closePanel;
+      if (q('#evGift')) q('#evGift').onclick = () => { const c = eventClaimGift(); if (c) { AU.sfx.gold(); toast(`+${fmt(c)} ${t('coins')}`); st8('handelse_gava'); } renderPanel(); renderMenu(); };
+      if (q('#evTask')) q('#evTask').onclick = () => { const c = eventClaimTask(); if (c) { AU.sfx.gold(); toast(`+${fmt(c)} ${t('coins')}`); st8('handelse_uppdrag'); } renderPanel(); renderMenu(); };
+      if (q('#evGo')) q('#evGo').onclick = () => { const s = eventState(); if (s?.task.k === 'w2race' && w2Open() && save.world !== 2) { save.world = 2; persist(); setupSel(); } closePanel(); startSolo(); };
     },
   },
   settings: {
@@ -862,6 +986,7 @@ const PANELS = {
       let h = `<div class="box">${sw('swSound', !save.mute, '🔊 ' + t('sound'))}${sw('swMusic', !save.musicOff, '🎵 ' + t('music'))}${AU.setVoices ? sw('swVoices', AU.voicesOn !== false, '🗣️ ' + t('voices')) : ''}</div>`;
       if (notifyApp()) h += `<div class="box"><h3>🔔 ${t('notifs')}</h3>${sw('swDaily', save.notis.daily, t('nsDaily'))}${sw('swBack', save.notis.back, t('nsBack'))}${sw('swFriends', save.notis.friends, t('nsFriends'))}${sw('swStreak', save.notis.streak !== false, t('nsStreak'))}</div>`;
       h += `<div class="box"><div class="row"><span class="grow">${t('name')}</span><input class="field grow" id="nameIn2" maxlength="14" value="${esc(save.name)}" placeholder="${t('name')}"></div></div>`;
+      if (window.SSGC?.available?.()) h += `<button class="btn blue" id="btnGC">🏆 ${t('gameCenter')}</button>`;
       h += `<a class="btn gold" id="btnRateUs" style="display:block;text-align:center;text-decoration:none" href="https://apps.apple.com/app/id${APP_ID}?action=write-review" target="_blank" rel="noopener">⭐ ${t('rateUs')}</a>`;
       h += `<div class="box"><h3>🎮 ${t('moreGames')}</h3><div class="more">${MORE.filter((g) => !g.bara || g.bara === LANG).map((g) => `<a href="https://apps.apple.com/app/id${g.id}?pt=129555837&ct=santasurfer-flerspel&mt=8" target="_blank" rel="noopener"><img src="img/more/${g.id}.jpg" alt="">${esc(g[LANG] || g.en)}</a>`).join('')}</div></div>`;
       if (canBuy()) h += `<button class="link" id="btnRestore2">${t('restore')}</button>`;
@@ -878,6 +1003,7 @@ const PANELS = {
       flip('swFriends', () => friendPush(!save.notis.friends));
       flip('swStreak', () => { save.notis.streak = save.notis.streak === false; persist(); });
       const ni = b.querySelector('#nameIn2'); ni.oninput = () => { save.name = ni.value.slice(0, 14); persist(); }; ni.onchange = () => FR.rename?.();
+      const gc = b.querySelector('#btnGC'); if (gc) gc.onclick = () => window.SSGC?.show?.();
       const r = b.querySelector('#btnRestore2'); if (r) r.onclick = async () => { const n = await restore(); toast(n === 'error' ? t('buyErr') : t('restored', { n: n | 0 })); afterBuy(); };
     },
   },
@@ -902,6 +1028,19 @@ const MORE = [
   { id: '6842198520', sv: 'Elprisprognos: Elpris idag', bara: 'sv' },
 ];
 
+// Norrskensglaciärens karta: 15 banor, kulorna och dräkterna – eller hur den öppnas
+function w2MapHtml() {
+  const W = save.w2;
+  if (!w2Open()) return `<div class="dhbox w2lock"><div class="big">🌌🔒</div><p>${t('w2Lock')}</p><p><b>${t('level', { n: Math.min(save.level, W2_OPEN - 1) })} / ${W2_OPEN - 1}</b></p></div>` +
+    (showProduct('aurora') ? `<div class="perk aurora"><span class="ic">🌌</span><span><b>${t('pAurora')}</b><small>${t('pAuroraD', { c: fmt(PRODUCTS.aurora.coins) })}</small></span>${priceBtn('aurora')}</div>` : '');
+  let out = `<div class="map w2map"><div class="tierh">🌌 ${t('w2Name')} · ${t('orbsN', { n: W.orbs.length })}</div>`;
+  for (let n = 1; n <= W2_N; n++) {
+    const locked = n > W.level, st = W.stars[n] || 0, su = Object.entries(SUIT_W2).find(([, lv]) => lv === n);
+    const dot = su && !save.kop.allsuits ? `<span class="unl" style="background:${hex(MD.SUITS[su[0]].coat)}">🎅</span>` : W.orbs.includes(n) ? '<span class="orb">🔮</span>' : '';
+    out += `<button class="node ${n === W.sel && inW2() ? 'sel' : ''} ${locked ? 'locked' : ''} ${n === W.level && !(W.stars[n] >= 1) ? 'cur' : ''}" data-l="${n}"><b>${locked ? '🔒' : n}</b><small>${locked ? '' : starsHtml(st)}</small>${dot}</button>`;
+  }
+  return out + `</div><p style="text-align:center">${t('w2Hint', { c: fmt(ORB_REWARD) })}</p>`;
+}
 // köpknapparna: App Store-priset i grönt (riktiga pengar), «köpt» när det redan är ägt, «finns i appen» på webben
 function priceBtn(k) {
   if (PRODUCTS[k].once && save.kop[k]) return `<span class="owned">✓ ${t('owned')}</span>`;
@@ -917,7 +1056,7 @@ function bindBuy(b) {
     else if (r === 'error') { AU.sfx.no(); toast(t('buyErr')); }
   });
 }
-function afterBuy() { if (save.kop.starter && save.suit !== GOLD && !save._goldShown) { save._goldShown = 1; save.suit = GOLD; persist(); } setupLevel(save.sel); renderPanel(); renderMenu(); }
+function afterBuy() { if (save.kop.starter && save.suit !== GOLD && !save._goldShown) { save._goldShown = 1; save.suit = GOLD; persist(); } setupSel(); renderPanel(); renderMenu(); }
 
 function shareText(text, url) {
   const data = { title: 'Santa Surfer', text, url };
@@ -1002,7 +1141,7 @@ function hud() {
   const bar = $('prog'); if (bar.children.length !== G.riders.length + 1) {
     bar.innerHTML = '<i class="best"></i>' + G.riders.map((r) => `<span class="pm ${r === G.me ? 'me' : ''}" style="--c:${riderColor(r)}"></span>`).join('');
   }
-  const best = save.best[G.L] || 0; bar.children[0].style.bottom = (Math.min(1, best / G.T.len) * 100) + '%'; bar.children[0].hidden = !best || G.gp || G.dh;
+  const best = (G.w2 ? save.w2.best[G.w2] : save.best[G.L]) || 0; bar.children[0].style.bottom = (Math.min(1, best / G.T.len) * 100) + '%'; bar.children[0].hidden = !best || G.gp || G.dh;
   G.riders.forEach((r, i) => { bar.children[i + 1].style.bottom = (Math.min(1, Math.max(0, r.R.s) / G.T.len) * 100) + '%'; });
 }
 
@@ -1116,7 +1255,7 @@ function frame(now) {
 // ---------- texter i HTML ----------
 document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
 document.documentElement.lang = LANG;
-setupLevel(Math.min(save.sel, save.level)); G.mode = 'menu'; showMenu(true);
+save.sel = Math.min(save.sel, save.level); save.w2.sel = Math.max(1, Math.min(save.w2.sel, save.w2.level)); setupSel(); G.mode = 'menu'; showMenu(true);
 requestAnimationFrame(frame);
 
 // ---------- appen: köp, notiser, vänner, länkar ----------
@@ -1127,6 +1266,7 @@ function openFromNotice(d = {}) {
   if (d.open === 'daily') openPanel('daily');
   else if ((d.open === 'rum' || d.rum) && d.rum) joinRoom(d.rum);
   else if (d.open === 'friends') openPanel('friends');
+  else if (d.open === 'aurora') openPanel('aurora');
   else if (d.open === 'play' && !streakState().today) openPanel('streak');
 }
 startNotify(openFromNotice);
