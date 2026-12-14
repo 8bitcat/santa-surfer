@@ -20,6 +20,7 @@
 - **Händelsen Norrskensveckan** (6847217499) gick inte att lägga i samma inskick: Apple kräver deepLink och appen saknar URL-schema. Att dra tillbaka 1.1 för ett schema är förbjudet, så länken går till webbspelet `https://8bitcat.github.io/santa-surfer/?open=event`, som öppnar händelsen (0.5.2). Inskickad separat 18:08, inskick 44687410-454a-44f0-9ac2-0a58b1538704. **Nästa bygge: lägg till `santasurfer://` och byt länken.**
 - **Servernotisen «Ny värld öppen!»** är inte skickad: torrkörningen 18:10 gav 0 spelare (spelet kom ut 13 dec, ingen har varit borta 3 dagar). Spelets lokala påminnelser efter 3 och 7 dagar säger redan «Ny värld öppen». Kör `node tools/nyhet.mjs --skicka` från 17 dec (08–21).
 - Ett tomt utkast (035b31c0) ligger kvar i App Store Connect. Apple tillåter inte att det avbryts, och det återanvänds vid nästa inskick.
+- **2026-12-14 19:15 – «Pusha alla» igen:** inget kvar att bygga eller skicka in; 1.1 och händelsen väntar på Apple. Ljudagenten avslutades innan dess GPU-jobb (#38, job-000072) fick sin tur, och inget färdigt ljudskript fanns. Rekommenderat val: jobbet satt på PAUSED så att det inte blockerar kön utan någon som kör det. Ljuden görs i en senare session (skript + `jobb.mjs fortsätt job-000072`) och släpps med OTA.
 - **Skärmbilderna i App Store** är kvar från 1.0 (visar riktigt spel, godkända). Nya glaciärbilder kan tas med i ett PPO-test senare.
 
 Provspelning (Playwright, `tools/e-test.mjs` sv och en, alla kontroller ✓):
