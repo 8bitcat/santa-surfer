@@ -1,4 +1,5 @@
-// Rivalerna på banorna: åtta egna julfigurer som åker släde precis som tomten.
+// Rivalerna på banorna: tolv egna figurer som åker släde precis som tomten – åtta julfigurer i Tomteland och
+// fyra i Norrskensglaciären (Isbjörnen, Snöugglan, Norrskensälvan och bossen Frostjätten, se EXPANSION.md E2).
 // rider(id, tier) ger samma form som santa() i models.js, så spelet kan använda dem om vartannat.
 // Ramen är tomtens: framåt är -z, sitsen runt y≈0.52, axlarna y≈1.18, huvudet y≈1.66 (före figurens skala).
 import * as THREE from 'three';
@@ -32,6 +33,19 @@ export const CHARS = [
   { id: 'knackare', name: { sv: 'Nötknäpparen', en: 'Nutcracker' }, coat: 0xc61f2e, trim: 0xffc94a, sled: 0x2a4ea6, scale: 1.0,
     line: { sv: 'Stel och rak – kör rakt fram', en: 'Stiff and straight – never swerves' },
     play: { weight: 1.25, accel: 0.95, top: 1.04, steer: 0.75, tackle: 1.2, tricks: 0.4, risk: 0.7 } },
+  // Norrskensglaciären (w: 2 i cast.js)
+  { id: 'isbjorn', name: { sv: 'Isbjörnen', en: 'Polar Bear' }, coat: 0xf2f4f8, trim: 0x2e7dd1, sled: 0x1f5fa8, scale: 1.12,
+    line: { sv: 'Tung och lurvig – går inte att tackla', en: 'Big and fluffy – impossible to tackle' },
+    play: { weight: 2.1, accel: 0.72, top: 1.06, steer: 0.8, tackle: 1.4, tricks: 0.4, risk: 0.8 } },
+  { id: 'uggla', name: { sv: 'Snöugglan', en: 'Snowy Owl' }, coat: 0xe9eef5, trim: 0xffc23a, sled: 0x4a5d8a, scale: 0.9,
+    line: { sv: 'Lätt som en fjäder – svävar längst av alla', en: 'Light as a feather – glides the furthest' },
+    play: { weight: 0.75, accel: 1.0, top: 1.0, steer: 1.05, tackle: 0.5, tricks: 1.0, risk: 0.8, glide: 1.6 } },
+  { id: 'alva', name: { sv: 'Norrskensälvan', en: 'Aurora Sprite' }, coat: 0x3dffb0, trim: 0xa86bff, sled: 0x5a2ea6, scale: 0.78,
+    line: { sv: 'Kvick på isen och gör volter i luften', en: 'Zips over ice and flips through the air' },
+    play: { weight: 0.65, accel: 1.15, top: 1.03, steer: 1.2, tackle: 0.4, tricks: 1.4, risk: 1.1 } },
+  { id: 'frostjatte', name: { sv: 'Frostjätten', en: 'Frost Giant' }, coat: 0x7fb8e6, trim: 0xdff4ff, sled: 0x2b4a78, scale: 1.2,
+    line: { sv: 'Bossen – stor, tung och blockerar bakifrån', en: 'The boss – huge, heavy, blocks from behind' },
+    play: { weight: 1.9, accel: 0.85, top: 1.08, steer: 0.85, tackle: 1.5, tricks: 0.5, risk: 0.9 } },
 ];
 const BY = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 
@@ -128,6 +142,33 @@ function holly(g, x, y, z, ry = 0, s = 1) {
   h.add(M(sph(0.07, 8, 6), leaf, 0.06, 0.03, 0.01, 1.5, 0.25, 0.65, 0, 0, -0.6));
   for (const [bx, by] of [[-0.02, 0.04], [0.025, 0.05], [0, 0.085]]) h.add(M(sph(0.032, 8, 6), berry, bx, by, -0.02));
   return h;
+}
+// platt band längs en kurva (norrskensband, hårslingor): bredden w smalnar till w·end, side = ungefärlig breddriktning, twist = vridning (rad)
+function ribbon(pts, w, o = {}) {
+  const { seg = 20, side = [1, 0, 0], end = 0.25, twist = 0 } = o;
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => V3(...p))), S = V3(...side).normalize(), pos = [], idx = [];
+  for (let i = 0; i <= seg; i++) {
+    const u = i / seg, p = curve.getPoint(u), tg = curve.getTangent(u);
+    const b = S.clone().addScaledVector(tg, -S.dot(tg)).normalize().applyAxisAngle(tg, twist * u), h = w * (1 + (end - 1) * u) / 2;
+    pos.push(p.x - b.x * h, p.y - b.y * h, p.z - b.z * h, p.x + b.x * h, p.y + b.y * h, p.z + b.z * h);
+    if (i < seg) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+}
+// femuddig stjärna (platt, tjocklek d) i xy-planet
+function star(r, d, n = 5, inner = 0.45) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < n * 2; i++) { const a = PI / 2 + i * PI / n, rr = i % 2 ? r * inner : r; if (i) s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
+}
+// fläckar som ligger platt mot en ellips (mitt c, radier R): [a runt y där 0 = bakåt (+z), e höjdvinkel, s storlek]
+function flecks(parent, list, mat, c, R, size, sq = [1.7, 0.75, 0.3]) {
+  const Z = V3(0, 0, 1);
+  for (const [a, e, s = 1] of list) {
+    const d = V3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)), n = V3(d.x / R[0], d.y / R[1], d.z / R[2]).normalize();
+    const m = M(new THREE.OctahedronGeometry(size * s, 0), mat, c[0] + d.x * R[0] + n.x * size * 0.08, c[1] + d.y * R[1] + n.y * size * 0.08, c[2] + d.z * R[2] + n.z * size * 0.08, ...sq);
+    m.quaternion.setFromUnitVectors(Z, n); parent.add(m);
+  }
 }
 
 // ---------- 1 Grumsen: lurvigt mossgrönt troll, krokig näsa, ett buskigt ögonbryn, trasig lappad rock, tilltufsad hög hatt ----------
@@ -511,7 +552,244 @@ function knackare(g) {
   return { head, hat, arms, coat: jacket, idle(t) { jaw.position.y = -0.24 - Math.max(0, Math.sin(t * 5)) ** 4 * 0.05; } };
 }
 
-const BUILD = { grums, pepparkaka, klumpen, nisse, krampus, frost, mor, knackare };
+// ---------- 9 Isbjörnen: stor vit lurvig björn, svart nos, trampdynor, blå stickad mössa och halsduk ----------
+function isbjorn(g) {
+  const fur = furM(0xf2f4f8), furD = furM(0xc9d2de), cream = gl(0xf7f0de, { roughness: 0.75 }), nose = gl(0x1b1b24, { roughness: 0.18 }), ink = gl(0x15151b, { roughness: 0.12 });
+  const pad = gl(0x3a3d4a, { roughness: 0.55 }), claw = gl(0x2a2a33, { roughness: 0.35 }), knit = gl(0x2e7dd1, { roughness: 0.9 }), knitL = gl(0xf3f6fb, { roughness: 0.9 });
+  const pink = gl(0xffb3c4, { roughness: 0.7 }), mouth = gl(0x2a1a22, { roughness: 0.4 }), white = gl(0xffffff, { roughness: 0.1 });
+  // stor rund kropp, krämvit mage, puckel bakom nacken
+  g.add(M(shag(0.5, 0.03, 21, 2), fur, 0, 0.98, 0.12, 1.08, 1.04, 0.95));
+  g.add(M(shag(0.3, 0.025, 25, 1), fur, 0, 1.34, 0.2, 1.3, 0.6, 1.0));
+  // tjocka ben och stora tassar med trampdynor framåt
+  legPair(g, fur, null, { r: 0.15, len: 0.34, x: 0.2 });
+  for (const sx of [-0.21, 0.21]) {
+    g.add(M(shag(0.17, 0.02, 7 + sx * 10, 1), fur, sx, 0.7, -0.76, 1.1, 1.0, 1.2));
+    g.add(M(sph(0.075, 10, 8), pad, sx, 0.66, -0.95, 1.25, 1.0, 0.35));
+    for (const cx of [-0.075, 0, 0.075]) { g.add(M(sph(0.034, 8, 6), pad, sx + cx, 0.79 - Math.abs(cx) * 0.4, -0.92, 1, 1, 0.45)); g.add(M(new THREE.ConeGeometry(0.018, 0.06, 5), claw, sx + cx, 0.86 - Math.abs(cx) * 0.4, -0.88, 1, 1, 1, -0.5)); }
+  }
+  g.add(M(shag(0.1, 0.015, 29, 1), fur, 0, 0.64, 0.6));                                   // liten svans
+  const arms = armPair(g, (a, sx) => {
+    a.add(M(cap(0.14, 0.3, 10), fur, 0, -0.24, -0.04));
+    a.add(M(shag(0.15, 0.02, 30 + sx, 1), fur, 0, -0.56, -0.07, 1, 0.95, 1.05));
+    a.add(M(sph(0.06, 8, 6), pad, 0, -0.6, -0.2, 1.2, 1, 0.4, -0.5));
+    for (const cx of [-0.06, 0, 0.06]) a.add(M(new THREE.ConeGeometry(0.02, 0.07, 5), claw, cx, -0.69, -0.14, 1, 1, 1, -2.2));
+  }, { x: 0.5, y: 1.2, z: 0.08, rx: -0.45, spread: 0.32 });
+  // blå stickad halsduk med vit rand och en flik som fladdrar bakåt
+  g.add(M(tor(0.27, 0.075, 8, 24).rotateX(PI / 2), knit, 0, 1.46, 0.08, 1.05, 1, 1));
+  g.add(M(tor(0.28, 0.035, 6, 24).rotateX(PI / 2), knitL, 0, 1.46, 0.08, 1.06, 1, 1));
+  const tail = grp(g, -0.14, 1.44, 0.4, -0.7, 0, -0.15);
+  [knit, knitL, knit, knitL, knit].forEach((m, i) => tail.add(M(new THREE.BoxGeometry(0.17, 0.11, 0.05), m, 0, -0.06 - i * 0.11, 0)));
+  for (let i = 0; i < 4; i++) tail.add(M(new THREE.BoxGeometry(0.025, 0.07, 0.03), knit, -0.06 + i * 0.04, -0.62, 0));
+  // huvudet: runt och lurvigt, krämvit nos, små pärlögon, runda öron
+  const head = grp(g, 0, 1.76, 0.02);
+  head.add(M(shag(0.34, 0.022, 27, 2), fur, 0, 0, 0, 1.06, 0.96, 1));
+  for (const sx of [-1, 1]) head.add(M(shag(0.14, 0.02, 28 + sx, 1), fur, sx * 0.24, -0.12, -0.08, 1, 0.9, 0.9));   // lurviga kinder
+  head.add(M(sph(0.17, 16, 12), cream, 0, -0.1, -0.26, 1.08, 0.82, 1.05));
+  head.add(M(sph(0.07, 12, 9), nose, 0, -0.04, -0.43, 1.45, 0.95, 0.9));
+  head.add(M(sph(0.02, 6, 4), white, 0.03, -0.01, -0.49));
+  head.add(M(cyl(0.01, 0.01, 0.06, 5), mouth, 0, -0.12, -0.43));
+  head.add(M(smile(0.055, 0.013), mouth, 0, -0.13, -0.42, 1, 1, 1, -0.45));
+  for (const sx of [-1, 1]) {
+    head.add(M(sph(0.05, 10, 8), ink, sx * 0.13, 0.06, -0.29, 1, 1.15, 0.6));
+    head.add(M(sph(0.016, 6, 4), white, sx * 0.13 + 0.018, 0.08, -0.32));
+    head.add(M(cap(0.022, 0.08, 6).rotateZ(PI / 2), furD, sx * 0.13, 0.14, -0.3, 1, 1, 1, 0, 0, sx * 0.32));   // bestämda ögonbryn
+    head.add(M(sph(0.045, 8, 6), pink, sx * 0.2, -0.08, -0.26, 1, 0.7, 0.4));
+    head.add(M(sph(0.1, 12, 9), fur, sx * 0.29, 0.17, 0.04, 1, 1, 0.6));                // öron
+    head.add(M(sph(0.06, 10, 8), pink, sx * 0.29, 0.17, -0.005, 1, 1, 0.35));
+  }
+  // mössan med tofs (spelet lutar den bakåt i farten)
+  const hat = grp(head, 0, 0.2, 0.03);
+  const h2 = grp(hat, 0, 0, 0, -0.12, 0, 0.1);
+  h2.add(M(sph(0.255, 18, 10, 0, PI * 2, 0, PI / 2), knit, 0, 0.0, 0, 1, 0.95, 1));
+  h2.add(M(tor(0.25, 0.05, 6, 22).rotateX(PI / 2), knitL, 0, 0.02, 0));
+  h2.add(M(tor(0.205, 0.02, 4, 20).rotateX(PI / 2), knitL, 0, 0.15, 0));
+  h2.add(M(shag(0.085, 0.015, 31, 1), knitL, 0, 0.27, 0));
+  return { head, hat, arms, coat: fur, idle(t) { head.rotation.y = Math.sin(t * 0.9) * 0.08; head.rotation.x = Math.max(0, Math.sin(t * 2.5)) ** 6 * -0.08; tail.rotation.x = -0.7 + Math.sin(t * 6) * 0.15; } };
+}
+
+// ---------- 10 Snöugglan: vit med mörka fläckar, stora gula ögon, vingar som glidflygplan, gula fluffiga fötter ----------
+function uggla(g) {
+  const wht = gl(0xf2f5fa, { roughness: 0.75 }), face = gl(0xfdfeff, { roughness: 0.7 }), spk = gl(0x4a4652, { roughness: 0.8 }), feather = gl(0xe4e9f1, { roughness: 0.75 });
+  const eyeY = gl(0xffc81e, { emissive: 0xffa800, emissiveIntensity: 0.25, roughness: 0.2 }), ink = gl(0x101015, { roughness: 0.1 }), beak = gl(0x34343e, { roughness: 0.3 });
+  const talon = gl(0x22222a, { roughness: 0.3 }), white = gl(0xffffff, { roughness: 0.08 });
+  // päronformad kropp; fläckarna sitter tätt på ryggen och glest på bröstet
+  const BC = [0, 1.04, 0.08], BR = [0.44, 0.53, 0.42];
+  g.add(M(sph(0.44, 22, 16), wht, BC[0], BC[1], BC[2], 1, 1.2, 0.95));
+  g.add(M(sph(0.3, 16, 12), face, 0, 0.98, -0.18, 1.0, 1.25, 0.6));
+  const back = [];
+  for (let r = 0; r < 7; r++) for (let k = 0; k < 9; k++) { if ((r * 7 + k * 3) % 3 === 0) continue; back.push([-1.95 + k * 0.49 + (r % 2) * 0.245, -0.6 + r * 0.21, 0.8 + ((r * 3 + k * 5) % 4) * 0.15]); }
+  for (const [a, e] of [[2.75, -0.35], [-2.8, -0.15], [2.9, 0.05], [-2.6, -0.5], [2.5, 0.15], [-2.45, 0.3]]) back.push([a, e, 0.7]);
+  flecks(g, back, spk, BC, BR, 0.034, [1.6, 0.7, 0.22]);
+  // fötter: fluffiga ben och svarta klor framåt
+  legPair(g, wht, null, { r: 0.12, len: 0.3, x: 0.17 });
+  for (const sx of [-0.18, 0.18]) {
+    g.add(M(lumpy(sph(0.13, 12, 9), 0.012, 3 + sx * 10, 20), face, sx, 0.66, -0.72, 1, 0.85, 1.2));
+    for (const cx of [-0.06, 0, 0.06]) g.add(M(new THREE.ConeGeometry(0.02, 0.11, 6), talon, sx + cx, 0.62, -0.86, 1, 1, 1, -PI / 2 - 0.5, 0, 0));
+  }
+  // stjärten: en solfjäder av fjädrar över släden
+  const tail = grp(g, 0, 0.74, 0.42, 1.2, 0, 0);
+  for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.22; tail.add(M(sph(0.08, 10, 6), i % 2 ? wht : feather, Math.sin(a) * 0.12, 0.22, 0, 1, 3.0, 0.3, 0, 0, -a)); }
+  flecks(tail, [[0, 0.2], [0.25, 0.5], [-0.25, 0.5], [0, 0.75]], spk, [0, 0.22, 0], [0.16, 0.24, 0.03], 0.035, [1.7, 0.7, 0.3]);
+  // vingarna: platta i yz-planet så de ligger mot sidorna och blir glidvingar när armarna lyfts
+  const arms = armPair(g, (a, sx) => {
+    const WC = [0, -0.32, 0.03], WR = [0.11, 0.4, 0.21];
+    a.add(M(sph(0.2, 16, 12), wht, WC[0], WC[1], WC[2], 0.55, 2.0, 1.05));
+    for (let i = 0; i < 5; i++) { const z = -0.12 + i * 0.07; a.add(M(sph(0.055, 8, 6), i % 2 ? feather : wht, 0, -0.66 + Math.abs(i - 1.5) * 0.03, z + 0.03, 0.45, 3.0, 1, 0.25 - i * 0.1, 0, 0)); }
+    for (let i = 0; i < 4; i++) a.add(M(sph(0.03, 6, 4), spk, sx * 0.016, -0.86 + Math.abs(i - 1.5) * 0.03, -0.08 + i * 0.07, 0.5, 1.8, 0.9, 0.25 - i * 0.1, 0, 0));   // mörka vingspetsar
+    const L = []; for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) L.push([sx * (PI / 2 + (k - 1.5) * 0.45 + (r % 2) * 0.2), -0.75 + r * 0.42, 0.85 + ((r + k) % 3) * 0.15]);
+    flecks(a, L, spk, WC, WR, 0.03, [1.6, 0.7, 0.22]);
+  }, { x: 0.43, y: 1.3, z: 0.1, rx: -0.25, spread: 0.22 });
+  // huvudet: runt utan hals, vit ansiktsskiva, stora gula ögon, liten näbb bland fjädrarna
+  const head = grp(g, 0, 1.72, 0.04);
+  head.add(M(sph(0.36, 22, 16), wht, 0, 0, 0, 1.08, 0.95, 1));
+  head.add(M(sph(0.3, 20, 14), face, 0, -0.03, -0.15, 1.12, 0.92, 0.6));
+  flecks(head, [[0, 0.2], [0.5, 0.35], [-0.5, 0.35], [0.9, 0.1], [-0.9, 0.1], [0.3, 0.7], [-0.3, 0.7], [0, 0.95], [1.2, 0.5], [-1.2, 0.5], [0.25, -0.15], [-0.25, -0.15]], spk, [0, 0, 0], [0.39, 0.34, 0.36], 0.03, [1.6, 0.7, 0.22]);
+  for (const sx of [-1, 1]) {
+    head.add(M(sph(0.115, 16, 12), eyeY, sx * 0.14, 0.02, -0.3, 1, 1, 0.5));
+    head.add(M(tor(0.115, 0.013, 5, 20), ink, sx * 0.14, 0.02, -0.305));
+    head.add(M(sph(0.066, 12, 9), ink, sx * 0.14, 0.012, -0.335, 1, 1, 0.45));
+    head.add(M(sph(0.025, 6, 4), white, sx * 0.14 + 0.035, 0.05, -0.362));
+    head.add(M(sph(0.124, 14, 6, 0, PI * 2, 0, PI / 2), face, sx * 0.14, 0.1, -0.29, 1, 0.8, 0.55, -0.3, 0, -sx * 0.18));   // ögonlocken – en aning stränga
+  }
+  head.add(M(new THREE.ConeGeometry(0.04, 0.12, 8), beak, 0, -0.08, -0.36, 1, 1, 0.8, -2.55, 0, 0));
+  for (const sx of [-1, 1]) head.add(M(sph(0.06, 8, 6), face, sx * 0.045, -0.06, -0.34, 1, 0.8, 0.6));   // fjäderborst kring näbben
+  // "hatten": en liten fjädertofs som lyfts i farten
+  const hat = grp(head, 0, 0.31, 0.06);
+  for (const [x, r, s] of [[0, 0, 1], [-0.05, 0.35, 0.8], [0.05, -0.35, 0.8]]) hat.add(M(sph(0.05, 8, 6), feather, x, 0.07 * s, 0, 0.5, 2.0 * s, 0.35, -0.5, 0, r));
+  return { head, hat, arms, coat: wht, idle(t) { head.rotation.y = Math.sin(t * 0.7) * 0.45 * Math.min(1, Math.abs(Math.sin(t * 0.35)) * 2); tail.rotation.z = Math.sin(t * 2) * 0.06; } };
+}
+
+// ---------- 11 Norrskensälvan: liten lysande alv, gröna/lila norrskensband som hår och mantel, älvvingar, stjärnstav ----------
+function alva(g) {
+  const tunic = gl(0x3dffb0, { emissive: 0x16c98a, emissiveIntensity: 0.22, roughness: 0.35 }), violet = gl(0xa86bff, { emissive: 0x7a3df0, emissiveIntensity: 0.45, roughness: 0.3 });
+  const skin = gl(0xeafff6, { emissive: 0x3dffb0, emissiveIntensity: 0.1, roughness: 0.45 }), hair = gl(0x7dffd6, { emissive: 0x2fe0a8, emissiveIntensity: 0.45, roughness: 0.35 });
+  const legg = gl(0x5a3fb0, { roughness: 0.5 }), eyeC = gl(0x6a2fd6, { roughness: 0.15 }), blush = gl(0xff9ad8, { roughness: 0.6 }), lip = gl(0xff6ab8, { roughness: 0.3 });
+  const spark = glowM(0xe8fff6, 1.3), starM = glowM(0xfff2a6, 1.1), wingM = gl(0xd6c2ff, { emissive: 0xa86bff, emissiveIntensity: 0.6, roughness: 0.2, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+  const band = [0x3dffb0, 0x2fd8e8, 0xa86bff, 0xff6ad5].map((c) => gl(c, { emissive: c, emissiveIntensity: 0.55, roughness: 0.3, side: THREE.DoubleSide }));
+  // kroppen: kort tunika med bladfåll i grönt och lila, lila bälte med stjärnspänne
+  g.add(M(sph(0.34, 18, 14), tunic, 0, 1.0, 0.08, 0.95, 1.15, 0.85));
+  g.add(M(tor(0.31, 0.035, 6, 22).rotateX(PI / 2), violet, 0, 0.88, 0.08, 0.98, 1, 0.88));
+  g.add(M(star(0.07, 0.03), starM, 0, 0.88, -0.22));
+  for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; g.add(M(new THREE.ConeGeometry(0.09, 0.22, 4), i % 2 ? violet : tunic, Math.sin(a) * 0.3, 0.72, 0.08 + Math.cos(a) * 0.27, 1, 1, 0.35, PI - Math.cos(a) * 0.4, a, Math.sin(a) * 0.4)); }
+  // ben med lila strumpbyxor och spetsiga uppvikta skor med en glödande pärla
+  legPair(g, legg, null, { r: 0.09, len: 0.36, x: 0.15 });
+  for (const sx of [-0.15, 0.15]) {
+    g.add(M(sph(0.1, 12, 9), violet, sx, 0.64, -0.72, 1, 0.85, 1.3));
+    g.add(M(new THREE.ConeGeometry(0.065, 0.2, 8), violet, sx, 0.72, -0.88, 1, 1, 1, -1.1));
+    g.add(M(sph(0.03, 8, 6), spark, sx, 0.8, -0.94));
+  }
+  // krage av kronblad i lila och grönt
+  for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; g.add(M(new THREE.ConeGeometry(0.07, 0.16, 4), i % 2 ? tunic : violet, Math.sin(a) * 0.16, 1.37, 0.08 + Math.cos(a) * 0.14, 1, 1, 0.3, PI - Math.cos(a) * 1.1, a, Math.sin(a) * 1.1)); }
+  // manteln: tre breda norrskensband från axlarna som böljar ner över släden
+  const capeG = grp(g, 0, 1.32, 0.22);
+  for (let i = 0; i < 3; i++) {
+    const x = (i - 1) * 0.15, w = 0.05 * (i - 1);
+    capeG.add(M(ribbon([[x, 0.04, -0.03], [x * 1.2 + w, -0.14, 0.2], [x * 1.5, -0.36, 0.42], [x * 1.9 + w, -0.5, 0.68], [x * 2.2, -0.58, 0.98]], 0.22, { seg: 24, end: 0.45 }), band[[0, 2, 1][i]]));
+  }
+  // älvvingar på ryggen
+  const wings = grp(g, 0, 1.3, 0.32);
+  for (const sx of [-1, 1]) {
+    wings.add(M(sph(0.28, 14, 8), wingM, sx * 0.26, 0.2, 0.06, 1.2, 0.48, 0.06, 0, -sx * 0.45, sx * 0.6));
+    wings.add(M(sph(0.19, 12, 8), wingM, sx * 0.2, -0.08, 0.06, 1.2, 0.48, 0.06, 0, -sx * 0.45, -sx * 0.4));
+  }
+  const arms = armPair(g, (a, sx) => {
+    a.add(M(cap(0.07, 0.32), tunic, 0, -0.24, -0.04));
+    a.add(M(tor(0.075, 0.03, 6, 14).rotateX(PI / 2), violet, 0, -0.44, -0.05));
+    a.add(M(sph(0.07, 12, 9), skin, 0, -0.52, -0.07));
+    if (sx > 0) { // stjärnstav
+      const s = grp(a, 0, -0.52, -0.09, -0.35, 0, -0.5);
+      s.add(M(cyl(0.015, 0.015, 0.6, 6), violet, 0, 0.12, 0), M(star(0.11, 0.035), starM, 0, 0.48, 0), M(tor(0.14, 0.009, 4, 20), spark, 0, 0.48, 0));
+    }
+  }, { x: 0.33, y: 1.2, z: 0.08, rx: -0.4, spread: 0.32 });
+  // huvudet: stort med stora lila ögon, spetsiga öron, glödande hår och diadem
+  const head = grp(g, 0, 1.6, 0.04);
+  head.add(M(sph(0.3, 20, 16), skin));
+  head.add(M(sph(0.315, 18, 14), hair, 0, 0.07, 0.07, 1.03, 0.98, 0.95));
+  head.add(M(sph(0.15, 12, 8), hair, 0.09, 0.22, -0.18, 1.4, 0.5, 0.8, 0, 0, -0.35));   // lugg åt sidan
+  eyes(head, 0.11, 0.0, -0.25, 0.08, eyeC, { pr: 0.06 });
+  for (const sx of [-1, 1]) {
+    head.add(M(sph(0.045, 8, 6), blush, sx * 0.19, -0.09, -0.23, 1, 0.7, 0.4));
+    head.add(M(new THREE.ConeGeometry(0.07, 0.36, 8), skin, sx * 0.35, 0.06, 0.02, 1, 1, 0.45, 0, 0, -sx * (PI / 2 - 0.55)));   // spetsiga öron
+    head.add(M(sph(0.022, 6, 4), spark, sx * 0.28, -0.04, -0.02));                                                              // glimtande örhängen
+  }
+  head.add(M(smile(0.06, 0.014), lip, 0, -0.12, -0.27, 1, 1, 1, -0.35));
+  const tiara = grp(head, 0, 0.17, -0.02, -0.25, 0, 0);
+  tiara.add(M(tor(0.27, 0.014, 4, 24).rotateX(PI / 2), violet));
+  tiara.add(M(new THREE.OctahedronGeometry(0.045), spark, 0, 0.03, -0.27, 1, 1.5, 0.6));
+  // "hatten": håret som norrskensband som fladdrar bakåt i farten
+  const hat = grp(head, 0, 0.12, 0.15), h2 = grp(hat, 0, 0, 0, 0.1, 0, 0);
+  for (let i = 0; i < 4; i++) {
+    const x = (i - 1.5) * 0.1, w = 0.06 * (i % 2 ? 1 : -1);
+    h2.add(M(ribbon([[x, 0.1, -0.08], [x * 1.3, 0.04, 0.18], [x * 1.6 + w, -0.06, 0.42], [x * 1.9 - w, -0.04, 0.66], [x * 2.3 + w, -0.16, 0.92]], 0.17, { seg: 24, end: 0.2, twist: 0.35 * (i % 2 ? 1 : -1) }), band[[0, 3, 1, 2][i]]));
+  }
+  // glitter runt älvan
+  const sparks = grp(g);
+  for (let i = 0; i < 10; i++) { const a = i * 2.4, y = 0.8 + ((i * 5) % 7) * 0.15, r = 0.5 + (i % 3) * 0.08; const s = M(new THREE.OctahedronGeometry(0.03 + (i % 3) * 0.01), i % 2 ? spark : band[(i >> 1) % 4], Math.sin(a) * r, y, 0.1 + Math.cos(a) * r, 1, 1.6, 1, i, i * 0.7, 0); s.userData.keep = true; sparks.add(s); }
+  return {
+    head, hat, arms, coat: tunic,
+    idle(t) { sparks.children.forEach((s, i) => s.scale.setScalar(0.5 + 0.7 * Math.abs(Math.sin(t * 3.4 + i * 1.3)))); capeG.rotation.x = Math.sin(t * 4) * 0.05; wings.rotation.y = Math.sin(t * 14) * 0.12; h2.rotation.z = Math.sin(t * 3) * 0.06; },
+  };
+}
+
+// ---------- 12 Frostjätten (bossen): stor isblå jätte, iskristallkrona, istappsskägg, ispansar på axlarna, pälsväst ----------
+function frostjatte(g) {
+  const skin = gl(0x7fb8e6, { roughness: 0.5, flatShading: true }), skinD = gl(0x5b93c8, { roughness: 0.5, flatShading: true }), vest = furM(0x2b4a78), furW = furM(0xe6f6ff);
+  const ice = gl(0xbff2ff, { emissive: 0x6fcfff, emissiveIntensity: 0.45, roughness: 0.12, metalness: 0.15 }), eyeG = glowM(0xd8fbff, 0.9), pupil = gl(0x123a7a, { roughness: 0.2 });
+  const belt = gl(0x3a2e34, { roughness: 0.5 }), mouth = gl(0x1c2a4a, { roughness: 0.5 }), tooth = gl(0xf4fbff, { roughness: 0.25 }), gem = glowM(0x6fe6ff, 1.0);
+  // bred bål: pälsväst över bar isblå bröstkorg
+  g.add(M(shag(0.52, 0.03, 41, 2), vest, 0, 1.08, 0.12, 1.15, 1.08, 0.9));
+  g.add(M(lumpy(sph(0.34, 16, 12), 0.012, 43, 9), skin, 0, 1.2, -0.17, 1.15, 1.05, 0.6));
+  for (const sx of [-1, 1]) g.add(M(sph(0.17, 12, 9), skin, sx * 0.14, 1.28, -0.33, 1.1, 0.8, 0.45));   // bröstmuskler
+  for (const sx of [-1, 1]) g.add(M(cap(0.055, 0.5, 6), furW, sx * 0.24, 1.2, -0.35, 1, 1, 0.8, -0.3, 0, -sx * 0.32));   // vit pälskant längs västen
+  g.add(M(tor(0.5, 0.06, 6, 26).rotateX(PI / 2), belt, 0, 0.84, 0.12, 1.06, 1, 0.84));
+  g.add(M(new THREE.OctahedronGeometry(0.1), ice, 0, 0.84, -0.32, 1.3, 1, 0.5));
+  // ryggens istaggar (syns från spelkameran bakifrån)
+  for (const [x, y, z, h, r] of [[0, 1.42, 0.6, 0.5, 0.7], [-0.22, 1.22, 0.62, 0.38, 0.95], [0.22, 1.24, 0.62, 0.4, 0.95], [0, 1.08, 0.68, 0.34, 1.05]]) g.add(M(new THREE.ConeGeometry(0.09, h, 5), ice, x, y, z, 1, 1, 1, r, 0, -x * 1.5));
+  // axlarna: snöpäls och ispansar
+  for (const sx of [-1, 1]) {
+    g.add(M(shag(0.22, 0.025, 45 + sx, 1), furW, sx * 0.5, 1.5, 0.1, 1.15, 0.6, 1.05));
+    for (const [dx, dz, h, r] of [[0, 0, 0.42, 0.35], [0.1, 0.12, 0.3, 0.75], [0.06, -0.12, 0.28, 0.6], [-0.1, 0.06, 0.24, 0.1]]) g.add(M(new THREE.ConeGeometry(0.075, h, 5), ice, sx * (0.52 + dx), 1.6 + h * 0.3, 0.1 + dz, 1, 1, 1, dz * 2, 0, -sx * r));
+  }
+  // tjocka ben och stora pälsstövlar
+  legPair(g, vest, null, { r: 0.17, len: 0.36, x: 0.23 });
+  for (const sx of [-0.24, 0.24]) {
+    g.add(M(shag(0.2, 0.025, 47 + sx * 10, 1), furW, sx, 0.7, -0.8, 1.05, 0.95, 1.2));
+    g.add(M(new THREE.ConeGeometry(0.05, 0.14, 4), ice, sx, 0.88, -0.86, 1, 1, 1, -0.3));
+  }
+  const arms = armPair(g, (a, sx) => {
+    a.add(M(cap(0.15, 0.34, 10), skin, 0, -0.26, -0.04));
+    a.add(M(cyl(0.165, 0.175, 0.2, 10), vest, 0, -0.5, -0.05));
+    a.add(M(tor(0.17, 0.04, 5, 14).rotateX(PI / 2), furW, 0, -0.41, -0.05));
+    for (const [y, an] of [[-0.48, 0], [-0.54, 0.9], [-0.54, -0.9]]) a.add(M(new THREE.ConeGeometry(0.04, 0.16, 4), ice, sx * Math.cos(an) * 0.17, y, -0.05 + Math.sin(an) * 0.17, 1, 1, 1, Math.sin(an) * 1.3, 0, -sx * Math.cos(an) * 1.3));
+    a.add(M(lumpy(sph(0.17, 12, 9), 0.012, 49 + sx, 12), skin, 0, -0.7, -0.08, 1, 1.05, 1.05));
+    for (const cx of [-0.075, -0.025, 0.025, 0.075]) a.add(M(sph(0.04, 6, 5), skinD, cx, -0.72, -0.24));
+  }, { x: 0.6, y: 1.38, z: 0.08, rx: -0.45, spread: 0.3 });
+  // huvudet: kantigt isblått, buskiga bryn, lysande ögon, stor näsa, skägg av is och snö
+  const head = grp(g, 0, 1.94, 0.0);
+  head.add(M(sph(0.3, 16, 12), skin, 0, 0, 0, 1.05, 1.08, 0.95));
+  head.add(M(shag(0.28, 0.03, 51, 1), furW, 0, 0.06, 0.1, 1.15, 1.0, 1.0));             // vilt vitt hår bak
+  head.add(M(lumpy(sph(0.27, 14, 10), 0.02, 53, 12), furW, 0, -0.27, -0.12, 1.2, 1.25, 0.82));
+  for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.075, h = 0.2 + (3 - Math.abs(i - 3)) * 0.06 + (i % 2) * 0.03; head.add(M(new THREE.ConeGeometry(0.04, h, 5), ice, x, -0.52 - h / 2 + Math.abs(x) * 0.5, -0.2 + Math.abs(x) * 0.25, 1, 1, 1, PI + 0.15, 0, x * 0.6)); }
+  for (const sx of [-1, 1]) {
+    head.add(M(sph(0.05, 10, 8), eyeG, sx * 0.11, 0.05, -0.26, 1.15, 0.85, 0.5));
+    head.add(M(sph(0.024, 8, 6), pupil, sx * 0.105, 0.045, -0.285, 1, 1.1, 0.5));
+    head.add(M(lumpy(cap(0.055, 0.14, 8).rotateZ(PI / 2), 0.012, 55 + sx, 25), furW, sx * 0.12, 0.13, -0.27, 1, 1, 0.8, 0, 0, sx * 0.35));   // arga buskiga bryn
+    head.add(M(lumpy(cap(0.06, 0.14, 8), 0.01, 57 + sx, 25), furW, sx * 0.1, -0.14, -0.3, 1, 1, 0.9, 0, 0, sx * 1.15));                       // mustasch
+    head.add(M(sph(0.07, 8, 6), skin, sx * 0.31, 0.0, 0.02, 0.5, 1, 0.8));                                                                     // öron
+  }
+  head.add(M(sph(0.085, 12, 9), skinD, 0, -0.04, -0.32, 1, 1.05, 1));
+  head.add(M(frown(0.08, 0.02), mouth, 0, -0.22, -0.31, 1, 1, 1, -0.3));
+  for (const sx of [-1, 1]) head.add(M(new THREE.ConeGeometry(0.02, 0.06, 5), tooth, sx * 0.05, -0.17, -0.32));
+  // "hatten": iskristallkronan, högst fram, med en lysande sten
+  const hat = grp(head, 0, 0.24, 0.0);
+  const crown = grp(hat, 0, 0, 0, -0.1, 0, 0);
+  crown.add(M(tor(0.24, 0.035, 5, 22).rotateX(PI / 2), ice));
+  for (let i = 0; i < 9; i++) { const a = PI + i * PI * 2 / 9, f = Math.cos(i * PI * 2 / 9), h = 0.2 + 0.16 * (f + 1) / 2 + (i % 2) * 0.05; crown.add(M(new THREE.ConeGeometry(0.055, h, 4), ice, Math.sin(a) * 0.24, h / 2, Math.cos(a) * 0.24, 1, 1, 1, 0, a, 0)); }
+  crown.add(M(new THREE.OctahedronGeometry(0.05), gem, 0, 0.06, -0.26, 1, 1.4, 0.6));
+  return { head, hat, arms, coat: skin, idle(t) { head.rotation.y = Math.sin(t * 0.6) * 0.07; head.rotation.z = Math.sin(t * 0.45) * 0.03; } };
+}
+
+const BUILD = { grums, pepparkaka, klumpen, nisse, krampus, frost, mor, knackare, isbjorn, uggla, alva, frostjatte };
 
 // En figur på släde nivå `tier` (index i SLEDS). Samma fält som santa(): { root, pivot, body, sled, head, hat, arms, coat, flame, team }
 // plus rider (kroppsgruppen), id, char (posten i CHARS), tagY (höjd för namnskylten) och idle(t) för små rörelser.

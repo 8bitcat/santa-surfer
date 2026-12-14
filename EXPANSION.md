@@ -57,8 +57,8 @@ Uppdragen (panelen 🎯 Uppdrag i spelet, mynt som belöning) = Game Center-pres
 |---|---|---|---|
 | `w2_enter` | Gå i mål på glaciärbana 1 | 500 | 50 |
 | `w2_5` | Gå i mål på glaciärbana 5 | 1 500 | 75 |
-| `w2_all` | Gå i mål på alla 15 glaciärbanor | 8 000 | 150 |
-| `w2_stars` | Tre stjärnor på alla 15 glaciärbanor | 15 000 | 150 |
+| `w2_all` | Gå i mål på alla 15 glaciärbanor | 8 000 | 100 |
+| `w2_stars` | Tre stjärnor på alla 15 glaciärbanor | 15 000 | 100 |
 | `orbs_5` | Ta 5 norrskenskulor | 1 500 | 50 |
 | `orbs_all` | Ta alla 15 norrskenskulor | (samlingen) | 100 |
 | `ride_giant` | Lås upp Frostjätten | 5 000 | 100 |
@@ -70,6 +70,8 @@ Uppdragen (panelen 🎯 Uppdrag i spelet, mynt som belöning) = Game Center-pres
 | `level_25` | Nå bana 25 i Tomteland | 5 000 | 50 |
 
 Spara: `save.ach = { <id>: 'done' | 'claimed' }`, `save.feat = { dhGold, flip3 }` (sätts av spelet).
+GC-poängen: Apple tillåter högst 100 per prestation (w2_all och w2_stars hade 150) – summa 900 av högst 1000.
+Topplistan `level` = `save.level − 1` (antal klarade banor i Tomteland; `save.level` är högsta öppna banan).
 
 Topplistor `santasurfer.lb.<id>`: `level` (högsta bana i Tomteland), `aurorastars` (stjärnor i glaciären, 0–45),
 `gpwins` (vinster i Grand Snow Prix). js/gamecenter.js läser sparfilen (`localStorage['santasurfer.save']`) var 5:e s

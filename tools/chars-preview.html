@@ -15,17 +15,18 @@
 <body>
 <div id="wrap"><canvas id="c"></canvas></div>
 <script type="module">
-// Förhandsvisning av js/chars.js: tomten + åtta figurer på samma släde, i ett rutnät med samma avstånd (så storleken jämförs).
-//   tools/chars-preview.html?view=front|back|row|game[&tier=3][&t=0.4][&only=grums,krampus]
+// Förhandsvisning av js/chars.js: tomten + alla figurer på samma släde, i ett rutnät med samma avstånd (så storleken jämförs).
+//   tools/chars-preview.html?view=front|back|row|game|trio[&tier=3][&t=0.4][&only=grums,krampus]
 //   face = närbild på ansiktet, side = från sidan, front = snett framifrån, back = bakifrån snett ovanifrån (som spelkameran), row = alla på rad, game = långt bak som i spelet
+//   trio = en figur (den första i only) framifrån, från sidan och bakifrån bredvid varandra
 import * as THREE from 'three';
 import { santa, SUITS } from '../js/models.js';
 import { CHARS, rider } from '../js/chars.js';
 import { gallop } from '../js/sleds.js';
 const q = new URLSearchParams(location.search), view = q.get('view') || 'front', tier = +(q.get('tier') ?? 3), T = +(q.get('t') ?? 0.4);
 const only = q.get('only') ? q.get('only').split(',') : null;
-const list = [{ id: 'santa', name: { sv: 'Tomten' } }, ...CHARS].filter((c) => !only || only.includes(c.id));
-const COLS = view === 'row' ? 1 : Math.min(3, list.length), ROWS = view === 'row' ? 1 : Math.ceil(list.length / COLS);
+const list = [{ id: 'santa', name: { sv: 'Tomten' } }, ...CHARS].filter((c) => !only || only.includes(c.id)).slice(0, view === 'trio' ? 1 : 99);
+const COLS = view === 'row' ? 1 : view === 'trio' ? 3 : Math.min(3, list.length), ROWS = view === 'row' || view === 'trio' ? 1 : Math.ceil(list.length / COLS);
 const W = view === 'row' ? 1800 : 600, H = view === 'row' ? 700 : 440, CW = W * COLS, CH = H * ROWS;
 const cv = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
@@ -61,14 +62,15 @@ if (view === 'row') {
   const lab = document.createElement('div'); lab.className = 'lab'; lab.style.left = '8px'; lab.style.top = '8px';
   lab.innerHTML = models.map((x) => `${x.c.name.sv} <small>${x.riderT}</small>`).join(' · '); document.getElementById('wrap').append(lab);
 } else {
-  models.forEach((x, k) => {
+  const shots = view === 'trio' ? ['front', 'side', 'back'].map((v) => [models[0], v]) : models.map((x) => [x, view]);
+  shots.forEach(([x, v], k) => {
     for (const y of models) y.m.root.visible = y === x;
     const col = k % COLS, row = Math.floor(k / COLS), px = col * W, py = CH - (row + 1) * H;
-    const dir = new THREE.Vector3(...dirs[view] || dirs.front).normalize(), look = new THREE.Vector3(0, view === 'face' ? 1.95 : 1.55, view === 'face' ? -0.1 : 0);
-    cam.position.copy(look).addScaledVector(dir, view === 'game' ? 11 : view === 'face' ? 3.0 : 7.0); cam.lookAt(look);
+    const dir = new THREE.Vector3(...dirs[v] || dirs.front).normalize(), look = new THREE.Vector3(0, v === 'face' ? 1.95 : 1.55, v === 'face' ? -0.1 : 0);
+    cam.position.copy(look).addScaledVector(dir, v === 'game' ? 11 : v === 'face' ? 3.0 : 7.0); cam.lookAt(look);
     renderer.setViewport(px, py, W, H); renderer.setScissor(px, py, W, H); renderer.render(scene, cam);
     const lab = document.createElement('div'); lab.className = 'lab'; lab.style.left = px + 6 + 'px'; lab.style.top = row * H + 6 + 'px';
-    lab.innerHTML = `${x.c.name.sv} <small>${x.c.id} · figur ${x.riderT} tri / ${x.call} anrop · släde ${x.sledT} · tagY ${x.m.tagY ? x.m.tagY.toFixed(2) : '–'}</small>`;
+    lab.innerHTML = `${x.c.name.sv}${view === 'trio' ? ' – ' + v : ''} <small>${x.c.id} · figur ${x.riderT} tri / ${x.call} anrop · släde ${x.sledT} · tagY ${x.m.tagY ? x.m.tagY.toFixed(2) : '–'}</small>`;
     document.getElementById('wrap').append(lab);
   });
 }
