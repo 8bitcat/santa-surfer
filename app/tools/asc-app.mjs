@@ -263,7 +263,8 @@ async function betalpris() {
 }
 async function bygge() {
   const app = await appen(), v = await versionAv(app);
-  const b = (await alla(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3`)).find((x) => x.attributes.processingState === 'VALID');
+  // bara byggen till just den här versionen (annars kunde 1.0:s bygge kopplas till 1.1 medan 1.1:s bygge bearbetas)
+  const b = (await alla(`/v1/builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${encodeURIComponent(v.attributes.versionString)}&sort=-uploadedDate&limit=5`)).find((x) => x.attributes.processingState === 'VALID');
   if (!b) { console.log('- inget färdigt bygge i ASC än (Codemagic → TestFlight först)'); return false; }
   await call('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, { data: { type: 'builds', id: b.id } });
   console.log(`✓ bygge ${b.attributes.version} (${b.attributes.uploadedDate?.slice(0, 10)}) kopplat till ${v.attributes.versionString}`);
@@ -277,7 +278,7 @@ async function skicka() {
   const utkast = (await alla(`/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=50`)).filter((r) => r.attributes.state === 'READY_FOR_REVIEW');
   const rs = utkast[0] || (await call('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: rel('apps', app.id) } } })).data;
   // 2. versionen i utkastet
-  const items = await alla(`/v1/reviewSubmissions/${rs.id}/items?include=appStoreVersion,inAppPurchaseVersion&limit=50`);
+  const items = await alla(`/v1/reviewSubmissions/${rs.id}/items?include=appStoreVersion,inAppPurchaseVersion,appEvent&limit=50`);
   if (!items.some((i) => i.relationships?.appStoreVersion?.data?.id === v.id)) await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', rs.id), appStoreVersion: rel('appStoreVersions', v.id) } } });
   console.log(`✓ version ${v.attributes.versionString} i inskicket ${rs.id.slice(0, 8)}`);
   // 3. köpen som är redo – deras "versioner" läggs i SAMMA inskick som appversionen (reviewSubmissionItems med
@@ -293,6 +294,14 @@ async function skicka() {
     if (iInskick.has(iv.id)) { console.log(`✓ köp redan i inskicket: ${iap.attributes.productId}`); continue; }
     try { await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', rs.id), inAppPurchaseVersion: rel('inAppPurchaseVersions', iv.id) } } }); console.log(`✓ köp med i inskicket: ${iap.attributes.productId}`); }
     catch (e) { throw new Error(`köpet ${iap.attributes.productId} kunde inte läggas i inskicket – skickar INTE: ${e.message.replace(/\s+/g, ' ').slice(0, 400)}`); }
+  }
+  // 3b. händelser i appen (In-App Events, app/tools/asc-event.mjs) som är redo – i samma inskick (Apple tillåter ett öppet inskick åt gången)
+  const iEv = new Set(items.map((i) => i.relationships?.appEvent?.data?.id).filter(Boolean));
+  for (const ev of await alla(`/v1/apps/${app.id}/appEvents?limit=50`)) {
+    if (!['DRAFT', 'READY_FOR_REVIEW', 'REJECTED'].includes(ev.attributes.eventState)) continue;
+    if (iEv.has(ev.id)) { console.log(`✓ händelse redan i inskicket: ${ev.attributes.referenceName}`); continue; }
+    try { await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', rs.id), appEvent: rel('appEvents', ev.id) } } }); console.log(`✓ händelse med i inskicket: ${ev.attributes.referenceName}`); }
+    catch (e) { console.log(`- händelsen ${ev.attributes.referenceName} kom inte med (skickas separat): ${e.message.replace(/\s+/g, ' ').slice(0, 300)}`); }
   }
   // 4. skicka
   await call('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
