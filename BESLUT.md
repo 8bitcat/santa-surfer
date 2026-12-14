@@ -13,6 +13,11 @@
 - **Ljud:** glaciärens musik, ljud och röster ligger i GPU-kön (#38, långt bak). Spelet är tyst för de nya ljuden tills filerna finns och kommer med en senare självuppdatering.
 - **Kameran:** stannar minst 1,5 m ovan marken vid krön (var under marken ibland, gällde även Tomteland).
 
+- **Guide (regel i rules/appstore.md):** appen saknade guide. Nu 5 steg första gången (KÖR!, styra/volter, uppgraderingar, glaciären, uppdrag), «Hoppa över», och «Visa guiden» under Inställningar. Med i 0.5.1 och bygge 1.1 (3).
+- **Bygge 1.1 (3):** första uppladdningen stoppades av Apples API-gräns (429, nyckelns timkvot slut för alla sessioner). Bygget gjordes om med guiden inbakad och laddas upp med omförsök.
+- **Avbockat före inskick (APPLE-FEL.md + grundreglerna):** inskickskoll 0 fel; iPad 13"-bilder finns (6 per språk); Kina otillgängligt (174 länder); nya köp och händelsen i samma inskick; inga andras varumärken; egna menyer, korta vägar, lokala AI-ljud, lokala notiser, servernotiser, progression, köp, betygsfråga (js/rate.js), «Fler spel», stats8. Bonus 11 (händelse) och 12 (Game Center) klara; 13 (Product Page Optimization) görs efter släppet.
+- **Skärmbilderna i App Store** är kvar från 1.0 (visar riktigt spel, godkända). Nya glaciärbilder kan tas med i ett PPO-test senare.
+
 Provspelning (Playwright, `tools/e-test.mjs` sv och en, alla kontroller ✓):
 
 | Meny i glaciären | Karta | Uppdrag | Norrskensveckan | Butik |
