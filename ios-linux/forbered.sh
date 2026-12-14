@@ -35,6 +35,8 @@ tr -d '\r' < "$IOS/AppDelegate.swift" | sed -e 's/^@UIApplicationMain/@main/' \
 grep -q 'XtoolPluginer.klasser' "$UT/Sources/$APPNAMN/AppDelegate.swift" || { echo "hittade inte didFinishLaunching i AppDelegate.swift"; exit 1; }
 cp "$MALL/XtoolPluginer.swift" "$UT/Sources/$APPNAMN/"
 tr -d '\r' < "$IOS/SceneDelegate.swift" > "$UT/Sources/$APPNAMN/SceneDelegate.swift"
+# Game Center (EXPANSION.md E5): eget plugin i appens modul, så det läggs till i packageClassList här nedan
+tr -d '\r' < "$MALL/GameCenterPlugin.swift" > "$UT/Sources/$APPNAMN/GameCenterPlugin.swift"
 
 mkdir -p "$UT/plugins"
 for p in @capacitor-community/in-app-review @capacitor/app @capacitor/local-notifications @capacitor/push-notifications \
@@ -49,4 +51,14 @@ done
 
 mkdir -p "$UT/res"
 rsync -a "$IOS/public" "$IOS/capacitor.config.json" "$IOS/config.xml" "$UT/res/"
+# cap sync skriver packageClassList ur npm-pluginerna; Game Center-pluginet finns bara i appen, så det läggs till här
+python3 - "$UT/res/capacitor.config.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+c = json.load(open(p))
+l = c.setdefault('packageClassList', [])
+if 'GameCenterPlugin' not in l: l.append('GameCenterPlugin')
+json.dump(c, open(p, 'w'), indent='\t')
+PY
+grep -q '"GameCenterPlugin"' "$UT/res/capacitor.config.json" || { echo "GameCenterPlugin kom inte med i packageClassList"; exit 1; }
 echo "klart: $UT ($NAMN, $BUNDLE, version $VERSION, bygge $BUILD)"
