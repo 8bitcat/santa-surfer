@@ -16,6 +16,10 @@
 - **Guide (regel i rules/appstore.md):** appen saknade guide. Nu 5 steg första gången (KÖR!, styra/volter, uppgraderingar, glaciären, uppdrag), «Hoppa över», och «Visa guiden» under Inställningar. Med i 0.5.1 och bygge 1.1 (3).
 - **Bygge 1.1 (3):** första uppladdningen stoppades av Apples API-gräns (429, nyckelns timkvot slut för alla sessioner). Bygget gjordes om med guiden inbakad och laddas upp med omförsök.
 - **Avbockat före inskick (APPLE-FEL.md + grundreglerna):** inskickskoll 0 fel; iPad 13"-bilder finns (6 per språk); Kina otillgängligt (174 länder); nya köp och händelsen i samma inskick; inga andras varumärken; egna menyer, korta vägar, lokala AI-ljud, lokala notiser, servernotiser, progression, köp, betygsfråga (js/rate.js), «Fler spel», stats8. Bonus 11 (händelse) och 12 (Game Center) klara; 13 (Product Page Optimization) görs efter släppet.
+- **2026-12-14 18:07 – 1.1 (bygge 3) inskickad**, inskick c3dd1968-c824-4765-8ea9-ffd57a40de9d (version + Norrskenspaketet, Frostspåren, Upptäckarlådan), AFTER_APPROVAL. TestFlight: bygge 3 IN_BETA_TESTING, Carl INSTALLED.
+- **Händelsen Norrskensveckan** (6847217499) gick inte att lägga i samma inskick: Apple kräver deepLink och appen saknar URL-schema. Att dra tillbaka 1.1 för ett schema är förbjudet, så länken går till webbspelet `https://8bitcat.github.io/santa-surfer/?open=event`, som öppnar händelsen (0.5.2). Inskickad separat 18:08, inskick 44687410-454a-44f0-9ac2-0a58b1538704. **Nästa bygge: lägg till `santasurfer://` och byt länken.**
+- **Servernotisen «Ny värld öppen!»** är inte skickad: torrkörningen 18:10 gav 0 spelare (spelet kom ut 13 dec, ingen har varit borta 3 dagar). Spelets lokala påminnelser efter 3 och 7 dagar säger redan «Ny värld öppen». Kör `node tools/nyhet.mjs --skicka` från 17 dec (08–21).
+- Ett tomt utkast (035b31c0) ligger kvar i App Store Connect. Apple tillåter inte att det avbryts, och det återanvänds vid nästa inskick.
 - **Skärmbilderna i App Store** är kvar från 1.0 (visar riktigt spel, godkända). Nya glaciärbilder kan tas med i ett PPO-test senare.
 
 Provspelning (Playwright, `tools/e-test.mjs` sv och en, alla kontroller ✓):
