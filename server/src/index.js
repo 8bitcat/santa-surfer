@@ -6,13 +6,14 @@
 //   POST /registrera, /token, /van/lagg-till, /van/ta-bort, /van/lista, /inne, /bjud, /present, /brevlada,
 //        /forsta-vinst                                     → Durable Objecten «Hub» (en enda, SQLite)
 //   POST /test/stada {nyckel, koder:[kod]}                 → tar bort testspelare (bara med hemligheten TEST_NYCKEL)
+//   POST /admin/nyhet {nyckel, id, sv, en, minDagar, torr} → en nyhets-push till spelare som varit borta (ADMIN_NYCKEL)
 //   GET  /                                                 → {ok, tjanst} (för curl och övervakning)
 //
 // Identitet: spelet skapar `hemlig` (32 hex). Servern sparar bara sha256(hemlig) och ger spelaren en vänkod.
 // Push: Hubben räknar ut vilka notiser som ska gå och lämnar dem till Workern, som skickar dem till Apple efter
 // svaret (ctx.waitUntil). Token som Apple inte känner igen tas bort ur Hubben. Med `vanta: true` i kroppen väntar
 // Workern in Apples svar och lägger dem i svaret som `push` (för testet).
-// Hemligheter: APNS_KEY (Apples .p8), TEST_NYCKEL. Variabler: TEAM_ID, APNS_KEY_ID, TOPIC, APNS_HOST (bara test).
+// Hemligheter: APNS_KEY (Apples .p8), TEST_NYCKEL, ADMIN_NYCKEL. Variabler: TEAM_ID, APNS_KEY_ID, TOPIC, APNS_HOST (bara test).
 import { DurableObject } from 'cloudflare:workers';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
@@ -24,6 +25,7 @@ const RUM_RE = /^[A-Z]{4}$/;                             // samma rumskoder som 
 const MAX_VANNER = 100, MAX_BJUD_TIMME = 20, MAX_TOKENS = 5, MAX_LADA = 100;
 const PRESENT_MYNT = 100, VERV_MYNT = 500, MAX_VERV = 10;
 const INNE_S = 120, TYST_S = 30 * 60, INNE_SPARR_MS = 3 * 3600e3;
+const NYHET_RE = /^[a-z0-9_-]{1,40}$/i, NYHET_MAX = 40;   // /admin/nyhet: id och högst 40 telefoner per anrop
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -110,6 +112,30 @@ export default {
     if (url.pathname === '/test/stada') {
       if (!env.TEST_NYCKEL || String(d.nyckel || '') !== env.TEST_NYCKEL) return svar({ ok: false, fel: 'fel nyckel' }, 403);
       return svar({ ok: true, ...(await hub.stada((Array.isArray(d.koder) ? d.koder : []).map(kodRen).filter((k) => KOD_RE.test(k)))) });
+    }
+    if (url.pathname === '/admin/nyhet') {
+      // en nyhet (t.ex. ny värld i en OTA-uppdatering) till spelare som inte varit inne på minDagar dagar, en gång per
+      // spelare och nyhet, aldrig 21–08 svensk tid. Högst `max` telefoner per anrop (gratisnivåns gräns för utgående
+      // anrop) – svaret har `kvar`, så den som anropar fortsätter tills kvar = 0 (tools/nyhet.mjs gör det).
+      if (!env.ADMIN_NYCKEL || String(d.nyckel || '') !== env.ADMIN_NYCKEL) return svar({ ok: false, fel: 'fel nyckel' }, 403);
+      const id = String(d.id || ''), sv = ren(d.sv, 178), en = ren(d.en, 178), torr = d.torr === true;
+      if (!NYHET_RE.test(id)) return svar({ ok: false, fel: 'id: 1–40 tecken a–z, 0–9, _ eller -' }, 400);
+      if (!sv || !en) return svar({ ok: false, fel: 'sv och en (notistexterna) krävs' }, 400);
+      const minDagar = d.minDagar === undefined ? 3 : Number(d.minDagar);
+      if (!Number.isFinite(minDagar) || minDagar < 0 || minDagar > 365) return svar({ ok: false, fel: 'minDagar: 0–365' }, 400);
+      const max = Math.max(1, Math.min(NYHET_MAX, Math.floor(Number(d.max) || NYHET_MAX)));
+      const koder = Array.isArray(d.koder) ? d.koder.map(kodRen).filter((k) => KOD_RE.test(k)) : null;   // bara de här (test)
+      const nu = Date.now();
+      if (!torr && natt(nu)) {
+        return svar({ ok: false, fel: `nattspärr: ingen push 21–08 svensk tid (klockan är ${fmtTim.format(new Date(nu))} i Sverige) – skicka efter 08.00, eller prova med torr: true` }, 409);
+      }
+      const r = await hub.nyhet({ id, sv, en, minDagar, torr, max, koder }, nu);
+      if (!torr && r.push.length) {
+        const res = await skickaAlla(env, hub, r.push);
+        r.body.apple = { ok: res.filter((x) => x.status === 200).length, fel: res.filter((x) => x.status !== 200).length };
+        if (d.vanta === true) r.body.push = res;
+      }
+      return svar({ ok: true, natt: natt(nu), ...r.body });
     }
     if (!VAGAR.has(url.pathname)) return svar({ ok: false, fel: 'okänd adress' }, 404);
     const r = await hub.anrop(url.pathname, d, Date.now());
@@ -290,6 +316,32 @@ export class Hub extends DurableObject {
       }
     }
     return fel('okänd adress', 404);
+  }
+
+  // /admin/nyhet: spelare med telefon vars senaste hjärtslag (eller registrering, om de aldrig skickat /inne) är minst
+  // minDagar gammalt och som inte redan fått nyheten `id` (sparr typ 'nyhet', fran = id). torr = bara räkna.
+  // Svar {body: {spelare, telefoner, redan, kvar[, skickade]}, push}. Spärren sätts när pushen lämnas till Workern.
+  nyhet({ id, sv, en, minDagar, torr, max, koder }, nu) {
+    const grans = nu - minDagar * 86400e3;
+    let kandidater = this.rader(`SELECT s.kod FROM spelare s WHERE COALESCE(s.inne_t, s.skapad) <= ?
+      AND EXISTS (SELECT 1 FROM tokens t WHERE t.kod = s.kod) ORDER BY COALESCE(s.inne_t, s.skapad)`, grans).map((r) => r.kod);
+    if (koder) { const k = new Set(koder); kandidater = kandidater.filter((x) => k.has(x)); }
+    const redan = new Set(this.rader("SELECT till FROM sparr WHERE typ = 'nyhet' AND fran = ?", id).map((r) => r.till));
+    const ny = kandidater.filter((k) => !redan.has(k));
+    const tel = (k) => this.rader('SELECT token, lang FROM tokens WHERE kod = ?', k);
+    const telefoner = ny.reduce((n, k) => n + tel(k).length, 0);
+    const bas = { id, minDagar, spelare: ny.length, telefoner, redan: kandidater.length - ny.length };
+    if (torr) return { body: { torr: true, ...bas, kvar: ny.length }, push: [] };
+    const push = [];
+    let skickade = 0;
+    for (const k of ny) {
+      const t = tel(k);
+      if (push.length && push.length + t.length > max) break;
+      this.sql.exec("INSERT OR REPLACE INTO sparr (typ, fran, till, v) VALUES ('nyhet', ?, ?, ?)", id, k, String(nu));
+      for (const x of t) push.push({ till: k, token: x.token, body: x.lang === 'sv' ? sv : en, collapse: `nyhet-${id}`, data: { typ: 'nyhet', id } });
+      skickade++;
+    }
+    return { body: { ...bas, skickade, kvar: ny.length - skickade }, push };
   }
 
   // token som Apple inte känner igen

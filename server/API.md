@@ -34,6 +34,23 @@ Förtydliganden:
   full brevlåda).
 - Alla anrop tar också `vanta: true` (bara för test): svaret får `push:[{till, typ, status, reason}]` med Apples svar.
 - `/test/stada {nyckel, koder}` tar bort testspelare – bara med hemligheten `TEST_NYCKEL`, annars 403.
+
+## Nyheter till spelare som varit borta (`/admin/nyhet`, EXPANSION.md E6)
+
+`POST /admin/nyhet {nyckel, id, sv, en, minDagar?: 3, torr?: false, max?: 40, koder?: [kod]}` – bara med hemligheten
+`ADMIN_NYCKEL` (annars 403). Nyckeln ligger i `.secrets/admin-nyckel.txt` (gitignorerad) och sätts med
+`bash tools/server-deploy.sh --admin`. Skicka med `node tools/nyhet.mjs` (torrkörning) / `node tools/nyhet.mjs --skicka`.
+
+- Mottagare: spelare med minst en telefon vars senaste hjärtslag (`/inne`; den som aldrig skickat ett räknas från
+  registreringen) är **minst `minDagar` dagar** gammalt (0–365) och som **inte redan fått nyheten `id`**
+  (`id` = 1–40 tecken `a–z 0–9 _ -`; spärren `sparr` typ `nyhet`, `fran` = id). En spelare får samma nyhet högst en gång.
+- Text: `sv` till telefoner med `lang` sv, annars `en` (högst 178 tecken var). Push `{typ:'nyhet', id}`, collapse `nyhet-<id>`.
+- **Aldrig 21–08 svensk tid**: då svarar servern `409 {fel:"nattspärr: …"}` (torrkörning går alltid, svaret har `natt`).
+- `torr: true` skickar inget och sparar inget: `{torr, spelare, telefoner, redan, kvar}`.
+- Annars högst `max` (≤ 40) telefoner per anrop (gratisnivåns gräns för utgående anrop): `{spelare, telefoner, redan,
+  skickade, kvar, apple:{ok, fel}}` – anropa igen tills `kvar` = 0 (`tools/nyhet.mjs` gör det). `vanta: true` lägger
+  Apples svar per telefon i `push`. `koder` begränsar mottagarna till de vänkoderna (för `test.mjs`).
+- 400 vid ogiltigt `id`, saknad text eller `minDagar` utanför 0–365.
 - Finns inte (fanns i Knuffrakan): `/lopp` (vänstreak) → 404.
 
 ## Relä för rummen (oförändrat, `js/net.js`)
@@ -51,7 +68,7 @@ Förtydliganden:
 
 Topic `io.eightbitcat.santasurfer`, produktion (`api.push.apple.com`). Varje push har
 `aps.alert {title:'Santa Surfer', body}`, `sound: 'default'`, `apns-collapse-id` per typ+avsändare och egna fält `typ`
-(`van`|`inne`|`bjud`|`present`) och vid behov `open` (`'rum'`|`'brevlada'`), `rum`, `kod`.
+(`van`|`inne`|`bjud`|`present`|`nyhet`) och vid behov `open` (`'rum'`|`'brevlada'`), `rum`, `kod`.
 
 | typ | sv | en |
 |---|---|---|
@@ -64,7 +81,8 @@ Topic `io.eightbitcat.santasurfer`, produktion (`api.push.apple.com`). Varje pus
 
 ```bash
 bash tools/server-deploy.sh             # ny kod (Git Bash)
-bash tools/server-deploy.sh --secrets   # första gången: APNS_KEY och TEST_NYCKEL
+bash tools/server-deploy.sh --secrets   # första gången: APNS_KEY, TEST_NYCKEL och ADMIN_NYCKEL
+bash tools/server-deploy.sh --admin     # ny kod + ADMIN_NYCKEL (för /admin/nyhet)
 cd server && node test.mjs              # mot https://santasurfer.8bitcat.io (städar sina testspelare)
 node test.mjs https://santasurfer.pixelcity-kbk-push.workers.dev
 npm run dev & node test.mjs http://127.0.0.1:8799   # lokalt: ingen APNS_KEY, ingen städning

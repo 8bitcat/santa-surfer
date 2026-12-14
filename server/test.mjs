@@ -3,6 +3,7 @@
 //   node test.mjs https://santasurfer.pixelcity-kbk-push.workers.dev
 //   node test.mjs http://127.0.0.1:8799                         # mot `npm run dev` (ingen APNS_KEY, ingen städning)
 // Testspelarna tas bort på slutet med /test/stada (nyckeln i C:\Users\palss\.secrets\santasurfer-test.txt).
+// /admin/nyhet provas bara mot testspelarna (koder) med adminnyckeln i ../.secrets/admin-nyckel.txt.
 // Push-tokens är påhittade: Apple svarar BadDeviceToken (400), och servern glömmer dem.
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -12,6 +13,8 @@ const WSBAS = BAS.replace(/^http/, 'ws');
 const LOKAL = /\/\/(127\.0\.0\.1|localhost)[:/]/.test(BAS + '/');
 let NYCKEL = '';
 try { NYCKEL = readFileSync('C:/Users/palss/.secrets/santasurfer-test.txt', 'utf8').trim(); } catch { /* ingen städning */ }
+let ADMIN = '';   // /admin/nyhet (tools/server-deploy.sh --admin skapar den)
+try { ADMIN = readFileSync(new URL('../.secrets/admin-nyckel.txt', import.meta.url), 'utf8').trim(); } catch { /* bara 403-provet */ }
 
 let antalOk = 0, antalFel = 0;
 const ok = (v, text) => { console.log((v ? '✓ ' : '✗ ') + text); if (v) antalOk++; else antalFel++; };
@@ -142,6 +145,30 @@ try {
   ok(r.status === 200 && r.j.borttagna === true, `A skickar tom token → ${JSON.stringify(r.j)}`);
   r = await api('/van/lagg-till', { hemlig: C.h, kod: A.kod, vanta: true });
   ok(r.status === 200 && !r.j.push, `C lägger till A → ingen push (A har inga telefoner kvar): ${pushText(r.j.push)}`);
+
+  // ---------- /admin/nyhet (bara testspelarna: koder, så att inga riktiga spelare får något) ----------
+  console.log('\n— Nyhet till spelare som varit borta (/admin/nyhet)');
+  const nyhet = { id: 'test-' + randomBytes(4).toString('hex'), sv: 'Testnyhet 🌌', en: 'Test news 🌌', minDagar: 0, koder: [A.kod, B.kod, C.kod] };
+  ok((await api('/admin/nyhet', { ...nyhet, nyckel: 'fel', torr: true })).status === 403, '/admin/nyhet med fel nyckel → 403');
+  if (ADMIN) {
+    await nyToken(B); await nyToken(C, 'en');
+    ok((await api('/admin/nyhet', { ...nyhet, nyckel: ADMIN, id: 'å ä' , torr: true })).status === 400, 'ogiltigt id → 400');
+    r = await api('/admin/nyhet', { ...nyhet, nyckel: ADMIN, minDagar: 3, torr: true });
+    ok(r.status === 200 && r.j.torr && r.j.spelare === 0, `minDagar 3: testspelarna var nyss inne → ${r.j.spelare} spelare`);
+    r = await api('/admin/nyhet', { ...nyhet, nyckel: ADMIN, torr: true });
+    ok(r.status === 200 && r.j.torr && r.j.spelare === 2 && r.j.telefoner === 2 && r.j.redan === 0 && !r.j.push,
+      `torrkörning minDagar 0: ${r.j.spelare} spelare, ${r.j.telefoner} telefoner (A har ingen telefon), inget skickat`);
+    r = await api('/admin/nyhet', { ...nyhet, nyckel: ADMIN, vanta: true });
+    if (natt) ok(r.status === 409 && /nattspärr/.test(r.j.fel || ''), `nattspärr: skicka vägras → ${r.status} «${r.j.fel}»`);
+    else {
+      const till = new Set((r.j.push || []).map((x) => x.till));
+      ok(r.status === 200 && r.j.skickade === 2 && r.j.kvar === 0 && till.has(B.kod) && till.has(C.kod) && r.j.push.every((x) => x.typ === 'nyhet') && appleSvarade(r.j.push),
+        `skickad till B och C: ${pushText(r.j.push)}`);
+      await nyToken(B); await nyToken(C, 'en');
+      r = await api('/admin/nyhet', { ...nyhet, nyckel: ADMIN, torr: true });
+      ok(r.status === 200 && r.j.spelare === 0 && r.j.redan === 2, `samma nyhet igen → ${r.j.spelare} spelare, ${r.j.redan} har redan fått den`);
+    }
+  } else console.log('(ingen adminnyckel i .secrets/admin-nyckel.txt – bara 403-provet)');
 } catch (e) {
   ok(false, 'undantag: ' + (e.stack || e));
 }

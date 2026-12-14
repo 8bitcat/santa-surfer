@@ -8,5 +8,7 @@ app/store/raw/
 tools/out/
 *.log
 audio-pack.js
+.secrets/
+.smoke/
 
 .vscode/
