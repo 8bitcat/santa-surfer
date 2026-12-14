@@ -437,6 +437,8 @@ function camFollow(dt, snap) {
   }
   const k = snap ? 1 : 1 - Math.exp(-dt * 7), ky = snap ? 1 : 1 - Math.exp(-dt * (run ? (R.air ? 6 : 3.5) : 7));
   G.camPos.x += (want.x - G.camPos.x) * k; G.camPos.z += (want.z - G.camPos.z) * k; G.camPos.y += (want.y - G.camPos.y) * ky;
+  // där backen blir brant in mot ett krön kan kameran hamna under marken bakom åkaren (då fylls nedre halvan med himmel)
+  if (run) G.camPos.y = Math.max(G.camPos.y, hAt(G.T, Math.max(0, R.s - back)) + 1.5);
   G.camLook.lerp(look, snap ? 1 : 1 - Math.exp(-dt * 6));
   camera.position.copy(G.camPos);
   if (G.shake > 0) { camera.position.x += (Math.random() - 0.5) * G.shake; camera.position.y += (Math.random() - 0.5) * G.shake; G.shake = Math.max(0, G.shake - dt * 1.5); }
@@ -614,7 +616,7 @@ function renderMenu() {
     $('lvlStars').innerHTML = starsHtml(W.stars[L] || 0);
     $('lvlPrev').disabled = L <= 1; $('lvlNext').disabled = L >= W.level;
     const allFin = (W.stars[W2_N] || 0) >= 1, su = Object.entries(SUIT_W2).find(([i, lv]) => !(W.stars[lv] >= 1) && !save.kop.allsuits);
-    $('goal').innerHTML = (allFin ? t('w2Done') : `<b>${t('next')}:</b> ${t('nextW2', { n: W.level, m: w2Len(W.level) })}`) + ` · ${t('orbsN', { n: W.orbs.length })}` + (su && !allFin ? ` · 🎅 ${t('suits')[su[0]]}: ${t('suitW2', { n: su[1] })}` : '');
+    $('goal').innerHTML = (allFin ? t('w2Done') : `<b>${t('next')}:</b> ${t('nextW2', { n: W.level, m: w2Len(W.level) })}`) + ` · ${t('orbsN', { n: W.orbs.length })}` + (su && !allFin ? ` · 🎅 ${t('unlockW2', { suit: t('suits')[su[0]], n: su[1] })}` : '');
   } else {
     $('lvlName').textContent = t('level', { n: L }); $('lvlFace').textContent = tr.face;
     $('lvlInfo').textContent = `${tr.name} · ${levelLength(L)} m`;
@@ -626,7 +628,7 @@ function renderMenu() {
   }
   // världsknappen under loggan: byt mellan Tomteland och Norrskensglaciären («NY!» tills glaciären är besökt)
   { const b = $('btnWorld'), open = w2Open();
-    b.innerHTML = W2 ? `🎄 ${t('w1Name')}` : `${open ? '🌌' : '🔒'} ${t('w2Name')}${open && !W.seen ? ` <i class="newtag">${t('newTag')}</i>` : ''}`;
+    b.innerHTML = W2 ? `⇄ 🎄 ${t('w1Name')}` : `${open ? '🌌' : '🔒'} ${t('w2Name')}${open && !W.seen ? ` <i class="newtag">${t('newTag')}</i>` : ''}`;
     b.classList.toggle('lockd', !open); b.classList.toggle('glow', open && !W2); }
   checkMissions(); $('missionBadge').hidden = !missionsReady();
   { const es = eventState(); $('evBanner').hidden = !es; if (es) $('evBanner').innerHTML = `${t('evBanner')} <small>${t('evDay', { d: es.day })}</small>${es.gift || (es.done && !es.claimed) ? '<i class="badge">!</i>' : ''}`; }
