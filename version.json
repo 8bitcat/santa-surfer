@@ -1,6 +1,6 @@
 {
-  "version": "0.5.0",
-  "title": "Norrskensglaciären",
-  "zip": "app-paket/santasurfer-0.5.0.zip",
-  "sha256": "863c7cd941702e5752f0c953578fd1d0b119c85eb98706df15982610e7ececb2"
+  "version": "0.5.1",
+  "title": "Norrskensglaciären + guiden",
+  "zip": "app-paket/santasurfer-0.5.1.zip",
+  "sha256": "621524cd845b62e0392a09b105b4bba0808af882c7dc071188a3df6a76680e5d"
 }
