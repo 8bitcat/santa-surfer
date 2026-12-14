@@ -614,7 +614,7 @@ function renderMenu() {
     $('lvlStars').innerHTML = starsHtml(W.stars[L] || 0);
     $('lvlPrev').disabled = L <= 1; $('lvlNext').disabled = L >= W.level;
     const allFin = (W.stars[W2_N] || 0) >= 1, su = Object.entries(SUIT_W2).find(([i, lv]) => !(W.stars[lv] >= 1) && !save.kop.allsuits);
-    $('goal').innerHTML = (allFin ? t('w2Done') : `<b>${t('next')}:</b> ${t('nextW2', { n: W.level, m: w2Len(W.level) })}`) + ` · ${t('orbsN', { n: W.orbs.length })}` + (su && !allFin ? ` · 🎅 ${t('unlockAt', { suit: t('suits')[su[0]], n: '❄' + su[1] })}` : '');
+    $('goal').innerHTML = (allFin ? t('w2Done') : `<b>${t('next')}:</b> ${t('nextW2', { n: W.level, m: w2Len(W.level) })}`) + ` · ${t('orbsN', { n: W.orbs.length })}` + (su && !allFin ? ` · 🎅 ${t('suits')[su[0]]}: ${t('suitW2', { n: su[1] })}` : '');
   } else {
     $('lvlName').textContent = t('level', { n: L }); $('lvlFace').textContent = tr.face;
     $('lvlInfo').textContent = `${tr.name} · ${levelLength(L)} m`;
@@ -1186,10 +1186,11 @@ const smoke = (at, kind) => spray.emit(at, { x: 0, y: 3.2, z: 0 }, kind === 'smo
 
 // ---------- huvudloopen ----------
 let last = performance.now(), netT = 0;
+const SNABB = Math.min(8, +(new URLSearchParams(location.search).get('snabb') || 1)) || 1;   // provspelningen: ?snabb=6 spolar fysiken
 const STEP = 1 / 120;
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = Math.min(0.05, (now - last) / 1000); last = now; G.t += dt;
+  let dt = Math.min(0.05, (now - last) / 1000) * SNABB; last = now; G.t += dt;
   if (G.mode === 'count') {
     G.count -= dt; const n = Math.ceil(G.count);
     if (n !== G.lastCount && n >= 0) { G.lastCount = n; if (n > 0) { flash(String(n), 0.8, 'count'); AU.sfx.count(false); } }

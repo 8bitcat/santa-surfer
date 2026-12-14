@@ -63,7 +63,7 @@ const D = {
     // Norrskensglaciären (0.5.0 / 1.1)
     lockedW2: 'Gå i mål på glaciärbana {n} först', bear: 'Isbjörnen!', w1Name: 'Tomteland', w2Name: 'Norrskensglaciären', w2Short: 'Glaciären', w2Level: 'Glaciär {n}', newTag: 'NY!',
     w2Lock: 'Gå i mål på bana 5 så öppnas Norrskensglaciären – 15 nattbanor under norrskenet. Eller öppna den direkt med Norrskenspaketet.',
-    w2Hint: 'Varje glaciärbana har en norrskenskula högt över ett hopp. Ta alla 15 för {c} mynt och glitterspåret Polarljus!',
+    w2Hint: 'Varje glaciärbana har en norrskenskula som svävar vid ett hopp – sikta rätt! Ta alla 15 för {c} mynt och glitterspåret Polarljus!',
     w2Opened: '🌌 Ny värld öppen: Norrskensglaciären!', w2Done: 'Hela glaciären klar! Jaga tre stjärnor och alla kulor.', nextW2: 'Gå i mål på glaciärbana {n} ({m} m)',
     orbGot: '🔮 Norrskenskula {n}/15!', orbAll: '💎 Hela samlingen! +{c} mynt och glitterspåret Polarljus', orbsN: '🔮 {n}/15', orbHave: '🔮 Kulan tagen', orbMiss: '🔮 Kulan kvar',
     suitW2: 'Glaciärbana {n}', polarHow: 'Norrskenspaketet', meetAtW2: 'Möts på glaciärbana {n}',
@@ -141,7 +141,7 @@ const D = {
     // Aurora Glacier (0.5.0 / 1.1)
     lockedW2: 'Finish glacier level {n} first', bear: 'Polar bear!', w1Name: 'Santaland', w2Name: 'Aurora Glacier', w2Short: 'Glacier', w2Level: 'Glacier {n}', newTag: 'NEW!',
     w2Lock: 'Finish level 5 to open the Aurora Glacier – 15 night levels under the northern lights. Or open it right away with the Aurora Pack.',
-    w2Hint: 'Every glacier level hides an aurora orb high above a jump. Grab all 15 for {c} coins and the Polar light glitter trail!',
+    w2Hint: 'Every glacier level has an aurora orb floating at a jump – aim well! Grab all 15 for {c} coins and the Polar light glitter trail!',
     w2Opened: '🌌 New world open: Aurora Glacier!', w2Done: 'The whole glacier is done! Hunt three stars and every orb.', nextW2: 'Finish glacier level {n} ({m} m)',
     orbGot: '🔮 Aurora orb {n}/15!', orbAll: '💎 Full collection! +{c} coins and the Polar light trail', orbsN: '🔮 {n}/15', orbHave: '🔮 Orb collected', orbMiss: '🔮 Orb still out there',
     suitW2: 'Glacier level {n}', polarHow: 'Aurora Pack', meetAtW2: 'Meet on glacier level {n}',
