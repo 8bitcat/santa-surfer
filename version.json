@@ -1,6 +1,6 @@
 {
-  "version": "0.4.1",
-  "title": "statistik, betygsfrågan, fler spel och rutor som går att skrolla",
-  "zip": "app-paket/santasurfer-0.4.1.zip",
-  "sha256": "0b78d97ed0e7d0d25f0d45a60a7edf7f951882ee9ca66c393398e57900a37145"
+  "version": "0.5.0",
+  "title": "Norrskensglaciären",
+  "zip": "app-paket/santasurfer-0.5.0.zip",
+  "sha256": "863c7cd941702e5752f0c953578fd1d0b119c85eb98706df15982610e7ececb2"
 }
