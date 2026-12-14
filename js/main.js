@@ -1272,6 +1272,7 @@ function openFromNotice(d = {}) {
   else if ((d.open === 'rum' || d.rum) && d.rum) joinRoom(d.rum);
   else if (d.open === 'friends') openPanel('friends');
   else if (d.open === 'aurora') openPanel('aurora');
+  else if (d.open === 'event' && eventState()) openPanel('event');
   else if (d.open === 'play' && !streakState().today) openPanel('streak');
 }
 startNotify(openFromNotice);
@@ -1286,11 +1287,13 @@ function takeMail() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { FR.mailbox?.()?.then?.(takeMail); }, 1500); });
 // länkar: ?rum=ABCD öppnar rummet (inbjudan), ?van=KOD lägger till vännen (friends.js sparar den)
-(() => { const q = new URLSearchParams(location.search), r = q.get('rum'); if (r && /^[A-Za-z]{4}$/.test(r)) setTimeout(() => joinRoom(r), 600); })();
+(() => { const q = new URLSearchParams(location.search), r = q.get('rum'); if (r && /^[A-Za-z]{4}$/.test(r)) setTimeout(() => joinRoom(r), 600);
+  // ?open=event|aurora: App Store-händelsens länk (Norrskensveckan) öppnar händelsen eller glaciärkartan
+  const o = q.get('open'); if (o === 'event' || o === 'aurora') setTimeout(() => { if (o === 'event' && !eventState()) openFromNotice({ open: 'aurora' }); else openFromNotice({ open: o }); }, 1600); })();
 // dagens gåva visas själv en gång om dagen (inte första gången spelet startas – då ska man åka direkt)
 setTimeout(() => { if (G.mode === 'menu' && !panel && save.races > 0 && dailyState().ready) openPanel('daily'); }, 900);
 // guiden: visas första gången spelet startas (ingen lopp körda), kan hoppas över och öppnas igen under Inställningar
-setTimeout(() => { if (G.mode === 'menu' && !panel && !save.races && !save.hints.guide && !/[?&](testkop|nog)=/.test(location.search)) showGuide(); }, 1400);
+setTimeout(() => { if (G.mode === 'menu' && !panel && !save.races && !save.hints.guide && !/[?&](testkop|nog|open)=/.test(location.search)) showGuide(); }, 1400);
 
 // ---- guiden (3–6 steg som pekar på de riktiga knapparna) ----
 const GUIDE = [['#btnPlay', 'gStep1'], [null, 'gStep2', '👆↔️  👆⬆️'], ['#ups', 'gStep3'], ['#btnWorld', 'gStep4'], ['#btnMissions', 'gStep5']];
