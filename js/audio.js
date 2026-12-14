@@ -21,9 +21,11 @@ const SFX = {
   levelup: [['levelup'], 0.55], cheer: [['cheer'], 0.5], horn: [['horn'], 0.5], chains: [['chains'], 0.5],
   jingle: [['jingle'], 0.5], crumble: [['crumble'], 0.55], cashreg: [['cashreg'], 0.5], bonk: [['bonk'], 0.6],
   slide: [['slide'], 0.5],
+  // Norrskensglaciären (2026-12-14)
+  orb: [['orb'], 0.55], bear: [['bear'], 0.6], unlock: [['unlock'], 0.6], icecrack: [['icecrack'], 0.6],
 };
 const LOOPS = ['wind', 'runners', 'drift', 'chug', 'sparkle', 'airglide'];
-const SONGS = ['menu', 'race'];
+const SONGS = ['menu', 'race', 'aurora'];
 const buf = {};            // fil → AudioBuffer (null = gick inte att ladda)
 const pending = {};        // fil → Promise
 const url = (p) => new URL(p, document.baseURI).href;
@@ -224,6 +226,11 @@ export const sfx = {
   cashreg: () => play('cashreg') || synth.cashreg(),            // köp i butiken
   bonk: () => play('bonk', jitter(0.06)) || synth.bonk(),
   slide: () => play('slide', jitter(0.06)) || synth.slide(),    // sladd i snön
+  // Norrskensglaciären: ingen syntreserv, tyst tills filen finns
+  orb: () => { play('orb'); },                                  // norrskenskula upplockad
+  bear: (pan = 0) => { play('bear', jitter(0.05), 1, pan); },  // isbjörnen fnyser/morrar
+  unlock: () => { play('unlock'); },                            // ny värld upplåst
+  icecrack: () => { play('icecrack', jitter(0.06)); },          // isen knakar under släden
 };
 
 // ---- röster ----------------------------------------------------------------------------------------
@@ -240,6 +247,11 @@ export const VOICE = {
   frost: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
   mor: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
   knackare: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  // Norrskensglaciären (2026-12-14)
+  isbjorn: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  uggla: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  alva: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  frostjatte: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
 };
 const VOICE_KEY = 'santasurfer.voices';
 export let voicesOn = (() => { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; } })();
@@ -287,16 +299,28 @@ export function say(char, kind, opts = {}) {
 
 // ---- musik ---------------------------------------------------------------------------------------
 let want;                  // önskad låt innan unlock() (undefined = ingen önskan)
-let cur = null, curName = null, token = 0;
+let cur = null, curName = null, curFile = null, token = 0;
+let theme = 'jul';
 const FADE = 1.2;
+// Loppmusiken följer världen: tema 'norr' (Norrskensglaciären) spelar aurora.m4a, annars race.m4a.
+// music('race') väljer själv rätt fil; saknas aurora.m4a spelas race.m4a.
+const songFile = (n) => (n === 'race' && theme === 'norr' ? 'aurora' : n);
+const songLoad = (f) => load('m_' + f, `audio/music/${f}.m4a`);
+export function setTheme(t) {
+  theme = t === 'norr' ? 'norr' : 'jul';
+  if (!ac) return;
+  if (theme === 'norr') songLoad('aurora');   // ladda i förväg, så att loppet startar med rätt låt
+  if (curName) music(curName);                // loppmusiken spelar redan: tona över till världens låt
+}
 export function music(name) {
   if (name && !SONGS.includes(name)) name = null;
   if (!ac) { want = name || null; return; }
-  if (name === curName) return;
-  curName = name; const my = ++token, t = ac.currentTime;
+  const file = name ? songFile(name) : null;
+  if (file === curFile) return;
+  curName = name; curFile = file; const my = ++token, t = ac.currentTime;
   if (cur) { const o = cur; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0, t + FADE); try { o.src.stop(t + FADE + 0.05); } catch { } cur = null; }
-  if (!name) return;
-  load('m_' + name, `audio/music/${name}.m4a`).then((b) => {
+  if (!file) return;
+  songLoad(file).then((b) => b || (file !== name ? songLoad(name) : null)).then((b) => {
     if (!b || my !== token) return;
     const src = ac.createBufferSource(), g = ac.createGain(), t0 = ac.currentTime; src.buffer = b; src.loop = true;
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + FADE);
