@@ -1,5 +1,30 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+## 2026-12-15 – Version 1.2 Pepparkaksbergen (Kontrolltornet start-1797341228178, session santa-surfer-e5), plan i EXPANSION-3.md
+
+- **Värld 3 (E1–E3):** Pepparkaksbergen med 15 solnedgångsbanor (svårighet 11–25), fyra rivaler (Marsipangrisen, Polkagrisen,
+  Sockerfén, Pepparkakskungen som boss), marsipangrisar över banan, ett guldhjärta per bana (alla 15 ger 25 000 mynt och
+  Sockerglitter), tre tomtar och tre glitterspår. Öppnas efter glaciärbana 5 eller Tomteland bana 15, eller med köpet.
+  Balans (`tools/w3-balance.mjs`): den skickliga datortomten går i mål 6/6 på alla 15, den medelbra 6/6 utom bana 7 (3/6).
+- **Köp (E4), priser på spelets trappa:** Pepparkakspaketet $2.99 (som Norrskenspaketet), Godisglitter $1.99 (som Frostglitter),
+  Tomtens skattkammare $19.99 med 80 000 mynt. Det sista är grundregel G3 (ett köp på minst $19.99), som spelet saknade. Det
+  har märket «Bäst», som flyttades från 30 000-paketet. Inga priser på köp som redan är ute har ändrats.
+- **Game Center (E5):** 5 nya prestationer à 20 poäng, så att summan blir exakt Apples tak på 1000 (900 + 100), och topplistan
+  Pepparkaksstjärnor. Uppdraget «Lås upp alla 12 rivaler» står kvar som det är: prestationen är redan ute, och 12 av 16 räcker.
+- **Händelsen:** Pepparkaksfesten 7–21 jan 2027 (direkt efter Norrskensveckan), både i spelet och som In-App Event med
+  länken `santasurfer://event`.
+- **Svenska tomtenamn som hela ord** (Pepparkakstomte, Glaciärtomte, Midnattstomte). «Pepparkaks tomte» var fel svenska.
+- **Guiden (regel 1c):** den gamla guiden hade «Nästa» på varje steg. Nu trycker spelaren på den utpekade knappen
+  (uppgradering, Uppdrag, världsknappen, KÖR!). Första uppgraderingen bjuder guiden på, så att steget aldrig fastnar.
+  Bara styrnings-steget har «Nästa». Provat med `tools/guide-test.mjs` sv, en och de: ALLT GRÖNT.
+- **Fel som hittades i provet och rättades:** guidens lager tog alla tryck, även i hålet över knappen. Långa namn på 15 språk
+  tryckte tomtarnas rutnät utanför skärmen.
+- **Släpp:** självuppdatering 0.6.0 direkt. De nya köpen syns i appen först när Apple har godkänt dem
+  (`showProduct` kräver ett pris från App Store), så 1.0- och 1.1-spelare får världen nu utan köp som inte går att köpa.
+  Appversion 1.2 (URL-schemat och språken i Info.plist kräver ett nytt bygge) byggs hemma via BYGGKO.
+  `tools/slapp.mjs` körs inte, eftersom `git add -A` skulle få med b2:s skärmbilder som inte är klara. Stegen görs för hand
+  med bara spelets filer.
+
 ## 2026-12-15 – Grundregel 3, AI-ljud (Kontrolltornet start-1797341241550, session santa-surfer-9b)
 
 - **Läget:** tornets «inga ljudfiler» stämde inte. Tomteland har 156 egna AI-ljud (Stable Audio, ACE-Step, Orpheus,
