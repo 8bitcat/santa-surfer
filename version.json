@@ -1,6 +1,6 @@
 {
-  "version": "0.5.2",
-  "title": "Länk till Norrskensveckan",
-  "zip": "app-paket/santasurfer-0.5.2.zip",
-  "sha256": "5652dccc3117dfb7a4619e5c2c7b605f743c0f700bfc520b9f87529b91460e5c"
+  "version": "0.5.3",
+  "title": "Dela App Store-länken + Fler spel",
+  "zip": "app-paket/santasurfer-0.5.3.zip",
+  "sha256": "d64e2884e2635e5754613ea8859347eb754591a75cd47bbba6cb26209e4af8cf"
 }
