@@ -130,6 +130,18 @@ All 48 lines passed the Whisper check. Two are weaker but kept: `frostjatte-star
 "Phi Phi Frost") and `alva-tackle-2` (Kokoro cannot laugh, so "Boop! <laugh>" is just "Boop!"). When job #38 has
 run, `ai-ljud/santa2_efter.sh` re-picks the voices with the Orpheus takes and encodes the glacier music and effects.
 
+**Gingerbread Mountains rivals (2026-12-15, `ai-ljud/santa-rost3`, all Kokoro on the CPU):**
+
+| Id | Character | Model and voice | Effect |
+|---|---|---|---|
+| `marsipan` | Marzipan pig | Kokoro `am_eric`, speed 0.9 | Pitched down to 0.9, warm low boost, small room |
+| `polkagris` | Peppermint-stick racer | Kokoro `am_liam`, speed 1.1 | Pitched up to 1.14, crisp presence, short slap echo |
+| `sockerfe` | Sugar fairy | Kokoro `af_sky`, speed 0.95 | Pitched up to 1.16, chorus shimmer, soft double echo |
+| `kakkung` | Cookie King (boss) | Kokoro `bm_george`, speed 0.85 | Down to 0.74 plus a quiet layer an octave lower, throne-room echo |
+
+Kokoro spelled "Hmph" and "Grr" as letters, so those lines say "Harrumph!" and "Argh!" instead. All 48 lines passed the
+Whisper check. The music `candy.m4a` and the effects `heart`/`pig` come from GPU job #54 (`ai-ljud/santa3_*`).
+
 ### Picking the takes
 
 We could not listen to the takes, so they were chosen by measurement:
