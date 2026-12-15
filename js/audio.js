@@ -23,6 +23,8 @@ const SFX = {
   slide: [['slide'], 0.5],
   // Norrskensglaciären (2026-12-14)
   orb: [['orb'], 0.55], bear: [['bear'], 0.6], unlock: [['unlock'], 0.6], icecrack: [['icecrack'], 0.6],
+  // Pepparkaksbergen (1.2)
+  heart: [['heart'], 0.55], pig: [['pig'], 0.6],
 };
 const LOOPS = ['wind', 'runners', 'drift', 'chug', 'sparkle', 'airglide'];
 const SONGS = ['menu', 'race', 'aurora'];
@@ -255,6 +257,10 @@ export const VOICE = {
   uggla: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
   alva: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
   frostjatte: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  marsipan: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  polkagris: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  sockerfe: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
+  kakkung: { start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 },
 };
 const VOICE_KEY = 'santasurfer.voices';
 export let voicesOn = (() => { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; } })();

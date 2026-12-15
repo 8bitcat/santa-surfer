@@ -106,7 +106,7 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .stars i { font-style: normal; } .stars .on { color: var(--gold); text-shadow: 0 2px 0 var(--red-d); }
 #goal { font-size: 13px; color: var(--ink); background: rgba(255,255,255,.88); border: 2px solid #fff; padding: 6px 10px; border-radius: 12px; line-height: 1.3; box-shadow: 0 3px 0 rgba(21,86,168,.35); }
 #goal b { color: var(--red); font-family: var(--disp); font-weight: 400; letter-spacing: .3px; }
-#ups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#ups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .up { position: relative; background: linear-gradient(#fff, var(--ice)); border: 3px solid var(--iceb); border-radius: 18px; padding: 12px 4px 6px; display: grid; justify-items: center; gap: 1px; box-shadow: 0 5px 0 var(--blue-d); color: var(--ink); }
 .up::before { content: ''; position: absolute; left: 6px; right: 6px; top: -7px; height: 12px; border-radius: 10px;
   background: radial-gradient(circle at 12% 60%, #fff 0 34%, transparent 36%), radial-gradient(circle at 38% 45%, #fff 0 40%, transparent 42%), radial-gradient(circle at 66% 60%, #fff 0 34%, transparent 36%), radial-gradient(circle at 90% 50%, #fff 0 30%, transparent 32%); background-size: 100% 100%; filter: drop-shadow(0 -1px 0 var(--iceb)); }
@@ -159,7 +159,7 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .err:empty { display: none; }
 
 /* bankartan: en slingrande stig nerför berget */
-.map { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; padding: 6px 2px 10px; }
+.map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; padding: 6px 2px 10px; }
 .map .tierh { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-family: var(--disp); font-size: 17px; color: var(--blue-d); margin-top: 4px; }
 .map .tierh::after { content: ''; flex: 1; height: 3px; border-radius: 2px; background: repeating-linear-gradient(90deg, var(--iceb) 0 8px, transparent 8px 14px); }
 .node { position: relative; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(#fff, var(--ice2)); border: 3px solid var(--iceb); box-shadow: 0 4px 0 var(--blue-d); color: var(--ink); display: grid; place-items: center; align-content: center; line-height: 1; }
@@ -171,7 +171,7 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .node .unl { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; font-size: 11px; display: grid; place-items: center; }
 
 /* tomtarna */
-.santas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.santas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .santa { position: relative; background: #fff; border: 3px solid var(--ice2); border-radius: 18px; padding: 8px 4px 6px; display: grid; justify-items: center; gap: 4px; color: var(--ink); }
 .santa.sel { border-color: var(--red); box-shadow: 0 0 0 3px rgba(236,58,70,.25); }
 .santa.locked .av { filter: grayscale(.85) brightness(.85); }
@@ -190,7 +190,7 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .offer b { font-family: var(--disp); font-weight: 400; font-size: 21px; display: block; }
 .offer p { color: #7a5200; font-size: 13px; margin: 2px 0 8px; }
 .ribbon-mini { position: absolute; top: -10px; right: 12px; background: var(--red); color: #fff; font-family: var(--disp); font-size: 13px; padding: 2px 10px; border-radius: 8px; border: 2px solid #fff; }
-.packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .pack { position: relative; background: #fff; border: 3px solid var(--ice2); border-radius: 16px; padding: 12px 4px 8px; display: grid; justify-items: center; gap: 4px; color: var(--ink); }
 .pack .ic { font-size: 34px; line-height: 1; }
 .pack b { font-family: var(--disp); font-weight: 400; font-size: 18px; }
@@ -378,7 +378,8 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .mbar i { display: block; height: 100%; background: linear-gradient(90deg, #3dffb0, #7a5cff); }
 
 /* guiden (första start, Inställningar → Visa guiden) */
-#guide { position: fixed; inset: 0; z-index: 9000; }
+#guide { position: fixed; inset: 0; z-index: 9000; pointer-events: none; }   /* bara nedtoningen och kortet tar emot tryck; hålet släpper igenom */
+#guide .gdim, #guide .gcard { pointer-events: auto; }
 #guide .gring { position: fixed; border-radius: 18px; box-shadow: 0 0 0 9999px rgba(8, 20, 50, .62); border: 3px solid #ffd54a; pointer-events: none; animation: gpulse 1.2s ease-in-out infinite; }
 #guide .gdim { position: fixed; inset: 0; background: rgba(8, 20, 50, .62); }
 #guide .gcard { position: fixed; left: 50%; transform: translateX(-50%); width: min(88vw, 360px); background: #fff; color: #17325c; border-radius: 20px; padding: 14px 18px 12px; box-shadow: 0 8px 30px rgba(0,0,0,.35); text-align: center; }
@@ -406,3 +407,7 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .perk.candy { border-color: #ff9ccf; background: linear-gradient(90deg, #fff4f9, #fff3e4); }
 .wtabs { grid-template-columns: 1fr 1fr 1fr; }
 .wtabs button { font-size: 13px; }
+/* 1.2, 15 språk: långa ord (Polarstjärnetomte, Lebkuchenkönig …) får aldrig trycka rutnäten utanför skärmen */
+.santa, .up, .map > *, .packs > * { min-width: 0; }
+.santa b { font-size: 14px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+.santa small { text-align: center; overflow-wrap: anywhere; }

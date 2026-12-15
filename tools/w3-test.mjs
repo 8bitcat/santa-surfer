@@ -38,7 +38,9 @@ await p.locator('[data-buy="candy"]').scrollIntoViewIfNeeded(); await p.waitForT
 if (bara === 'meny') { console.log(errs.length ? 'KONSOLFEL:\n' + [...new Set(errs)].join('\n') : 'inga konsolfel'); await b.close(); process.exit(fel.length || errs.length ? 1 : 0); }
 await p.click('[data-buy="sweetkit"]'); await p.waitForTimeout(900);
 ok(await p.evaluate(() => !!window.__ss.save.kop.sweetkit), 'köpet sweetkit ägt');
-await p.click('#panelClose'); await p.waitForTimeout(300);
+await p.screenshot({ path: P('6c-kopt') });
+console.log('efter köpet:', JSON.stringify(await p.evaluate(() => ({ sy: scrollY, close: document.getElementById('panelClose').getBoundingClientRect().toJSON(), panel: !document.getElementById('panel').hidden }))));
+await p.evaluate(() => document.getElementById('panelClose').click()); await p.waitForTimeout(300);
 await p.evaluate(() => document.querySelector('.side-btn[data-panel="santas"]').click()); await p.waitForTimeout(700); await p.screenshot({ path: P('7-tomtar') });
 await p.click('#panelClose'); await p.waitForTimeout(300);
 await p.evaluate(() => document.querySelector('.side-btn[data-panel="rivals"]').click()); await p.waitForTimeout(700); await p.screenshot({ path: P('7b-rivaler') });
