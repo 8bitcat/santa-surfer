@@ -8,6 +8,19 @@ export const POLAR = 11;                                // Polarstjärnetomten �
 export const W2_N = 15, W2_OPEN = 6;                    // glaciärens banor; öppnas när bana 5 är klar (save.level >= 6)
 export const w2Open = () => save.level >= W2_OPEN || !!save.kop.aurora;
 export const w2Fin = () => Object.values(save.w2.stars).filter((x) => x >= 1).length;
+// Pepparkaksbergen (EXPANSION-3.md): öppnas efter glaciärbana 5, eller bana 15 i Tomteland, eller med köpet «candy»
+export const SUIT_W3 = { 12: 5, 13: 12 };               // dräkterna Pepparkaka och Polkagris: gå i mål på pepparkaksbana 5 / 12
+export const SUGAR = 14;                                // Sockerkungtomten – bara via köpet «candy» (eller «allsuits»)
+export const W3_N = 15;
+export const w3Open = () => save.w2.level >= 6 || save.level >= 16 || !!save.kop.candy;
+export const w3Fin = () => Object.values(save.w3.stars).filter((x) => x >= 1).length;
+// de extra världarna: w = 2 glaciären, 3 pepparkaksbergen
+export const WORLD = {
+  2: { n: W2_N, open: () => w2Open(), suits: SUIT_W2, excl: POLAR, buy: 'aurora', reward: 15000, trail: 9, icon: '🌌', coll: '🔮' },
+  3: { n: W3_N, open: () => w3Open(), suits: SUIT_W3, excl: SUGAR, buy: 'candy', reward: 25000, trail: 13, icon: '🍭', coll: '💛' },
+};
+export const wsave = (w) => (w === 3 ? save.w3 : save.w2);
+export const wOpen = (w) => (w === 3 ? w3Open() : w === 2 ? w2Open() : true);
 
 const DEF = () => ({
   level: 1, sel: 1, coins: 0, up: { hill: 0, sled: 0, trail: 0, income: 0 }, best: {}, stars: {}, suit: 0, name: '', mute: false, musicOff: false, hints: {},
@@ -24,14 +37,16 @@ const DEF = () => ({
   gp: { races: 0, wins: 0, podium: 0, best: 0 },          // Grand Snow Prix (best = bästa placering)
   // Norrskensglaciären (EXPANSION.md): world = vald värld (1 Tomteland, 2 glaciären), level = högsta öppna glaciärbana
   world: 1, w2: { level: 1, sel: 1, stars: {}, best: {}, orbs: [], seen: false },
+  w3: { level: 1, sel: 1, stars: {}, best: {}, orbs: [], seen: false },   // Pepparkaksbergen (orbs = guldhjärtan)
   ach: {}, feat: {},                                     // uppdragen/prestationerna ('done' | 'claimed') och bedrifter (dhGold, flip3)
   ev: { day: '', p: 0, claimed: '', gift: '' },          // händelsen Norrskensveckan: dagens uppdrag och gåva
 });
 export const save = (() => {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* privat läge */ }
   const d = DEF(), out = Object.assign(d, s);
-  for (const k of ['up', 'daily', 'notis', 'streak', 'boost', 'armed', 'dh', 'gp', 'w2', 'ach', 'feat', 'ev']) out[k] = Object.assign(DEF()[k], s[k] || {});
+  for (const k of ['up', 'daily', 'notis', 'streak', 'boost', 'armed', 'dh', 'gp', 'w2', 'w3', 'ach', 'feat', 'ev']) out[k] = Object.assign(DEF()[k], s[k] || {});
   if (!Array.isArray(out.w2.orbs)) out.w2.orbs = [];
+  if (!Array.isArray(out.w3.orbs)) out.w3.orbs = [];
   if (!Array.isArray(out.trails)) out.trails = [0];
   if (out.up.sling !== undefined) { out.up.hill = out.up.sling; delete out.up.sling; }   // äldre sparfil (slangbellan)
   if (!Array.isArray(out.tx)) out.tx = [];
@@ -48,7 +63,9 @@ const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); retu
 
 // ---------- upplåst ----------
 export const suitOpen = (i) => i === GOLD ? !!(save.kop.starter || save.kop.allsuits) : i === POLAR ? !!(save.kop.aurora || save.kop.allsuits)
-  : SUIT_W2[i] ? !!(save.kop.allsuits || (save.w2.stars[SUIT_W2[i]] || 0) >= 1) : (save.kop.allsuits || save.level >= UNLOCKS[i]);
+  : i === SUGAR ? !!(save.kop.candy || save.kop.allsuits)
+  : SUIT_W2[i] ? !!(save.kop.allsuits || (save.w2.stars[SUIT_W2[i]] || 0) >= 1)
+  : SUIT_W3[i] ? !!(save.kop.allsuits || (save.w3.stars[SUIT_W3[i]] || 0) >= 1) : (save.kop.allsuits || save.level >= UNLOCKS[i]);
 export const coinMul = () => save.kop.double ? 2 : 1;
 
 // ---------- köp i appen (priserna i USD; App Store visar lokal valuta) ----------
@@ -59,12 +76,17 @@ export const PRODUCTS = {
   allsuits: { once: true, usd: '$2.99', icon: '🎨' },                                  // alla tomtar direkt (även guld)
   coins1: { usd: '$0.99', coins: 2000, icon: '🪙' },
   coins2: { usd: '$4.99', coins: 12000, icon: '💰', tag: 'popular' },
-  coins3: { usd: '$9.99', coins: 30000, icon: '🏦', tag: 'best' },
+  coins3: { usd: '$9.99', coins: 30000, icon: '🏦' },
   // utbyggnaden Norrskensglaciären (1.1): visas i appen först när App Store har gett ett pris (shop.js known())
   aurora: { once: true, usd: '$2.99', coins: 10000, icon: '🌌', fresh: true },          // glaciären direkt + 10 000 mynt + Polarstjärnetomten
   frostkit: { once: true, usd: '$1.99', icon: '❄️', fresh: true },                     // glitterspåren Iskristall, Polarljus och Frostbrand
   explorer: { once: true, usd: '$0.99', coins: 3000, icon: '🎒', fresh: true },        // Upptäckarlådan: 3 000 mynt + 3 av varje engångssak
+  // utbyggnaden Pepparkaksbergen (1.2)
+  candy: { once: true, usd: '$2.99', coins: 10000, icon: '🍭', fresh: true },           // pepparkaksbergen direkt + 10 000 mynt + Sockerkungtomten
+  sweetkit: { once: true, usd: '$1.99', icon: '🍬', fresh: true },                      // glitterspåren Strössel, Karamell och Sockerglitter
+  coins4: { usd: '$19.99', coins: 80000, icon: '👑', tag: 'best', fresh: true },        // Tomtens skattkammare (prisstegens topp, G3)
 };
+export const SWEET_TRAILS = [11, 12, 13];
 export const FROST_TRAILS = [8, 9, 10];
 export function grantProduct(k) {
   const p = PRODUCTS[k]; if (!p) return false;
@@ -72,6 +94,8 @@ export function grantProduct(k) {
   if (p.coins) save.coins += p.coins;
   if (k === 'starter') save.suit = GOLD;
   if (k === 'aurora') save.suit = POLAR;
+  if (k === 'candy') save.suit = SUGAR;
+  if (k === 'sweetkit') for (const i of SWEET_TRAILS) if (!save.trails.includes(i)) save.trails.push(i);
   if (k === 'frostkit') for (const i of FROST_TRAILS) if (!save.trails.includes(i)) save.trails.push(i);
   if (k === 'explorer') for (const b of ['magnet', 'shield', 'turbo']) save.boost[b] += 3;
   persist(); return true;
@@ -124,6 +148,10 @@ export const TRAILS = [
   { id: 'iskristall', cost: 40000, c: [0xbfe9ff, 0xffffff, 0x8fd3ff] },
   { id: 'polarljus', cost: 70000, c: [0x3dffb0, 0xa45cff, 0x2ad4ff, 0xffffff] },
   { id: 'frostbrand', cost: 120000, c: [0x2ad4ff, 0xffffff, 0x6a5cff], stars: true },
+  // Pepparkaksbergen: köps för mynt, alla tre med köpet «sweetkit»; Sockerglitter också för hela hjärtsamlingen
+  { id: 'strossel', cost: 50000, c: [0xff3b5c, 0x3fd27a, 0xffd13a, 0x3fb8ff, 0xffffff] },
+  { id: 'karamell', cost: 90000, c: [0xffb45a, 0xffe2b0, 0xc8742a] },
+  { id: 'sockerglitter', cost: 150000, c: [0xff9ccf, 0xffffff, 0xffd36b], stars: true },
 ];
 export function buyTrail(i) {
   const tr = TRAILS[i]; if (!tr || save.trails.includes(i)) { save.trail = i; persist(); return 'sel'; }
@@ -167,10 +195,12 @@ export function dhToday() { if (save.dh.day !== today()) save.dh = { day: today(
 // ---------- Norrskensglaciären: kulsamlingen (en norrskenskula per glaciärbana) ----------
 export const ORB_REWARD = 15000, ORB_TRAIL = 9;
 // tog kulan på glaciärbana i. Svar: null (redan tagen) eller { n, done } – done = samlingen just blev komplett (belöningen utdelad)
-export function takeOrb(i) {
-  if (!i || save.w2.orbs.includes(i)) return null;
-  save.w2.orbs.push(i); const n = save.w2.orbs.length, done = n === W2_N;
-  if (done) { save.coins += ORB_REWARD; if (!save.trails.includes(ORB_TRAIL)) save.trails.push(ORB_TRAIL); }
+// w = 3: guldhjärtat i Pepparkaksbergen (samlingen ger 25 000 mynt och Sockerglitter)
+export function takeOrb(i, w = 2) {
+  const S = wsave(w), Wd = WORLD[w];
+  if (!i || S.orbs.includes(i)) return null;
+  S.orbs.push(i); const n = S.orbs.length, done = n === Wd.n;
+  if (done) { save.coins += Wd.reward; if (!save.trails.includes(Wd.trail)) save.trails.push(Wd.trail); }
   persist(); return { n, done };
 }
 
@@ -191,6 +221,12 @@ export const MISSIONS = [
   { id: 'streak_7', ic: '🔥', c: 2000, p: () => [Math.min(Math.max(save.streak.best || 0, save.streak.n || 0), 7), 7] },
   { id: 'flip3', ic: '🤸', c: 1000, p: () => [save.feat.flip3 ? 1 : 0, 1] },
   { id: 'level_25', ic: '🎄', c: 5000, p: () => [Math.min(save.level, 25), 25] },
+  // Pepparkaksbergen (1.2)
+  { id: 'w3_enter', ic: '🍭', c: 800, p: () => [Math.min(w3Fin(), 1), 1] },
+  { id: 'w3_all', ic: '🏰', c: 12000, p: () => [w3Fin(), W3_N] },
+  { id: 'w3_stars', ic: '🌟', c: 20000, p: () => [Object.values(save.w3.stars).filter((x) => x >= 3).length, W3_N] },
+  { id: 'hearts_all', ic: '💛', c: 0, p: () => [save.w3.orbs.length, W3_N] },
+  { id: 'ride_king', ic: '👑', c: 8000, p: () => [Math.min((save.rivals.kakkung?.beat) || 0, 3), 3] },
 ];
 // markera nya avklarade uppdrag. Svar: listan med de nya.
 export function checkMissions() {
@@ -201,21 +237,27 @@ export function checkMissions() {
 export function claimMission(id) { const m = MISSIONS.find((x) => x.id === id); if (!m || save.ach[id] !== 'done') return 0; save.ach[id] = 'claimed'; save.coins += m.c; persist(); return m.c; }
 export const missionsReady = () => MISSIONS.filter((m) => save.ach[m.id] === 'done').length;
 
-// ---------- händelsen Norrskensveckan (In-App Event i App Store, samma datum): dagligt uppdrag + daglig gåva ----------
-export const EVENT = { id: 'norrskensveckan', from: '2026-12-18', to: '2027-01-06' };
+// ---------- händelserna (In-App Event i App Store, samma datum): dagligt uppdrag + daglig gåva ----------
+// Norrskensveckan (1.1) och Pepparkaksfesten (1.2). tk = prefix för texterna (evT/evD/evBanner, ev3T …), w = världen.
+export const EVENTS = [
+  { id: 'norrskensveckan', from: '2026-12-18', to: '2027-01-06', w: 2, tk: 'ev', icon: '🌌',
+    tasks: [{ k: 'w2race', n: 1 }, { k: 'flips', n: 5 }, { k: 'gifts', n: 40 }, { k: 'win', n: 1 }, { k: 'w2race', n: 2 }, { k: 'tackles', n: 3 }, { k: 'gifts', n: 60 }] },
+  { id: 'pepparkaksfesten', from: '2027-01-07', to: '2027-01-21', w: 3, tk: 'ev3', icon: '🍪',
+    tasks: [{ k: 'w3race', n: 1 }, { k: 'flips', n: 6 }, { k: 'gifts', n: 50 }, { k: 'w3race', n: 2 }, { k: 'win', n: 1 }, { k: 'tackles', n: 4 }, { k: 'w3race', n: 3 }] },
+];
 const dnum = (d) => Math.round(new Date(d + 'T12:00:00') / 864e5);
-export const eventOn = () => { const d = today(); return d >= EVENT.from && d <= EVENT.to; };
-export const eventDay = () => dnum(today()) - dnum(EVENT.from) + 1;
-export const EVENT_TASKS = [{ k: 'w2race', n: 1 }, { k: 'flips', n: 5 }, { k: 'gifts', n: 40 }, { k: 'win', n: 1 }, { k: 'w2race', n: 2 }, { k: 'tackles', n: 3 }, { k: 'gifts', n: 60 }];
+export const currentEvent = () => { const d = today(); return EVENTS.find((e) => d >= e.from && d <= e.to) || null; };
+export const eventOn = () => !!currentEvent();
+export const eventDay = () => { const E = currentEvent(); return E ? dnum(today()) - dnum(E.from) + 1 : 0; };
 export const EVENT_TASK_C = 1500;
 export const eventGiftC = () => 500 * Math.min(Math.max(1, eventDay()), 6);
 export function eventState() {
   if (!eventOn()) return null;
   const t0 = today(); if (save.ev.day !== t0) { save.ev.day = t0; save.ev.p = 0; persist(); }
-  const task = EVENT_TASKS[(eventDay() - 1) % EVENT_TASKS.length];
-  return { day: eventDay(), task, p: Math.min(save.ev.p, task.n), done: save.ev.p >= task.n, claimed: save.ev.claimed === t0, gift: save.ev.gift !== t0 };
+  const E = currentEvent(), task = E.tasks[(eventDay() - 1) % E.tasks.length];
+  return { ev: E, day: eventDay(), task, p: Math.min(save.ev.p, task.n), done: save.ev.p >= task.n, claimed: save.ev.claimed === t0, gift: save.ev.gift !== t0 };
 }
-// efter ett lopp: räkna upp dagens uppdrag. a = { w2race, flips, gifts, win, tackles }. Svar: true när uppdraget just blev klart.
+// efter ett lopp: räkna upp dagens uppdrag. a = { w2race, w3race, flips, gifts, win, tackles }. Svar: true när uppdraget just blev klart.
 export function eventProgress(a) {
   const s = eventState(); if (!s || s.done) return false;
   save.ev.p += a[s.task.k] || 0; persist();

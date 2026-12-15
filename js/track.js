@@ -26,15 +26,25 @@ export const OBST = {
   staket: { r: 2.4, hgt: 1.0, from: 5 }, pepparkaka: { r: 1.4, hgt: 2.4, from: 6 }, slade: { r: 1.3, hgt: 1.5, from: 7 }, snoskulptur: { r: 1.2, hgt: 2.0, from: 7 },
   // bara i Norrskensglaciären (w2)
   iskristall: { r: 1.0, hgt: 2.2, from: 1, w2: true }, igloo: { r: 1.6, hgt: 1.8, from: 1, w2: true }, isgran: { r: 0.9, hgt: 3.0, from: 1, w2: true },
+  // bara i Pepparkaksbergen (w3)
+  klubba: { r: 1.0, hgt: 2.6, from: 1, w3: true }, gele: { r: 1.2, hgt: 1.3, from: 1, w3: true }, pepparhus: { r: 1.7, hgt: 2.4, from: 1, w3: true }, polkastang: { r: 0.8, hgt: 2.8, from: 1, w3: true },
 };
 const ALP_OBST = ['sten', 'gran', 'isblock', 'vedtrave', 'staket'];
 const NORR_OBST = ['iskristall', 'igloo', 'isgran', 'isblock', 'sten', 'snogubbe'];
+const PEP_OBST = ['klubba', 'gele', 'pepparhus', 'polkastang', 'klubba', 'gele', 'pepparkaka', 'paketstapel'];
 // Norrskensglaciären: 15 banor, glaciärbana i har svårigheten av bana 5 + i
 export const W2_LEVELS = 15, W2_OPEN = 6;
 export const w2Diff = (i) => 5 + i;
 export const w2Len = (i) => Math.round(levelLength(w2Diff(i)) * 0.9 / 10) * 10;
+// Pepparkaksbergen: 15 banor, pepparkaksbana i har svårigheten av bana 10 + i (svårare än glaciären), fler hopp
+export const W3_LEVELS = 15;
+export const w3Diff = (i) => 10 + i;
+export const w3Len = (i) => Math.round(levelLength(w3Diff(i)) * 0.82 / 10) * 10;
+// gemensamt: världens bana i (w = 2 glaciären, 3 pepparkaksbergen)
+export const wDiff = (w, i) => (w === 3 ? w3Diff(i) : w2Diff(i));
+export const wLen = (w, i) => (w === 3 ? w3Len(i) : w2Len(i));
 // det som lever och rör sig i sidled: tåget över banan, renar, älgen och den rullande snöbollen
-export const MOVER = { tag: { r: 0, hgt: 3.9, len: 20.4, v: 13, RX: 48, pause: 3 }, ren: { r: 0.75, hgt: 1.7, v: 2.4 }, alg: { r: 1.15, hgt: 2.3, v: 1.6 }, snoboll: { r: 1.25, hgt: 2.5, v: 5.5 }, isbjorn: { r: 1.3, hgt: 2.0, v: 1.4 } };
+export const MOVER = { tag: { r: 0, hgt: 3.9, len: 20.4, v: 13, RX: 48, pause: 3 }, ren: { r: 0.75, hgt: 1.7, v: 2.4 }, alg: { r: 1.15, hgt: 2.3, v: 1.6 }, snoboll: { r: 1.25, hgt: 2.5, v: 5.5 }, isbjorn: { r: 1.3, hgt: 2.0, v: 1.4 }, gris: { r: 0.95, hgt: 1.4, v: 2.1 } };
 const pingpong = (d, A) => { const L = 2 * A, m = ((d % (2 * L)) + 2 * L) % (2 * L); return m < L ? [-A + m, 1] : [A - (m - L), -1]; };
 // var en levande sak är vid tiden t (sekunder sedan starten): { x = dx (för tåget: loket), dir, hidden }
 export function moverPos(o, t, j = 0) {
@@ -57,15 +67,15 @@ export function trainSpan(o, t) {
 // o (Grand Snow Prix): { seed, len, gp: true } – brant och snabb, inga uppförsbackar, tåg eller djurflockar, rader med fartplattor
 // o (Norrskensglaciären): { w2: i } – glaciärbana i (1–15), L ska vara w2Diff(i): natt, mer is och stup, isbjörnar, en norrskenskula
 export function makeTrack(L, o = {}) {
-  const w2 = o.w2 | 0, norr = w2 > 0;
-  const seed = o.seed ?? (norr ? 770011 + w2 * 7919 : L * 9301 + 49297), dh = !!o.dh, gp = !!o.gp;
-  const r = rng(seed), alp = !norr && (dh || (!gp && isAlp(L)));
-  const len = o.len ?? (norr ? w2Len(w2) : levelLength(L)), N = PRE + len + 320;
+  const w2 = o.w2 | 0, norr = w2 > 0, w3 = o.w3 | 0, pep = w3 > 0;
+  const seed = o.seed ?? (norr ? 770011 + w2 * 7919 : pep ? 880021 + w3 * 6911 : L * 9301 + 49297), dh = !!o.dh, gp = !!o.gp;
+  const r = rng(seed), alp = !norr && !pep && (dh || (!gp && isAlp(L)));
+  const len = o.len ?? (norr ? w2Len(w2) : pep ? w3Len(w3) : levelLength(L)), N = PRE + len + 320;
   // 1) lutning per meter: segment av utför, brant, flackt och uppför
   const segs = []; let s = 0;
   const push = (l, k, kind) => { segs.push({ s0: s, s1: s + l, k, kind }); s += l; };
   push(70, -0.36, 'brant');
-  const climbK = Math.min(0.085 + 0.006 * L, 0.17) * (norr ? 0.85 : 1), climbL = Math.min(45 + 11 * L, 240) * (norr ? 0.7 : 1), pClimb = dh || gp ? 0 : Math.min(0.17 + 0.013 * L, 0.36) * (alp ? 0.45 : norr ? 0.6 : 1);   // glaciären: färre och kortare backar, mer is och stup   // störtloppet går bara nedför
+  const climbK = Math.min(0.085 + 0.006 * L, 0.17) * (norr ? 0.85 : pep ? 0.8 : 1), climbL = Math.min(45 + 11 * L, 240) * (norr ? 0.7 : pep ? 0.6 : 1), pClimb = dh || gp ? 0 : Math.min(0.17 + 0.013 * L, 0.36) * (alp ? 0.45 : norr ? 0.6 : pep ? 0.55 : 1);   // glaciären: färre och kortare backar, mer is och stup   // störtloppet går bara nedför
   while (s < len - 140) {
     const q = r(), prev = segs[segs.length - 1].kind;
     if (prev === 'upp' || prev === 'flack' && segs[segs.length - 2]?.kind === 'upp') { push(50 + 40 * r(), -0.3 - 0.1 * r(), 'brant'); continue; } // aldrig två backar i rad
@@ -120,6 +130,7 @@ export function makeTrack(L, o = {}) {
   for (let k = 0; k < herds; k++) {
     const at = spot(10, 5); if (at === null) continue;
     if (norr) objs.push({ k: 'mover', kind: 'isbjorn', s: at, n: 1, gap: 0, ds: [0], span: 8.5, ph: r() * 40 });
+    else if (pep) { const n = 2 + (r() * 2 | 0); objs.push({ k: 'mover', kind: 'gris', s: at, n, gap: 2.2, ds: Array.from({ length: n }, (_, j) => (j % 2 ? 1.2 : -1.0) * (j > 1 ? 1.5 : 1)), span: 8.5, ph: r() * 40 }); }
     else if (L >= 6 && r() < 0.3) objs.push({ k: 'mover', kind: 'alg', s: at, n: 1, gap: 0, ds: [0], span: 8.5, ph: r() * 40 });
     else { const n = 3 + (r() * 2 | 0); objs.push({ k: 'mover', kind: 'ren', s: at, n, gap: 2.6, ds: Array.from({ length: n }, (_, j) => (j % 2 ? 1.3 : -1.1) * (j > 1 ? 1.6 : 1)), span: 8.5, ph: r() * 40 }); }
   }
@@ -132,7 +143,7 @@ export function makeTrack(L, o = {}) {
   }
 
   // 3) föremål: paket, snöhopp, fartplattor, is, hinder och polkagrisar som sticker ut från kanten
-  const kinds = norr ? NORR_OBST : (alp ? ALP_OBST : Object.keys(OBST).filter((k) => !OBST[k].w2)).filter((k) => OBST[k].from <= L);
+  const kinds = norr ? NORR_OBST : pep ? PEP_OBST : (alp ? ALP_OBST : Object.keys(OBST).filter((k) => !OBST[k].w2 && !OBST[k].w3)).filter((k) => OBST[k].from <= L);
   const pObst = Math.min(0.14 + 0.028 * L, 0.46);
   const inBusy = (x) => busy.find(([a, b]) => x > a - 6 && x < b + 6);
   let p = 90;
@@ -145,16 +156,16 @@ export function makeTrack(L, o = {}) {
       const n = 4 + (r() * 3 | 0), wig = r() < 0.5 ? 0 : 2.5, ph = r() * 6;
       for (let j = 0; j < n; j++) objs.push({ k: 'gift', s: p + j * 3.2, dx: clamp(d + wig * Math.sin(j * 0.9 + ph), -6, 6), air: 0, v: 1 });
       p += n * 3.2;
-    } else if (q < 0.38) {
-      // snöhopp: oftast mellan, ibland ett litet och på senare banor ett stort
-      const big = L >= 4 && r() < 0.25, small = !big && r() < 0.3;
+    } else if (q < (pep ? 0.44 : 0.38)) {
+      // snöhopp: oftast mellan, ibland ett litet och på senare banor ett stort (Pepparkaksbergen: fler och större)
+      const big = L >= 4 && r() < (pep ? 0.4 : 0.25), small = !big && r() < 0.3;
       const rp = { k: 'ramp', s: p + 8, dx: clamp(d * 0.6, -3.5, 3.5), w: big ? 5.2 : 4.4, len: big ? 9 : small ? 5 : 7, back: big ? 4 : 3, h: (big ? 3.6 : small ? 1.5 : 2.6) + Math.min(L, 15) * 0.07, big };
       if (inBusy(rp.s + 30)) { p += 10; continue; }
       ramps.push(rp); objs.push(rp);
       for (let j = 0; j < 4; j++) objs.push({ k: 'gift', s: rp.s + 8 + j * 5, dx: rp.dx, air: 2.2 + Math.sin((j + 0.5) / 4 * Math.PI) * (small ? 1.2 : 2.6), v: 1 });
       p += 36;
     } else if (q < 0.47) { objs.push({ k: 'boost', s: p, dx: clamp(d * 0.8, -5, 5), len: 3.5 }); p += 6; }
-    else if (q < (norr ? 0.55 : 0.52) && !alp) { const l = (norr ? 35 : 25) + 20 * r(); ice.push({ s0: p, s1: p + l }); p += l; }
+    else if (q < (norr ? 0.55 : pep ? 0.5 : 0.52) && !alp) { const l = (norr ? 35 : 25) + 20 * r(); ice.push({ s0: p, s1: p + l }); p += l; }
     else if (q < 0.6 && L >= 2) {
       // polkagrisar som sticker ut från kanten: en, eller två från var sin sida i sicksack
       const both = L >= 4 && r() < 0.45, side = r() < 0.5 ? -1 : 1, l0 = 3.6 + Math.min(L, 12) * 0.3;
@@ -172,16 +183,16 @@ export function makeTrack(L, o = {}) {
     p += 13 + r() * 20 - Math.min(L, 8);
   }
   // mer is på senare banor: långa blanka sträckor (inte i puckelpisten)
-  if (!alp) for (let k = 0; k < Math.min(Math.floor(L / 3), 6) + (norr ? 3 : 0); k++) { const s0 = 120 + r() * (len - 220); if (!moguls.some((m) => s0 < m.s1 && s0 + 80 > m.s0)) ice.push({ s0, s1: s0 + 40 + 40 * r() }); }
+  if (!alp) for (let k = 0; k < Math.min(Math.floor(L / 3), 6) + (norr ? 3 : pep ? -3 : 0); k++) { const s0 = 120 + r() * (len - 220); if (!moguls.some((m) => s0 < m.s1 && s0 + 80 > m.s0)) ice.push({ s0, s1: s0 + 40 + 40 * r() }); }
   ice.sort((a, b) => a.s0 - b.s0);
   ramps.sort((a, b) => a.s - b.s);
   // norrskenskulan: en per glaciärbana. Här läggs den mitt i banan; js/orb.js (placeOrb) flyttar den till ett hopp som går att nå.
-  if (norr) objs.push({ k: 'gift', orb: true, s: len * 0.6, dx: 0, air: 1.5, v: 25 });
+  if (norr || pep) objs.push({ k: 'gift', orb: true, s: len * 0.6, dx: 0, air: 1.5, v: 25 });
   // valv och broar över banan (bara dekor)
   const arches = []; for (let s = 150 + r() * 100; s < len - 60; s += 160 + r() * 160) if (!cross.some((c) => Math.abs(c.s - s) < 25)) arches.push({ s, kind: r() < 0.5 ? 'valv' : 'bro' });
   objs.sort((a, b) => a.s - b.s);
   objs.forEach((o, i) => { o.id = i; });
-  return { L, alp, dh, gp, w2, theme: norr ? 'norr' : alp ? 'alp' : 'jul', len, N, h, cx, slope, bf, objs, ramps, ice, moguls, cross, drops, arches, segs, seed };
+  return { L, alp, dh, gp, w2, w3, theme: norr ? 'norr' : pep ? 'peppar' : alp ? 'alp' : 'jul', len, N, h, cx, slope, bf, objs, ramps, ice, moguls, cross, drops, arches, segs, seed };
 }
 
 const idx = (T, s) => { const f = clamp(s + PRE, 0, T.N - 1.001), i = f | 0; return [i, f - i]; };

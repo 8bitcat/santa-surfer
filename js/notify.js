@@ -5,7 +5,7 @@
 //   santasurfer.8bitcat.io – här registreras pushkoden och tas emot vad ett tryck på notisen ska öppna.
 // Regler (som Backstreet Racing): högst 2 lokala per dag, inga 21–08, lov frågas efter första loppet (inte vid
 // start), varje slag kan stängas av i inställningarna, efter 14 dagar utan appen kommer inget mer.
-import { save, persist, dailyState, dailyPreview, streakState, today } from './save.js';
+import { save, persist, dailyState, dailyPreview, streakState, today, w3Open } from './save.js';
 import { upCost, UPS, MAXUP } from './sim.js';
 import { pushToken } from './friends.js';
 import { t, LANG } from './i18n.js';
@@ -50,9 +50,14 @@ export function plan(now = Date.now()) {
   }
   if (N.back) {
     // Norrskensglaciären är öppen men inte besökt: påminnelsen säger det i stället (E6, «Ny värld öppen!»)
-    const nyVarld = (save.level >= 6 || save.kop?.aurora) && !save.w2?.seen;
-    out.push({ id: IDS.back3, prio: 4, t: at(3, 17), body: nyVarld ? t('nNewWorld') : t('nBack3', { n: save.level }), data: { open: nyVarld ? 'aurora' : 'play' } });
-    out.push({ id: IDS.back7, prio: 4, t: at(7, 17), body: nyVarld ? t('nNewWorld2') : t('nBack7'), data: { open: nyVarld ? 'aurora' : 'daily' } });
+    // 1.2: Pepparkaksbergen öppen men inte besökt går före («Ny värld öppen: Pepparkaksbergen!»)
+    const ny3 = w3Open() && !save.w3?.seen;
+    const nyVarld = !ny3 && (save.level >= 6 || save.kop?.aurora) && !save.w2?.seen;
+    const b3 = ny3 ? t('nNewWorld3') : nyVarld ? t('nNewWorld') : t('nBack3', { n: save.level });
+    const b7 = ny3 ? t('nNewWorld3b') : nyVarld ? t('nNewWorld2') : t('nBack7');
+    const o = ny3 ? 'candy' : nyVarld ? 'aurora' : null;
+    out.push({ id: IDS.back3, prio: 4, t: at(3, 17), body: b3, data: { open: o || 'play' } });
+    out.push({ id: IDS.back7, prio: 4, t: at(7, 17), body: b7, data: { open: o || 'daily' } });
     out.push({ id: IDS.back14, prio: 5, t: at(14, 17), body: t('nBack14'), data: { open: 'menu' } });
   }
   for (const n of out) { n.t = allowed(n.t); n.title = 'Santa Surfer'; }

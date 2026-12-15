@@ -19,19 +19,25 @@ export const CAST = [
   { id: 'uggla', w: 2, meet: 3, color: 0xe9eef5, mass: 0.7, skill: 0.97, aggro: 0.2, gifts: 1.1, ramps: 1.6, flips: 1.2, glide: 7 },
   { id: 'alva', w: 2, meet: 6, color: 0x3dffb0, mass: 0.8, skill: 1.04, aggro: 0.5, gifts: 1.3, ramps: 1.2, flips: 1.4, iceMul: 0.3, glide: 4 },
   { id: 'frostjatte', w: 2, meet: 10, color: 0x7fb8e6, mass: 2.4, skill: 1.1, aggro: 0.9, block: 1, gifts: 0.7, ramps: 1.0, flips: 0.3, drag: 0.93 },
+  // Pepparkaksbergen (w: 3, meet = pepparkaksbana)
+  { id: 'marsipan', w: 3, meet: 1, color: 0xffb6c8, mass: 2.0, skill: 0.95, aggro: 0.3, gifts: 1.2, ramps: 0.8, flips: 0.3, launch: 0.86, drag: 0.9 },
+  { id: 'polkagris', w: 3, meet: 3, color: 0xe2223a, mass: 0.8, skill: 1.03, aggro: 0.45, gifts: 1.0, ramps: 1.8, flips: 1.6, launch: 1.04 },
+  { id: 'sockerfe', w: 3, meet: 6, color: 0xff9ccf, mass: 0.7, skill: 1.05, aggro: 0.25, gifts: 1.3, ramps: 1.5, flips: 1.1, glide: 8 },
+  { id: 'kakkung', w: 3, meet: 10, color: 0xb8692f, mass: 2.5, skill: 1.13, aggro: 0.95, block: 1, gifts: 0.8, ramps: 1.2, flips: 0.5, drag: 0.92 },
 ];
-const W1 = CAST.filter((c) => !c.w), W2 = CAST.filter((c) => c.w === 2);
+const W1 = CAST.filter((c) => !c.w), WX = { 2: CAST.filter((c) => c.w === 2), 3: CAST.filter((c) => c.w === 3) }, BOSS = { 2: 'frostjatte', 3: 'kakkung' };
 export const byId = (id) => CAST.find((c) => c.id === id);
 export const BEAT_TO_UNLOCK = 3;                     // slå en rival så många gånger, så kan man åka som den
 
 // banans rival: figuren man möter första gången här, annars en av dem man redan mött (Krampus oftare längre fram)
-// w2 = glaciärbana (1–15): där möter man glaciärens figurer, Frostjätten oftare mot slutet
-export function rivalOf(L, w2 = 0) {
-  if (w2) {
-    const f = W2.find((c) => c.meet === w2); if (f) return f;
-    const m = W2.filter((c) => c.meet <= w2);
-    if (w2 >= 12 && w2 % 2 === 0) return byId('frostjatte');
-    return m[(w2 * 5) % m.length];
+// wl = bana i en extra värld (1–15), wn = världen (2 glaciären, 3 pepparkaksbergen): där möter man världens figurer,
+// bossen (Frostjätten / Pepparkakskungen) oftare mot slutet
+export function rivalOf(L, wl = 0, wn = 2) {
+  if (wl) {
+    const W = WX[wn] || WX[2], f = W.find((c) => c.meet === wl); if (f) return f;
+    const m = W.filter((c) => c.meet <= wl);
+    if (wl >= 12 && wl % 2 === 0) return byId(BOSS[wn] || BOSS[2]);
+    return m[(wl * 5) % m.length];
   }
   const first = W1.find((c) => c.meet === L && c.id !== 'mor'); if (first) return first;
   const met = W1.filter((c) => c.meet <= L && c.meet > 1);
@@ -39,8 +45,8 @@ export function rivalOf(L, w2 = 0) {
   return met.length ? met[(L * 7) % met.length] : byId('nisse');
 }
 // startfältet: rivalen + några andra figurer man mött + vanliga tomtar. rnd = deterministisk slump för banan.
-export function lineup(L, n, rnd, w2 = 0) {
-  const rival = rivalOf(L, w2), pool = w2 ? [...W2.filter((c) => c.meet <= w2 && c !== rival), ...W1.filter((c) => c.meet > 1 && c.meet <= L && c !== rival).slice(0, 3)] : W1.filter((c) => c.meet <= L && c !== rival);
+export function lineup(L, n, rnd, wl = 0, wn = 2) {
+  const W = WX[wn] || WX[2], rival = rivalOf(L, wl, wn), pool = wl ? [...W.filter((c) => c.meet <= wl && c !== rival), ...W1.filter((c) => c.meet > 1 && c.meet <= L && c !== rival).slice(0, 3)] : W1.filter((c) => c.meet <= L && c !== rival);
   const out = [{ c: rival, rival: true }];
   while (out.length < n) {
     if (pool.length && rnd() < 0.6) out.push({ c: pool.splice(rnd() * pool.length | 0, 1)[0] });

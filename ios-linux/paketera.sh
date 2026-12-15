@@ -54,6 +54,11 @@ info.update({
     'BuildMachineOSBuild': '25C56',
 })
 plistlib.dump(info, open(info_p, 'wb'), fmt=plistlib.FMT_XML)
+# språkmappar (<lang>.lproj): App Store läser appens språk ur dem (spelets texter ligger i js/i18n.js och js/lang/)
+import os
+for lg in info.get('CFBundleLocalizations', []):
+    d = os.path.join(os.path.dirname(info_p), lg + '.lproj'); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, 'InfoPlist.strings'), 'w', encoding='utf-8').write('"CFBundleDisplayName" = "%s";\n' % info.get('CFBundleDisplayName', ''))
 print('Info.plist:', {k: info[k] for k in ['CFBundleIdentifier', 'CFBundleShortVersionString', 'CFBundleVersion', 'DTXcode', 'DTXcodeBuild', 'DTSDKName']},
       'ikon:', info['CFBundleIcons']['CFBundlePrimaryIcon']['CFBundleIconName'])
 PY

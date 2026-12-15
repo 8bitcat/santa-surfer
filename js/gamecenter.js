@@ -9,6 +9,7 @@
  *                                               (save.level är högsta ÖPPNA banan; går man i mål på bana 7 blir den 8 → 7)
  *                 santasurfer.lb.aurorastars  = summan av save.w2.stars (0–45)
  *                 santasurfer.lb.gpwins       = save.gp.wins
+ *                 santasurfer.lb.candystars   = summan av save.w3.stars (0–45, Pepparkaksbergen 1.2)
  *     En prestation rapporteras en gång, en topplista bara när värdet blivit bättre (minnet: 'santasurfer.gc').
  *   • window.SSGC = { available(), show() } – knappen 🏆 Game Center i Inställningar (main.js) anropar show().
  *     På webben och i app 1.0 (utan pluginet) är available() false och show() gör ingenting.
@@ -17,8 +18,9 @@
   'use strict';
   var SAVE = 'santasurfer.save', MINNE = 'santasurfer.gc';
   var ACH = ['w2_enter', 'w2_5', 'w2_all', 'w2_stars', 'orbs_5', 'orbs_all', 'ride_giant', 'rivals_all', 'gp_win', 'dh_gold',
-    'streak_7', 'flip3', 'level_25'];
-  var LB_LEVEL = 'santasurfer.lb.level', LB_STARS = 'santasurfer.lb.aurorastars', LB_GP = 'santasurfer.lb.gpwins';
+    'streak_7', 'flip3', 'level_25',
+    'w3_enter', 'w3_all', 'w3_stars', 'hearts_all', 'ride_king'];   // 1.2 Pepparkaksbergen
+  var LB_LEVEL = 'santasurfer.lb.level', LB_STARS = 'santasurfer.lb.aurorastars', LB_GP = 'santasurfer.lb.gpwins', LB_CANDY = 'santasurfer.lb.candystars';
   var sv = (navigator.language || 'en').toLowerCase().indexOf('sv') === 0 || /[?&]lang=sv/.test(location.search);
 
   function native() { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } }
@@ -45,6 +47,9 @@
     var st = s.w2 && s.w2.stars && typeof s.w2.stars === 'object' ? s.w2.stars : {}, sum = 0;
     for (var k in st) if (Object.prototype.hasOwnProperty.call(st, k)) sum += Math.min(3, tal(st[k]));
     if (sum > 0) poang[LB_STARS] = Math.min(45, sum);
+    var st3 = s.w3 && s.w3.stars && typeof s.w3.stars === 'object' ? s.w3.stars : {}, sum3 = 0;
+    for (var k3 in st3) if (Object.prototype.hasOwnProperty.call(st3, k3)) sum3 += Math.min(3, tal(st3[k3]));
+    if (sum3 > 0) poang[LB_CANDY] = Math.min(45, sum3);
     var gp = tal(s.gp && s.gp.wins);
     if (gp > 0) poang[LB_GP] = gp;
     return { klara: klara, poang: poang };

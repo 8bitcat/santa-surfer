@@ -1,10 +1,13 @@
-// Texter på svenska och engelska.
+// Texterna: svenska och engelska här (originalen), 13 språk till i js/lang/<kod>.js.
+import da from './lang/da.js'; import de from './lang/de.js'; import es from './lang/es.js'; import fi from './lang/fi.js'; import fr from './lang/fr.js';
+import it from './lang/it.js'; import nb from './lang/nb.js'; import nl from './lang/nl.js'; import pl from './lang/pl.js'; import pt from './lang/pt.js';
+import cs from './lang/cs.js'; import tr from './lang/tr.js'; import id from './lang/id.js';
 const D = {
   sv: {
     sub: 'Släde · snö · lopp', level: 'Bana {n}', play: 'Tryck igen vid kanten för ett perfekt hopp!', perfect: 'Perfekt hopp!', early: 'För tidigt!', playBtn: 'KÖR!', friends: 'Tävla med vänner',
     hill: 'Startbacke', sled: 'Släde', income: 'Inkomst', max: 'MAX', lvl: 'Nivå {n}',
     hillFx: '+{h} m högre · +{v} km/h', sledFx: '+{v} km/h toppfart', incomeFx: '×{v} mynt',
-    next: 'Nästa mål', nextLevel: 'Gå i mål på bana {n} ({m} m)', unlockAt: '{suit} tomte vid bana {n}', unlockW2: '{suit} tomte vid glaciärbana {n}',
+    next: 'Nästa mål', nextLevel: 'Gå i mål på bana {n} ({m} m)', unlockAt: '{suit} vid bana {n}', unlockW2: '{suit} vid glaciärbana {n}',
     gTitle: 'Så spelar du', gSkip: 'Hoppa över', gNext: 'Nästa', gDone: 'Kör!', gOpen: 'Visa guiden',
     gStep1: 'Tryck {go} – och tryck igen precis vid kanten för ett PERFEKT HOPP.',
     gStep2: 'I loppet: dra åt sidan för att styra och uppåt i luften för att göra volter. Volter ger fart och mynt.',
@@ -18,7 +21,7 @@ const D = {
     holdFlip: 'Dra uppåt i luften för volt!', steerHint: 'Dra åt sidan för att styra',
     room: 'Rum', create: 'Skapa rum', join: 'Gå med', code: 'Kod', name: 'Ditt namn', start: 'Starta loppet', waiting: 'Väntar på värden …',
     players: 'Spelare', host: 'värd', leave: 'Lämna', offline: 'Kunde inte nå servern', full: 'Rummet är fullt', go: 'KÖR!', choose: 'Välj tomte',
-    locked: 'Låst', suits: ['Röd', 'Grön', 'Blå', 'Lila', 'Orange', 'Natt', 'Rosa', 'Turkos', 'Guld', 'Glaciär', 'Norrsken', 'Polarstjärne'],
+    locked: 'Låst', suits: ['Röd tomte', 'Grön tomte', 'Blå tomte', 'Lila tomte', 'Orange tomte', 'Midnattstomte', 'Rosa tomte', 'Turkos tomte', 'Guldtomte', 'Glaciärtomte', 'Norrskenstomte', 'Polarstjärnetomte', 'Pepparkakstomte', 'Polkagristomte', 'Sockerkung'],
     tabMap: 'Banor', tabSantas: 'Tomtar', tabShop: 'Butik', tabFriends: 'Vänner', settings: 'Inställningar',
     needCoins: 'Du behöver {c} mynt till – tryck här för fler', mapHint: 'Vinn för tre stjärnor. Gå i mål för att låsa upp nästa bana.', lockedLevel: 'Gå i mål på bana {n} först',
     goldHow: 'Köp', levelN: 'Bana {n}', exclusive: 'EXKLUSIV', chosen: 'Vald',
@@ -46,15 +49,16 @@ const D = {
     sledName: 'Släde: {s}', sledNext: 'Nästa: {s} på nivå {n}', newSled: '🛷 Ny släde: {s}!', sledsH: 'Slädarna', sledLvl: 'nivå {n}',
     voices: 'Röster', trail: 'Glitter', trailFx: 'Svävar {p} % längre', trailFx0: 'Glitterspår + sväva längre',
     bots: ['Glögg', 'Snöflinga', 'Klappen', 'Rudolf', 'Polka', 'Stjärna', 'Mistel', 'Kanel', 'Bjällra', 'Knäck', 'Saffran', 'Granris', 'Tomtebloss', 'Kola'],
-    cast: { mor: 'Mor Tomte', nisse: 'Nissen', pepparkaka: 'Pepparkakan', klumpen: 'Klumpen', frost: 'Isdrottningen', knackare: 'Nötknäpparen', grums: 'Grumsen', krampus: 'Krampus', isbjorn: 'Isbjörnen', uggla: 'Snöugglan', alva: 'Norrskensälvan', frostjatte: 'Frostjätten' },
+    cast: { mor: 'Mor Tomte', nisse: 'Nissen', pepparkaka: 'Pepparkakan', klumpen: 'Klumpen', frost: 'Isdrottningen', knackare: 'Nötknäpparen', grums: 'Grumsen', krampus: 'Krampus', isbjorn: 'Isbjörnen', uggla: 'Snöugglan', alva: 'Norrskensälvan', frostjatte: 'Frostjätten', marsipan: 'Marsipangrisen', polkagris: 'Polkagrisen', sockerfe: 'Sockerfén', kakkung: 'Pepparkakskungen' },
     castD: { mor: 'Snäll och samlar paket. Tacklar aldrig.', nisse: 'Liten och kvick. Snor paketen framför näsan på en.', pepparkaka: 'Lätt som en kaka – hoppar och gör volter. Smular sönder lätt.',
       klumpen: 'Tung och långsam i starten men går inte att tackla. Den som försöker studsar.', frost: 'Glider på isen och svävar länge i luften.',
       knackare: 'Stel soldat som lägger sig framför den som kommer bakifrån.', grums: 'Hatar julen. Jagar dig och tacklar in dig i snögubbar.', krampus: 'Bossen. Snabb, tung och elak – slå honom om du kan.',
-      isbjorn: 'Mjuk och snäll men tung som ett isberg. Den som tacklar studsar.', uggla: 'Lätt som en fjäder – svävar längst av alla efter hoppen.', alva: 'Kvick som ett norrsken. Flyger fram på isen och gör volter.', frostjatte: 'Glaciärens boss. Enorm, kall och lägger sig i vägen.' },
+      isbjorn: 'Mjuk och snäll men tung som ett isberg. Den som tacklar studsar.', uggla: 'Lätt som en fjäder – svävar längst av alla efter hoppen.', alva: 'Kvick som ett norrsken. Flyger fram på isen och gör volter.', frostjatte: 'Glaciärens boss. Enorm, kall och lägger sig i vägen.',
+      marsipan: 'Rund, rosa och tung som en tårta. Den som tacklar studsar.', polkagris: 'Spänstig och snabb – gör volter i varje hopp.', sockerfe: 'Svävar som sockervadd efter hoppen.', kakkung: 'Pepparkaksbergens boss. Stor, sur och lägger sig i vägen.' },
     rival: '⚔️ Rival: {n}', rivalsT: 'Rivalerna', rivalsD: 'Slå en rival {n} gånger så kan du åka som den.', meetAt: 'Möts på bana {n}', beatN: 'Slagen {b}/{n}',
     rideAs: 'Åk som {n}', santaSelf: 'Tomten', unlockedChar: '🎉 Du kan nu åka som {n}!', bounce: 'Studs! {n} är för tung', smart: '🧠 SMART TACKLING! +{c}', smartVs: '{n} knuffade in dig!',
     shield: '🛡️ Skölden tog smällen!', gateMiss: 'Missad port +1,5 s', workshopT: 'Verkstan', trailsH: 'Glitterspår', boostsH: 'Inför loppet', owned2: 'Köpt', choose: 'Välj',
-    tr: { sno: 'Snöpuder', guld: 'Guldstoft', godis: 'Polkagris', mint: 'Mintfrost', regnbage: 'Regnbåge', norrsken: 'Norrsken', eld: 'Eld', stjarn: 'Stjärnfall', iskristall: 'Iskristall', polarljus: 'Polarljus', frostbrand: 'Frostbrand' },
+    tr: { sno: 'Snöpuder', guld: 'Guldstoft', godis: 'Polkagris', mint: 'Mintfrost', regnbage: 'Regnbåge', norrsken: 'Norrsken', eld: 'Eld', stjarn: 'Stjärnfall', iskristall: 'Iskristall', polarljus: 'Polarljus', frostbrand: 'Frostbrand', strossel: 'Strössel', karamell: 'Karamell', sockerglitter: 'Sockerglitter' },
     bs: { magnet: 'Magnet', shield: 'Sköld', turbo: 'Raketstart' }, bsD: { magnet: 'Drar till sig paket på 3 m håll', shield: 'Tar första smällen eller tacklingen', turbo: 'Raketfart i 2,5 s från start' },
     buyN: 'Köp {n}', armed: 'Med i loppet', boostUsed: '{i} {n} används!', plv: 'Tomtenivå {n}', plvUp: '⭐ Tomtenivå {n}! +{c} mynt', plvBoost: '+1 {i}', xpOf: '{x} / {n} xp',
     dhT: 'Dagens störtlopp', dhShort: 'Störtlopp', dhD: 'Samma bana för alla i dag. Åk igenom portarna – varje missad port kostar 1,5 s. Slå tiderna för medaljer!',
@@ -67,7 +71,7 @@ const D = {
     nBack3: 'Tomtarna tränar utan dig! Bana {n} väntar ⛷️', nBack7: 'Snön är perfekt i dag. Dagens gåva väntar 🎁', nBack14: 'Släden står och väntar. Ett lopp?',
 
     // Norrskensglaciären (0.5.0 / 1.1)
-    lockedW2: 'Gå i mål på glaciärbana {n} först', bear: 'Isbjörnen!', w1Name: 'Tomteland', w2Name: 'Norrskensglaciären', w2Short: 'Glaciären', w2Level: 'Glaciär {n}', newTag: 'NY!',
+    lockedW2: 'Gå i mål på glaciärbana {n} först', bear: 'Isbjörnen!', w1Name: 'Tomteland', w2Name: 'Norrskensglaciären', w2Level: 'Glaciär {n}', newTag: 'NY!',
     w2Lock: 'Gå i mål på bana 5 så öppnas Norrskensglaciären – 15 nattbanor under norrskenet. Eller öppna den direkt med Norrskenspaketet.',
     w2Hint: 'Varje glaciärbana har en norrskenskula som svävar vid ett hopp – sikta rätt! Ta alla 15 för {c} mynt och glitterspåret Polarljus!',
     w2Opened: '🌌 Ny värld öppen: Norrskensglaciären!', w2Done: 'Hela glaciären klar! Jaga tre stjärnor och alla kulor.', nextW2: 'Gå i mål på glaciärbana {n} ({m} m)',
@@ -78,11 +82,28 @@ const D = {
     missionsT: 'Uppdrag', missionsD: 'Klara uppdragen för mynt. Varje uppdrag är också en prestation i Game Center.', claimM: 'Hämta {c}', mDone: '🎯 Uppdrag klart: {m}!', gameCenter: 'Game Center',
     m: { w2_enter: 'Gå i mål på glaciärbana 1', w2_5: 'Gå i mål på glaciärbana 5', w2_all: 'Klara alla 15 glaciärbanor', w2_stars: 'Tre stjärnor på alla glaciärbanor', orbs_5: 'Ta 5 norrskenskulor',
       orbs_all: 'Ta alla 15 norrskenskulor', ride_giant: 'Lås upp Frostjätten', rivals_all: 'Lås upp alla 12 rivaler', gp_win: 'Vinn ett Grand Snow Prix', dh_gold: 'Ta guld i dagens störtlopp',
-      streak_7: 'Svit på 7 dagar', flip3: 'Gör en trippelvolt', level_25: 'Nå bana 25 i Tomteland' },
+      streak_7: 'Svit på 7 dagar', flip3: 'Gör en trippelvolt', level_25: 'Nå bana 25 i Tomteland',
+      w3_enter: 'Gå i mål på pepparkaksbana 1', w3_all: 'Klara alla 15 pepparkaksbanor', w3_stars: 'Tre stjärnor på alla pepparkaksbanor', hearts_all: 'Ta alla 15 guldhjärtan', ride_king: 'Lås upp Pepparkakskungen' },
     evT: 'Norrskensveckan', evD: 'Ett nytt uppdrag och en gåva varje dag till och med 6 januari.', evDay: 'Dag {d}', evGift: 'Hämta dagens gåva: {c} mynt', evGiftDone: '✓ Dagens gåva är hämtad',
     evTaskH: 'Dagens uppdrag', evClaim: 'Hämta {c} mynt', evClaimed: '✓ Klart för i dag – nytt uppdrag i morgon', evDone: '🌌 Dagens uppdrag klart!', evBanner: '🌌 Norrskensveckan pågår!',
-    evk: { w2race: 'Gå i mål i glaciären ({n} lopp)', flips: 'Gör {n} volter', gifts: 'Ta {n} paket', win: 'Vinn ett lopp', tackles: 'Tackla {n} gånger' },
+    evk: { w3race: 'Gå i mål i Pepparkaksbergen ({n} lopp)', w2race: 'Gå i mål i glaciären ({n} lopp)', flips: 'Gör {n} volter', gifts: 'Ta {n} paket', win: 'Vinn ett lopp', tackles: 'Tackla {n} gånger' },
     nNewWorld: '🌌 Ny värld öppen: Norrskensglaciären! 15 nya banor under norrskenet väntar', nNewWorld2: '🔮 Norrskenskulorna lyser i glaciären – kan du ta alla 15?',
+
+    // Pepparkaksbergen (1.2)
+    w3Name: 'Pepparkaksbergen', w3Short: 'Pepparkaka', w2Short: 'Glaciären', w3Level: 'Pepparkaka {n}', lockedW3: 'Gå i mål på pepparkaksbana {n} först', pig: 'Marsipangrisen!',
+    w3Lock: 'Gå i mål på glaciärbana 5 (eller bana 15 i Tomteland) så öppnas Pepparkaksbergen – 15 godislopp i solnedgången. Eller öppna dem direkt med Pepparkakspaketet.',
+    w3Hint: 'Varje pepparkaksbana har ett guldhjärta som svävar vid ett hopp – sikta rätt! Ta alla 15 för {c} mynt och glitterspåret Sockerglitter!',
+    w3Opened: '🍭 Ny värld öppen: Pepparkaksbergen!', w3Done: 'Alla pepparkaksbanor klara! Jaga tre stjärnor och alla hjärtan.', nextW3: 'Gå i mål på pepparkaksbana {n} ({m} m)',
+    unlockW3: '{suit} vid pepparkaksbana {n}', heartGot: '💛 Guldhjärta {n}/15!', heartAll: '💎 Alla hjärtan! +{c} mynt och glitterspåret Sockerglitter', heartsN: '💛 {n}/15',
+    suitW3: 'Pepparkaksbana {n}', sugarHow: 'Pepparkakspaketet', meetAtW3: 'Möts på pepparkaksbana {n}',
+    pCandy: 'Pepparkakspaketet', pCandyD: 'Pepparkaksbergen direkt + {c} mynt + Sockerkungtomten', pSweet: 'Godisglitter', pSweetD: 'Glitterspåren Strössel, Karamell och Sockerglitter direkt', newH3: 'Nytt: Pepparkaksbergen',
+    ev3T: 'Pepparkaksfesten', ev3D: 'Ett nytt uppdrag och en gåva varje dag till och med 21 januari.', ev3Banner: '🍪 Pepparkaksfesten pågår!',
+    nNewWorld3: '🍭 Ny värld öppen: Pepparkaksbergen! 15 godislopp i solnedgången väntar', nNewWorld3b: '💛 Guldhjärtana glittrar i Pepparkaksbergen – kan du ta alla 15?',
+    tiers: ['Mjuk start', 'Pudersnö', 'Isiga backar', 'Stupen', 'Vild jakt', 'Snökaos', 'Tomtens mardröm', 'Nordpolsväggen', 'Legend'],
+    sleds: ['Träkälke', 'Plastpulka', 'Snowracer', 'Tomteläde', 'Bobb', 'Raketsläde', 'Isjet', 'Guldsläde', 'Norrskenssläde', 'Renspann'],
+    gTap: 'Tryck på den lysande knappen', gStepUp: 'Mynten går till uppgraderingar. Tryck på en uppgradering – den första bjuder vi på!',
+    gStepMis: 'Tryck på 🎯 Uppdrag. Uppdragen ger extra mynt.', gStepWorld: 'Tryck på världsknappen. Där finns fler världar att låsa upp.', gStepClose: 'Stäng rutan med ✕ när du tittat klart.',
+    gStepGo: 'Nu kör vi! Tryck på {go} – och tryck igen precis vid kanten för ett PERFEKT HOPP.', gGift: '🎁 Guiden bjöd på {c} mynt',
   },
   en: {
     sub: 'Sled · snow · race', level: 'Level {n}', play: 'Tap again at the edge for a perfect jump!', perfect: 'Perfect jump!', early: 'Too early!', playBtn: 'GO!', friends: 'Race friends',
@@ -102,7 +123,7 @@ const D = {
     holdFlip: 'Swipe up in the air to flip!', steerHint: 'Drag sideways to steer',
     room: 'Room', create: 'Create room', join: 'Join', code: 'Code', name: 'Your name', start: 'Start race', waiting: 'Waiting for host …',
     players: 'Players', host: 'host', leave: 'Leave', offline: 'Could not reach the server', full: 'Room is full', go: 'GO!', choose: 'Pick Santa',
-    locked: 'Locked', suits: ['Red', 'Green', 'Blue', 'Purple', 'Orange', 'Night', 'Pink', 'Teal', 'Gold', 'Glacier', 'Aurora', 'Polar Star'],
+    locked: 'Locked', suits: ['Red', 'Green', 'Blue', 'Purple', 'Orange', 'Night', 'Pink', 'Teal', 'Gold', 'Glacier', 'Aurora', 'Polar Star', 'Gingerbread', 'Candy Cane', 'Sugar King'],
     tabMap: 'Levels', tabSantas: 'Santas', tabShop: 'Shop', tabFriends: 'Friends', settings: 'Settings',
     needCoins: 'You need {c} more coins – tap here for more', mapHint: 'Win for three stars. Finish to unlock the next level.', lockedLevel: 'Finish level {n} first',
     goldHow: 'Buy', levelN: 'Level {n}', exclusive: 'EXCLUSIVE', chosen: 'Chosen',
@@ -130,15 +151,16 @@ const D = {
     sledName: 'Sled: {s}', sledNext: 'Next: {s} at level {n}', newSled: '🛷 New sled: {s}!', sledsH: 'The sleds', sledLvl: 'level {n}',
     voices: 'Voices', trail: 'Glitter', trailFx: 'Glides {p} % longer', trailFx0: 'Glitter trail + glide longer',
     bots: ['Cocoa', 'Snowflake', 'Jingle', 'Rudy', 'Candy', 'Twinkle', 'Mistletoe', 'Cinnamon', 'Bells', 'Toffee', 'Saffron', 'Pine', 'Sparkle', 'Fudge'],
-    cast: { mor: 'Mother Christmas', nisse: 'The Elf', pepparkaka: 'Gingerbread', klumpen: 'Lumpy', frost: 'Ice Queen', knackare: 'Nutcracker', grums: 'Grumsy', krampus: 'Krampus', isbjorn: 'Polar Bear', uggla: 'Snowy Owl', alva: 'Aurora Sprite', frostjatte: 'Frost Giant' },
+    cast: { mor: 'Mother Christmas', nisse: 'The Elf', pepparkaka: 'Gingerbread', klumpen: 'Lumpy', frost: 'Ice Queen', knackare: 'Nutcracker', grums: 'Grumsy', krampus: 'Krampus', isbjorn: 'Polar Bear', uggla: 'Snowy Owl', alva: 'Aurora Sprite', frostjatte: 'Frost Giant', marsipan: 'Marzipan Pig', polkagris: 'Candy Cane', sockerfe: 'Sugar Fairy', kakkung: 'Gingerbread King' },
     castD: { mor: 'Kind, collects presents and never tackles.', nisse: 'Small and quick. Snatches presents right in front of you.', pepparkaka: 'Light as a cookie – jumps and flips. Crumbles easily.',
       klumpen: 'Heavy and slow off the start, but you can\'t tackle him. Try it and you bounce.', frost: 'Glides on ice and floats for ages in the air.',
       knackare: 'A stiff soldier who blocks anyone coming from behind.', grums: 'Hates Christmas. Hunts you down and tackles you into snowmen.', krampus: 'The boss. Fast, heavy and mean – beat him if you can.',
-      isbjorn: 'Soft and kind but heavy as an iceberg. Tackle it and you bounce.', uggla: 'Light as a feather – glides the longest of all after jumps.', alva: 'Quick as the northern lights. Zooms over ice and does flips.', frostjatte: 'The boss of the glacier. Huge, cold and always in the way.' },
+      isbjorn: 'Soft and kind but heavy as an iceberg. Tackle it and you bounce.', uggla: 'Light as a feather – glides the longest of all after jumps.', alva: 'Quick as the northern lights. Zooms over ice and does flips.', frostjatte: 'The boss of the glacier. Huge, cold and always in the way.',
+      marsipan: 'Round, pink and heavy as a cake. Tackle it and you bounce.', polkagris: 'Springy and fast – flips on every jump.', sockerfe: 'Floats like cotton candy after the jumps.', kakkung: 'The boss of Gingerbread Peaks. Big, grumpy and blocks the way.' },
     rival: '⚔️ Rival: {n}', rivalsT: 'Rivals', rivalsD: 'Beat a rival {n} times and you can ride as them.', meetAt: 'Meet on level {n}', beatN: 'Beaten {b}/{n}',
     rideAs: 'Ride as {n}', santaSelf: 'Santa', unlockedChar: '🎉 You can now ride as {n}!', bounce: 'Bounce! {n} is too heavy', smart: '🧠 SMART TACKLE! +{c}', smartVs: '{n} shoved you into it!',
     shield: '🛡️ The shield took the hit!', gateMiss: 'Missed gate +1.5 s', workshopT: 'Workshop', trailsH: 'Glitter trails', boostsH: 'Before the race', owned2: 'Owned', choose: 'Pick',
-    tr: { sno: 'Snow dust', guld: 'Gold dust', godis: 'Candy cane', mint: 'Mint frost', regnbage: 'Rainbow', norrsken: 'Northern lights', eld: 'Fire', stjarn: 'Shooting stars', iskristall: 'Ice crystal', polarljus: 'Polar light', frostbrand: 'Frostfire' },
+    tr: { sno: 'Snow dust', guld: 'Gold dust', godis: 'Candy cane', mint: 'Mint frost', regnbage: 'Rainbow', norrsken: 'Northern lights', eld: 'Fire', stjarn: 'Shooting stars', iskristall: 'Ice crystal', polarljus: 'Polar light', frostbrand: 'Frostfire' , strossel: 'Sprinkles', karamell: 'Caramel', sockerglitter: 'Sugar sparkle' },
     bs: { magnet: 'Magnet', shield: 'Shield', turbo: 'Rocket start' }, bsD: { magnet: 'Pulls in presents from 3 m away', shield: 'Takes the first crash or tackle', turbo: 'Rocket speed for 2.5 s at the start' },
     buyN: 'Buy {n}', armed: 'In the race', boostUsed: '{i} {n} active!', plv: 'Santa level {n}', plvUp: '⭐ Santa level {n}! +{c} coins', plvBoost: '+1 {i}', xpOf: '{x} / {n} xp',
     dhT: "Today's downhill", dhShort: 'Downhill', dhD: 'The same course for everyone today. Ride through the gates – every missed gate costs 1.5 s. Beat the times for medals!',
@@ -151,7 +173,7 @@ const D = {
     nBack3: 'The other Santas are training without you! Level {n} is waiting ⛷️', nBack7: 'The snow is perfect today. Your daily gift is waiting 🎁', nBack14: 'Your sled is waiting. One race?',
 
     // Aurora Glacier (0.5.0 / 1.1)
-    lockedW2: 'Finish glacier level {n} first', bear: 'Polar bear!', w1Name: 'Santaland', w2Name: 'Aurora Glacier', w2Short: 'Glacier', w2Level: 'Glacier {n}', newTag: 'NEW!',
+    lockedW2: 'Finish glacier level {n} first', bear: 'Polar bear!', w1Name: 'Santaland', w2Name: 'Aurora Glacier', w2Level: 'Glacier {n}', newTag: 'NEW!',
     w2Lock: 'Finish level 5 to open the Aurora Glacier – 15 night levels under the northern lights. Or open it right away with the Aurora Pack.',
     w2Hint: 'Every glacier level has an aurora orb floating at a jump – aim well! Grab all 15 for {c} coins and the Polar light glitter trail!',
     w2Opened: '🌌 New world open: Aurora Glacier!', w2Done: 'The whole glacier is done! Hunt three stars and every orb.', nextW2: 'Finish glacier level {n} ({m} m)',
@@ -162,12 +184,34 @@ const D = {
     missionsT: 'Missions', missionsD: 'Complete missions for coins. Every mission is also a Game Center achievement.', claimM: 'Collect {c}', mDone: '🎯 Mission complete: {m}!', gameCenter: 'Game Center',
     m: { w2_enter: 'Finish glacier level 1', w2_5: 'Finish glacier level 5', w2_all: 'Finish all 15 glacier levels', w2_stars: 'Three stars on every glacier level', orbs_5: 'Grab 5 aurora orbs',
       orbs_all: 'Grab all 15 aurora orbs', ride_giant: 'Unlock the Frost Giant', rivals_all: 'Unlock all 12 rivals', gp_win: 'Win a Grand Snow Prix', dh_gold: "Win gold in today's downhill",
-      streak_7: '7-day streak', flip3: 'Land a triple flip', level_25: 'Reach level 25 in Santaland' },
+      streak_7: '7-day streak', flip3: 'Land a triple flip', level_25: 'Reach level 25 in Santaland',
+      w3_enter: 'Finish gingerbread level 1', w3_all: 'Finish all 15 gingerbread levels', w3_stars: 'Three stars on every gingerbread level', hearts_all: 'Grab all 15 golden hearts', ride_king: 'Unlock the Gingerbread King' },
     evT: 'Aurora Week', evD: 'A new task and a gift every day until January 6.', evDay: 'Day {d}', evGift: "Collect today's gift: {c} coins", evGiftDone: "✓ Today's gift collected",
     evTaskH: "Today's task", evClaim: 'Collect {c} coins', evClaimed: '✓ Done for today – new task tomorrow', evDone: "🌌 Today's task complete!", evBanner: '🌌 Aurora Week is on!',
-    evk: { w2race: 'Finish glacier races ({n})', flips: 'Do {n} flips', gifts: 'Grab {n} presents', win: 'Win a race', tackles: 'Tackle {n} times' },
+    evk: { w3race: 'Finish gingerbread races ({n})', w2race: 'Finish glacier races ({n})', flips: 'Do {n} flips', gifts: 'Grab {n} presents', win: 'Win a race', tackles: 'Tackle {n} times' },
     nNewWorld: '🌌 New world open: Aurora Glacier! 15 new levels under the northern lights', nNewWorld2: '🔮 The aurora orbs are glowing on the glacier – can you grab all 15?',
+
+    // Gingerbread Peaks (1.2)
+    w3Name: 'Gingerbread Peaks', w3Short: 'Gingerbread', w2Short: 'Glacier', w3Level: 'Gingerbread {n}', lockedW3: 'Finish gingerbread level {n} first', pig: 'Marzipan pig!',
+    w3Lock: 'Finish glacier level 5 (or level 15 in Santaland) to open Gingerbread Peaks – 15 candy races in the sunset. Or open them right away with the Gingerbread Pack.',
+    w3Hint: 'Every gingerbread level has a golden heart floating at a jump – aim well! Grab all 15 for {c} coins and the Sugar sparkle trail!',
+    w3Opened: '🍭 New world open: Gingerbread Peaks!', w3Done: 'All gingerbread levels done! Hunt three stars and every heart.', nextW3: 'Finish gingerbread level {n} ({m} m)',
+    unlockW3: '{suit} Santa at gingerbread level {n}', heartGot: '💛 Golden heart {n}/15!', heartAll: '💎 All the hearts! +{c} coins and the Sugar sparkle trail', heartsN: '💛 {n}/15',
+    suitW3: 'Gingerbread level {n}', sugarHow: 'Gingerbread Pack', meetAtW3: 'Meet on gingerbread level {n}',
+    pCandy: 'Gingerbread Pack', pCandyD: 'Gingerbread Peaks right away + {c} coins + Sugar King Santa', pSweet: 'Candy Glitter', pSweetD: 'The Sprinkles, Caramel and Sugar sparkle trails right away', newH3: 'New: Gingerbread Peaks',
+    ev3T: 'Gingerbread Festival', ev3D: 'A new task and a gift every day until January 21.', ev3Banner: '🍪 Gingerbread Festival is on!',
+    nNewWorld3: '🍭 New world open: Gingerbread Peaks! 15 candy races in the sunset are waiting', nNewWorld3b: '💛 The golden hearts are sparkling in Gingerbread Peaks – can you grab all 15?',
+    tiers: ['Easy start', 'Powder snow', 'Icy slopes', 'The drops', 'Wild chase', 'Snow chaos', "Santa's nightmare", 'North Pole wall', 'Legend'],
+    sleds: ['Wooden sledge', 'Plastic pulka', 'Snowracer', 'Santa sleigh', 'Bobsleigh', 'Rocket sled', 'Ice jet', 'Golden sleigh', 'Aurora sled', 'Reindeer sleigh'],
+    gTap: 'Tap the glowing button', gStepUp: 'Coins go to upgrades. Tap an upgrade – the first one is on us!',
+    gStepMis: 'Tap 🎯 Missions. Missions give extra coins.', gStepWorld: 'Tap the world button. More worlds are waiting to be unlocked.', gStepClose: 'Close the window with ✕ when you are done looking.',
+    gStepGo: "Let's go! Tap {go} – then tap again right at the edge for a PERFECT JUMP.", gGift: '🎁 The guide gave you {c} coins',
   },
 };
-export const LANG = (navigator.language || 'en').toLowerCase().startsWith('sv') || /[?&]lang=sv/.test(location.search) ? 'sv' : 'en';
+// de 13 andra språken (1.2): en fil per språk i js/lang/, översatta från en-ordboken ovan. Saknas en nyckel där visas engelskan.
+Object.assign(D, { da, de, es, fi, fr, it, nb, nl, pl, pt, cs, tr, id });
+// språket: ?lang=xx, annars enhetens språk (no/nn → nb), annars engelska
+const pick = (x) => { x = String(x || '').toLowerCase(); const k = /^(no|nn|nb)/.test(x) ? 'nb' : x.slice(0, 2); return D[k] ? k : ''; };
+export const LANG = pick((location.search.match(/[?&]lang=([a-z-]+)/i) || [])[1]) || pick(navigator.language) || (navigator.languages || []).map(pick).find(Boolean) || 'en';
+export const LOCALE = { sv: 'sv-SE', en: 'en-US', da: 'da-DK', de: 'de-DE', es: 'es-ES', fi: 'fi-FI', fr: 'fr-FR', it: 'it-IT', nb: 'nb-NO', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-BR', cs: 'cs-CZ', tr: 'tr-TR', id: 'id-ID' }[LANG] || 'en-US';
 export function t(k, v = {}) { let s = D[LANG][k] ?? D.en[k] ?? k; if (typeof s === 'string') for (const [a, b] of Object.entries(v)) s = s.replaceAll('{' + a + '}', b); return s; }

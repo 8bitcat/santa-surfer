@@ -46,6 +46,22 @@
 	<true/>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.eightbitcat.santasurfer</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>santasurfer</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string><string>sv</string><string>da</string><string>de</string><string>es</string><string>fi</string><string>fr</string><string>it</string>
+		<string>nb</string><string>nl</string><string>pl</string><string>pt-BR</string><string>cs</string><string>tr</string><string>id</string>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

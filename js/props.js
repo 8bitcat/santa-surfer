@@ -101,7 +101,7 @@ export const OBST = {
 // hinder som ska ritas med MAT_GLOW (lyser svagt i sin egen färg i natten)
 export const GLOW_OBST = new Set(['iskristall', 'igloo']);
 export function obstGeo(kind) {
-  const f = { isblock: isblockGeo, paketstapel: giftStackGeo, vedtrave: woodpileGeo, staket: fenceGeo, pepparkaka: gingerGeo, slade: sleighGeo, snoskulptur: sculptureGeo, iskristall: crystalGeo, igloo: iglooGeo, isgran: frostPineGeo }[kind];
+  const f = { isblock: isblockGeo, paketstapel: giftStackGeo, vedtrave: woodpileGeo, staket: fenceGeo, pepparkaka: gingerGeo, slade: sleighGeo, snoskulptur: sculptureGeo, iskristall: crystalGeo, igloo: iglooGeo, isgran: frostPineGeo, ...PEP_OBST }[kind];
   if (!f) throw new Error('okänt hinder: ' + kind);
   return f();
 }
@@ -828,9 +828,9 @@ export function orb() {
   return { group, ball, halos, ring };
 }
 // gnistregn när kulan tas: { group, update(dt) -> lever fortfarande? }. Lägg group i scenen vid kulans läge.
-export function orbBurst() {
-  const group = new THREE.Group(), parts = [], C = [0x7dffc4, 0xc59bff, 0xffffff, 0x8fe6ff];
-  const flash = glowSprite(haloTexture(), 0xd8ffee, 1.5, 1); group.add(flash);
+export function orbBurst(C = [0x7dffc4, 0xc59bff, 0xffffff, 0x8fe6ff]) {
+  const group = new THREE.Group(), parts = [];
+  const flash = glowSprite(haloTexture(), C[2] === 0xffffff ? 0xd8ffee : C[2], 1.5, 1); group.add(flash);
   for (let i = 0; i < 22; i++) {
     const s = glowSprite(sparkTexture(), C[i % 4], 0.5 + Math.random() * 0.4, 1), d = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9 - 0.2, Math.random() - 0.5).normalize();
     group.add(s); parts.push({ s, v: d.multiplyScalar(4 + Math.random() * 4), k: s.scale.x });
@@ -842,6 +842,113 @@ export function orbBurst() {
     for (const p of parts) { p.v.y -= 5 * dt; p.v.multiplyScalar(1 - dt * 1.5); p.s.position.addScaledVector(p.v, dt); p.s.material.opacity = f; p.s.scale.setScalar(p.k * (0.5 + f * 0.5)); p.s.material.rotation += dt * 4; }
     return t < 0.9;
   }, dispose() { group.traverse((o) => o.material?.dispose()); } };
+}
+
+// ---------- 10. Pepparkaksbergen (tema peppar, EXPANSION-3.md) ----------
+const KAKA = 0xb8692f, KAKAD = 0x8a4a1f, GLAS = 0xfffaf4, GUMS = [0xff3b5c, 0x3fd27a, 0xffd13a, 0x9a5cff, 0xff8a2a, 0x3fb8ff];
+// sockrat: ljusa prickar (socker) på en färg via facettskuggning mot vitt
+const sugared = (geo, c, seed) => shade(col(geo, c), seed, 0.9, 1.35, 0xffffff);
+// klubba: vit pinne och en tjock rund skiva med spiral av två färger, rosett vid skivan
+function lollipop(R, H, cA, cB, seed) {
+  const P = [cyl(0.07, 0.08, H, 6, 0, H / 2, 0, 0xfdfbf7)];
+  const n = 5; for (let i = n; i >= 1; i--) P.push(cyl(R * i / n, R * i / n, 0.22 - i * 0.004, 18, 0, H + R * 0.95, 0, i % 2 ? cA : cB, Math.PI / 2));
+  P.push(cyl(R * 1.02, R * 1.02, 0.16, 18, 0, H + R * 0.95, 0, 0xffffff, Math.PI / 2));
+  P.push(sph(0.13, 6, 4, -0.12, H - 0.05, 0.03, 0xe2223a, 1.2, 0.7, 0.6), sph(0.13, 6, 4, 0.12, H - 0.05, 0.03, 0xe2223a, 1.2, 0.7, 0.6));
+  return shade(merge(P), seed, 0.93, 1.08);
+}
+function klubbaGeo() {
+  const P = [lollipop(0.62, 1.25, 0xff4f8b, 0xfff3fa, 401), xf([lollipop(0.36, 0.75, 0x3fd27a, 0xfffbe8, 403)], 0.55, 0, 0.25, 0, 0, -0.18)];
+  P.push(drift(0.9, 0.16, 0.8, 0, 0, 0.05, 405));
+  return merge(P);
+}
+// gelégodis: en hög sockrade geléknappar i alla färger
+function geleGeo() {
+  const P = [], R = rng(411);
+  for (const [x, z, y, s] of [[0, 0, 0, 1], [-0.62, 0.18, 0, 0.8], [0.6, -0.12, 0, 0.85], [0.18, 0.55, 0, 0.7], [-0.25, -0.5, 0, 0.75], [-0.18, 0.05, 0.62, 0.72], [0.36, 0.2, 0.55, 0.6]]) {
+    const c = GUMS[(R() * GUMS.length) | 0], g = new THREE.SphereGeometry(0.42 * s, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.62); g.scale(1, 1.15, 1);
+    P.push(at(sugared(noisy(g, 0.012, 412 + x * 10), c, 413 + z * 10), x, y, z));
+  }
+  P.push(drift(1.15, 0.14, 0.95, 0, 0, 0, 419));
+  return merge(P);
+}
+// pepparkakshus: bruna väggar med glasyrkanter, vitt glasyrtak med istappar, gelégodis på nocken, gult ljus i fönstren
+function pepparhusGeo() {
+  const P = [], w = 2.2, d = 1.8, h = 1.3;
+  P.push(shade(box(w, h, d, 0, h / 2, 0, KAKA), 421, 0.88, 1.06));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.push(box(0.08, h, 0.08, sx * w / 2, h / 2, sz * d / 2, GLAS));
+  P.push(box(w + 0.06, 0.08, d + 0.06, 0, h, 0, GLAS), box(w + 0.06, 0.08, d + 0.06, 0, 0.04, 0, GLAS));
+  // taket: två plattor av pepparkaka med tjock glasyr ovanpå
+  const roof = (sd) => { const g = new THREE.BoxGeometry(w + 0.4, 0.14, d * 0.72); g.rotateX(sd * 0.72); g.translate(0, h + 0.47, sd * d * 0.26); return g; };
+  for (const sd of [-1, 1]) { P.push(shade(col(roof(sd), KAKAD), 422 + sd, 0.9, 1.05)); const s = roof(sd); s.translate(0, 0.07, 0); s.scale(1.0, 1, 1); P.push(sugared(noisy(s, 0.02, 424 + sd), GLAS, 425 + sd)); }
+  P.push(col(at(prism(d * 1.0, 0.86, 0.12), 0, h, w / 2 - 0.04, 0, Math.PI / 2, 0), KAKA), col(at(prism(d * 1.0, 0.86, 0.12), 0, h, -w / 2 + 0.04, 0, Math.PI / 2, 0), KAKA));
+  for (let i = 0; i < 7; i++) P.push(sph(0.1, 7, 5, -w / 2 + 0.2 + i * (w - 0.4) / 6, h + 0.95, 0, GUMS[i % GUMS.length], 1, 0.9, 1));
+  for (const sd of [-1, 1]) for (let i = 0; i < 9; i++) P.push(cone(0.035, 0.12 + (i % 3) * 0.05, 4, -w / 2 - 0.1 + i * (w + 0.2) / 8, h - 0.02, sd * (d / 2 + 0.22), GLAS, Math.PI));
+  // dörr och fönster mot +z
+  P.push(box(0.5, 0.8, 0.04, 0, 0.42, d / 2 + 0.02, 0xd8283b), sph(0.04, 6, 4, 0.15, 0.42, d / 2 + 0.05, GO));
+  for (const sx of [-1, 1]) { P.push(box(0.44, 0.4, 0.04, sx * 0.72, 0.8, d / 2 + 0.02, 0xffd36b)); P.push(box(0.5, 0.05, 0.05, sx * 0.72, 0.8, d / 2 + 0.04, GLAS), box(0.05, 0.46, 0.05, sx * 0.72, 0.8, d / 2 + 0.04, GLAS)); }
+  // polkagrisar vid dörren och en skorsten
+  for (const sx of [-1, 1]) { P.push(cyl(0.06, 0.06, 0.9, 6, sx * 0.42, 0.45, d / 2 + 0.25, 0xfdfbf7)); for (let k = 0; k < 4; k++) P.push(cyl(0.065, 0.065, 0.07, 6, sx * 0.42, 0.15 + k * 0.22, d / 2 + 0.25, 0xe2223a)); }
+  P.push(box(0.3, 0.6, 0.3, 0.6, h + 0.75, -0.25, KAKAD), box(0.36, 0.1, 0.36, 0.6, h + 1.08, -0.25, GLAS));
+  P.push(drift(1.6, 0.18, 1.4, 0, 0, 0.1, 429));
+  return merge(P);
+}
+// polkastänger: tre randiga karamellstänger med krok, i olika höjd
+function candyPole(hgt, x, z, ry, seed) {
+  const P = []; const n = Math.round(hgt / 0.2);
+  for (let i = 0; i < n; i++) P.push(cyl(0.11, 0.11, 0.2, 8, 0, 0.1 + i * 0.2, 0, i % 2 ? 0xe2223a : 0xfdfbf7));
+  // kroken: halvcirkel ovanpå, med en kula i varje led så att den ser hel ut
+  const hook = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; hook.push(V(-(1 - Math.cos(a)) * 0.22, hgt + Math.sin(a) * 0.22, 0)); }
+  for (let i = 0; i < 8; i++) { const c = i % 2 ? 0xe2223a : 0xfdfbf7; P.push(rod(hook[i], hook[i + 1], 0.11, c, 8), sph(0.11, 8, 6, hook[i + 1].x, hook[i + 1].y, 0, c)); }
+  return xf([shade(merge(P), seed, 0.94, 1.12)], x, 0, z, 0, ry, 0);
+}
+function polkastangGeo() {
+  const P = [candyPole(2.4, 0, 0, 0.3, 431), candyPole(1.8, -0.45, 0.3, 2.2, 433), candyPole(1.4, 0.42, 0.2, 4.1, 435)];
+  P.push(drift(0.85, 0.16, 0.75, 0, 0, 0, 437));
+  return merge(P);
+}
+export const PEP_OBST = { klubba: klubbaGeo, gele: geleGeo, pepparhus: pepparhusGeo, polkastang: polkastangGeo };
+
+// marsipangrisen som travar över banan (samma gränssnitt som moose(): { group, legs, head }, huvudet åt +x)
+export function marzipanPig() {
+  const PK = 0xffb6c8, PD = 0xf28aa6, CH = 0x3a2216, RD = 0xd8283b;
+  const body = [
+    shade(sph(0.5, 12, 9, 0, 0.82, 0, PK, 1.5, 1.0, 1.0), 441, 0.95, 1.05),
+    sph(0.12, 6, 4, -0.78, 0.98, 0, PD, 1, 1, 1),                             // knorr
+    ring(0.34, 0.05, V(0.55, 0.95, 0), V(1, 0.2, 0), RD, 5, 14),               // rosett runt halsen
+    sph(0.1, 6, 4, 0.62, 0.98, 0.3, RD, 0.6, 1, 1.4), sph(0.1, 6, 4, 0.62, 0.98, -0.3, RD, 0.6, 1, 1.4),
+  ];
+  const head = [
+    shade(sph(0.36, 10, 8, 0, 0, 0, PK, 1.0, 0.95, 1.0), 442, 0.95, 1.05),
+    cyl(0.15, 0.16, 0.16, 12, 0.36, -0.06, 0, PD, 0, 0, Math.PI / 2),
+    sph(0.035, 5, 4, 0.45, -0.03, 0.06, CH), sph(0.035, 5, 4, 0.45, -0.03, -0.06, CH),
+    sph(0.05, 6, 4, 0.27, 0.1, 0.14, CH), sph(0.05, 6, 4, 0.27, 0.1, -0.14, CH),
+    cone(0.11, 0.2, 6, 0.02, 0.32, 0.2, PK, -0.4, 0, 0.3), cone(0.11, 0.2, 6, 0.02, 0.32, -0.2, PK, 0.4, 0, 0.3),
+  ];
+  const leg = [cyl(0.11, 0.1, 0.36, 8, 0, -0.16, 0, PK), cyl(0.11, 0.11, 0.1, 8, 0, -0.38, 0, CH)];
+  return beast({ body, head, leg, headAt: V(0.82, 1.0, 0), hipY: 0.46, hips: [[0.42, 0.24], [0.42, -0.24], [-0.45, 0.24], [-0.45, -0.24]] });
+}
+
+// guldhjärtat (samlingen i Pepparkaksbergen): ett glänsande pepparkakshjärta med glasyrkant, samma form som orb()
+let heartMat, heartIce;
+export function heart() {
+  const group = new THREE.Group();
+  if (!heartMat) {
+    heartMat = new THREE.MeshStandardMaterial({ color: 0xffc23a, emissive: 0xb86a10, emissiveIntensity: 0.55, metalness: 0.55, roughness: 0.25 });
+    heartIce = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd6ec, emissiveIntensity: 0.5, roughness: 0.3 });
+  }
+  const s = new THREE.Shape(); s.moveTo(0, -0.5);
+  s.bezierCurveTo(-0.15, -0.32, -0.55, -0.1, -0.55, 0.18); s.bezierCurveTo(-0.55, 0.46, -0.18, 0.56, 0, 0.32);
+  s.bezierCurveTo(0.18, 0.56, 0.55, 0.46, 0.55, 0.18); s.bezierCurveTo(0.55, -0.1, 0.15, -0.32, 0, -0.5);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2, curveSegments: 10 }); geo.translate(0, 0, -0.09);
+  const ball = new THREE.Mesh(geo, heartMat); group.add(ball);
+  const pts = s.getSpacedPoints(48).map((p) => V(p.x * 0.8, p.y * 0.8 + 0.01, 0.17));
+  const ice = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, 0.03, 5, true), heartIce); ball.add(ice);
+  const ice2 = ice.clone(); ice2.position.z = -0.34; ball.add(ice2);
+  const halos = [glowSprite(haloTexture(), 0xffd36b, 2.3, 0.6), glowSprite(haloTexture(), 0xff8ac8, 3.6, 0.4)];
+  halos.forEach((h) => group.add(h));
+  const ringG = new THREE.Group(); ringG.rotation.set(0.45, 0, 0.2); group.add(ringG);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, sp = glowSprite(sparkTexture(), i % 2 ? 0xffe6a0 : 0xffb6e0, i % 3 ? 0.32 : 0.45, 0.95); sp.position.set(Math.cos(a) * 0.92, 0, Math.sin(a) * 0.92); ringG.add(sp); }
+  return { group, ball, halos, ring: ringG };
 }
 
 // antal trianglar i en geometri eller ett objekt (för förhandsvisningen)

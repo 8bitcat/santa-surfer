@@ -46,6 +46,15 @@ export const CHARS = [
   { id: 'frostjatte', name: { sv: 'Frostjätten', en: 'Frost Giant' }, coat: 0x7fb8e6, trim: 0xdff4ff, sled: 0x2b4a78, scale: 1.2,
     line: { sv: 'Bossen – stor, tung och blockerar bakifrån', en: 'The boss – huge, heavy, blocks from behind' },
     play: { weight: 1.9, accel: 0.85, top: 1.08, steer: 0.85, tackle: 1.5, tricks: 0.5, risk: 0.9 } },
+  // Pepparkaksbergen (w: 3 i cast.js)
+  { id: 'marsipan', name: { sv: 'Marsipangrisen', en: 'Marzipan Pig' }, coat: 0xffb6c8, trim: 0xd8283b, sled: 0x5fb85a, scale: 1.05,
+    line: { sv: 'Rund och tung – går inte att tackla', en: 'Round and heavy – impossible to tackle' }, play: { weight: 2.0 } },
+  { id: 'polkagris', name: { sv: 'Polkagrisen', en: 'Candy Cane' }, coat: 0xfdfbf7, trim: 0xe2223a, sled: 0xe2223a, scale: 0.92,
+    line: { sv: 'Snabb och spänstig – volter i varje hopp', en: 'Fast and springy – flips on every jump' }, play: { weight: 0.8 } },
+  { id: 'sockerfe', name: { sv: 'Sockerfén', en: 'Sugar Fairy' }, coat: 0xff9ccf, trim: 0xfff0a8, sled: 0xff5aa0, scale: 0.82,
+    line: { sv: 'Svävar som sockervadd', en: 'Floats like cotton candy' }, play: { weight: 0.7 } },
+  { id: 'kakkung', name: { sv: 'Pepparkakskungen', en: 'Gingerbread King' }, coat: 0xb8692f, trim: 0xc81e3a, sled: 0xffc94a, scale: 1.2,
+    line: { sv: 'Bossen – stor, tung och elak', en: 'The boss – big, heavy and mean' }, play: { weight: 2.2 } },
 ];
 const BY = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 
@@ -789,7 +798,159 @@ function frostjatte(g) {
   return { head, hat, arms, coat: skin, idle(t) { head.rotation.y = Math.sin(t * 0.6) * 0.07; head.rotation.z = Math.sin(t * 0.45) * 0.03; } };
 }
 
-const BUILD = { grums, pepparkaka, klumpen, nisse, krampus, frost, mor, knackare, isbjorn, uggla, alva, frostjatte };
+// ================= Pepparkaksbergen (w: 3 i cast.js, EXPANSION-3.md E2) =================
+// ---------- 13 Marsipangrisen: rund rosa gris med chokladögon, röd rosett och en liten tomteluva ----------
+function marsipan(g) {
+  const pig = gl(0xffb6c8, { roughness: 0.55 }), pigD = gl(0xf28aa6, { roughness: 0.55 }), choc = gl(0x3a2216, { roughness: 0.25 }), white = gl(0xffffff, { roughness: 0.1 });
+  const bow = gl(0xd8283b, { roughness: 0.4 }), green = gl(0x5fb85a, { roughness: 0.5 }), fur = gl(0xfff8ee, { roughness: 0.9 });
+  g.add(M(sph(0.52, 20, 16), pig, 0, 0.98, 0.1, 1.08, 1.0, 1.05));                       // runda kroppen
+  g.add(M(sph(0.3, 16, 12), pigD, 0, 0.86, -0.3, 1.1, 0.8, 0.5));                        // magen
+  legPair(g, pig, null, { r: 0.13, len: 0.26, x: 0.22 });
+  for (const sx of [-0.22, 0.22]) { g.add(M(cyl(0.12, 0.13, 0.12, 12), choc, sx, 0.68, -0.74, 1, 1, 1, PI / 2)); g.add(M(sph(0.12, 12, 9), pig, sx, 0.7, -0.66)); }
+  // knorren: en spiral bak
+  const tail = [], n = 14; for (let i = 0; i <= n; i++) { const a = i / n * PI * 3; tail.push([Math.cos(a) * 0.06 * (1 - i / n * 0.4), 1.0 + i * 0.012, 0.66 + Math.sin(a) * 0.06 + i * 0.01]); }
+  g.add(M(tube(tail, 0.022, 30, 5), pigD));
+  const arms = armPair(g, (a) => { a.add(M(cap(0.11, 0.3, 10), pig, 0, -0.26, -0.04)); a.add(M(cyl(0.11, 0.12, 0.1, 12), choc, 0, -0.5, -0.05)); }, { x: 0.5, y: 1.16, spread: 0.36 });
+  // rosett i halsen
+  g.add(M(tor(0.3, 0.05, 6, 22).rotateX(PI / 2), bow, 0, 1.42, 0.08, 1.05, 1, 1));
+  for (const sx of [-1, 1]) g.add(M(sph(0.11, 10, 8), bow, sx * 0.13, 1.4, -0.24, 1.2, 0.8, 0.5, 0, 0, sx * 0.4));
+  g.add(M(sph(0.06, 8, 6), bow, 0, 1.4, -0.27));
+  const head = grp(g, 0, 1.74, 0.02);
+  head.add(M(sph(0.36, 18, 14), pig, 0, 0, 0, 1.05, 0.95, 1));
+  head.add(M(cyl(0.15, 0.16, 0.16, 16), pigD, 0, -0.06, -0.36, 1.15, 1, 1, PI / 2));     // trynet
+  for (const sx of [-1, 1]) {
+    head.add(M(sph(0.035, 8, 6), choc, sx * 0.06, -0.06, -0.45, 1, 1.4, 0.5));            // näsborrar
+    head.add(M(sph(0.06, 10, 8), choc, sx * 0.14, 0.1, -0.3, 1, 1.2, 0.6));               // chokladögon
+    head.add(M(sph(0.018, 6, 4), white, sx * 0.14 + 0.02, 0.13, -0.34));
+    head.add(M(sph(0.06, 8, 6), pigD, sx * 0.22, -0.12, -0.27, 1, 0.7, 0.4));             // kinder
+    head.add(M(new THREE.ConeGeometry(0.12, 0.2, 8), pig, sx * 0.25, 0.3, -0.02, 1, 1, 0.5, -0.3, 0, -sx * 0.5));   // öron
+  }
+  head.add(M(smile(0.07, 0.015), choc, 0, -0.2, -0.33, 1, 1, 1, -0.3));
+  head.add(M(sph(0.045, 8, 6), green, 0.2, 0.3, -0.1));                                  // marsipanblad
+  const hat = grp(head, 0, 0.26, 0.04);
+  const h2 = grp(hat, 0, 0, 0, -0.2, 0, 0.15);
+  h2.add(M(new THREE.ConeGeometry(0.2, 0.42, 14), bow, 0, 0.2, 0.05, 1, 1, 1, 0.4));
+  h2.add(M(tor(0.2, 0.05, 6, 18).rotateX(PI / 2), fur, 0, 0.0, 0));
+  h2.add(M(sph(0.07, 10, 8), fur, 0, 0.36, 0.2));
+  return { head, hat, arms, coat: pig, idle(t) { head.rotation.z = Math.sin(t * 1.6) * 0.06; head.rotation.x = Math.sin(t * 3.1) * 0.03; } };
+}
+
+// ---------- 14 Polkagrisen: lång vit och röd randig karamellstång med kroken som hatt ----------
+function polkagris(g) {
+  const wh = gl(0xfdfbf7, { roughness: 0.22 }), rd = gl(0xe2223a, { roughness: 0.22 }), mint = gl(0x3fcf8e, { roughness: 0.3 }), ink = gl(0x22161a, { roughness: 0.15 });
+  const white = gl(0xffffff, { roughness: 0.1 }), glove = gl(0xffffff, { roughness: 0.6 }), boot = gl(0xe2223a, { roughness: 0.4 });
+  // kroppen: en tjock stång med sneda röda ränder
+  g.add(M(cap(0.3, 0.5, 18), wh, 0, 1.0, 0.1, 1, 1, 0.92));
+  for (let i = 0; i < 5; i++) g.add(M(tor(0.3, 0.045, 6, 22).rotateX(PI / 2), i % 2 ? mint : rd, 0, 0.74 + i * 0.13, 0.1, 1.02, 1, 0.94, 0.35, 0, 0));
+  legPair(g, wh, null, { r: 0.09, len: 0.38, x: 0.16 });
+  for (const sx of [-0.16, 0.16]) g.add(M(sph(0.12, 12, 9), boot, sx, 0.66, -0.76, 1, 0.8, 1.35));
+  const arms = armPair(g, (a) => {
+    a.add(M(cap(0.075, 0.34, 8), wh, 0, -0.24, -0.04));
+    for (let i = 0; i < 3; i++) a.add(M(tor(0.078, 0.02, 5, 12).rotateX(PI / 2), rd, 0, -0.14 - i * 0.12, -0.04, 1, 1, 1, 0.4));
+    a.add(M(sph(0.085, 10, 8), glove, 0, -0.5, -0.06));
+  }, { x: 0.38, y: 1.24, spread: 0.4 });
+  const head = grp(g, 0, 1.7, 0.04);
+  // ansiktet: en rund pepparmintskaramell (vit med röda tårtbitar)
+  head.add(M(sph(0.3, 18, 14), wh, 0, 0, 0, 1, 1, 0.9));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; head.add(M(new THREE.CylinderGeometry(0.001, 0.1, 0.24, 3), rd, Math.sin(a) * 0.16, Math.cos(a) * 0.16, 0.18, 1, 1, 0.2, PI / 2, 0, -a)); }
+  for (const sx of [-1, 1]) {
+    head.add(M(sph(0.06, 10, 8), white, sx * 0.1, 0.05, -0.26, 1, 1.2, 0.5));
+    head.add(M(sph(0.035, 8, 6), ink, sx * 0.1, 0.04, -0.29, 1, 1.2, 0.5));
+    head.add(M(sph(0.012, 6, 4), white, sx * 0.1 + 0.012, 0.06, -0.31));
+  }
+  head.add(M(smile(0.09, 0.016), ink, 0, -0.1, -0.26, 1, 1, 1, -0.25));
+  // "hatten": stångens krok som böjer sig fram över huvudet
+  const hat = grp(head, 0, 0.22, 0.06);
+  const pts = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * PI * 1.1; pts.push([0, 0.05 + Math.sin(a) * 0.24, 0.12 - (1 - Math.cos(a)) * 0.24]); }
+  hat.add(M(tube(pts, 0.07, 28, 10), wh));
+  for (let i = 1; i < 12; i += 2) { const [x, y, z] = pts[i]; hat.add(M(tor(0.072, 0.022, 5, 12), rd, x, y, z, 1, 1, 1, i / 12 * PI * 1.1)); }
+  return { head, hat, arms, coat: wh, idle(t) { head.rotation.y = Math.sin(t * 1.4) * 0.12; hat.rotation.x = Math.sin(t * 3) * 0.05; } };
+}
+
+// ---------- 15 Sockerfén: rosa sockervaddsklänning, sockerkristallkrona och skimrande vingar ----------
+function sockerfe(g) {
+  const dress = gl(0xff9ccf, { roughness: 0.6 }), cloud = gl(0xffd6ec, { roughness: 0.9, flatShading: true }), skin = gl(0xffe2d2, { roughness: 0.5 }), hair = gl(0xfff0a8, { roughness: 0.45 });
+  const eyeC = gl(0x7a3fb0, { roughness: 0.15 }), white = gl(0xffffff, { roughness: 0.1 }), lip = gl(0xff5aa0, { roughness: 0.3 }), blush = gl(0xff9ab8, { roughness: 0.6 });
+  const sugar = glowM(0xfff4fb, 0.6), gem = glowM(0x7fe8ff, 0.9);
+  const wingM = gl(0xffe8f6, { emissive: 0xff9ccf, emissiveIntensity: 0.4, roughness: 0.2, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+  g.add(M(sph(0.3, 16, 12), dress, 0, 1.08, 0.08, 0.9, 1.1, 0.85));
+  // kjolen: sockervadd (knölig rosa kjol i två lager)
+  g.add(M(lumpy(sph(0.44, 16, 10, 0, PI * 2, 0, PI / 2), 0.04, 61, 8), cloud, 0, 0.74, 0.08, 1.05, -0.55, 1.0));
+  g.add(M(lumpy(sph(0.34, 14, 10), 0.04, 63, 9), cloud, 0, 0.86, 0.1, 1.1, 0.45, 1.0));
+  legPair(g, skin, null, { r: 0.07, len: 0.34, x: 0.13 });
+  for (const sx of [-0.13, 0.13]) g.add(M(sph(0.09, 10, 8), dress, sx, 0.64, -0.72, 1, 0.8, 1.4));
+  const wings = grp(g, 0, 1.3, 0.3);
+  for (const sx of [-1, 1]) {
+    wings.add(M(sph(0.32, 14, 8), wingM, sx * 0.3, 0.22, 0.06, 1.15, 0.55, 0.05, 0, -sx * 0.45, sx * 0.55));
+    wings.add(M(sph(0.2, 12, 8), wingM, sx * 0.22, -0.1, 0.06, 1.2, 0.5, 0.05, 0, -sx * 0.45, -sx * 0.4));
+  }
+  const arms = armPair(g, (a, sx) => {
+    a.add(M(cap(0.06, 0.3), skin, 0, -0.22, -0.04));
+    a.add(M(tor(0.07, 0.03, 6, 14).rotateX(PI / 2), cloud, 0, -0.08, -0.04));
+    a.add(M(sph(0.065, 10, 8), skin, 0, -0.46, -0.06));
+    if (sx > 0) { const s = grp(a, 0, -0.48, -0.08, -0.35, 0, -0.5); s.add(M(cyl(0.015, 0.015, 0.5, 6), white, 0, 0.22, 0)); s.add(M(sph(0.09, 10, 8), gl(0xff5aa0, { roughness: 0.25 }), 0, 0.5, 0)); s.add(M(tor(0.09, 0.02, 5, 16), white, 0, 0.5, 0)); }
+  }, { x: 0.3, y: 1.24, spread: 0.4 });
+  const head = grp(g, 0, 1.6, 0.04);
+  head.add(M(sph(0.26, 18, 14), skin, 0, 0, 0));
+  head.add(M(lumpy(sph(0.28, 16, 12), 0.03, 65, 10), hair, 0, 0.06, 0.07, 1.05, 1.0, 1.0));
+  head.add(M(lumpy(sph(0.15, 12, 9), 0.02, 67, 12), hair, 0, 0.2, 0.26));                 // knut i nacken
+  for (const sx of [-1, 1]) {
+    head.add(M(sph(0.055, 10, 8), white, sx * 0.09, 0.0, -0.22, 1, 1.25, 0.5));
+    head.add(M(sph(0.035, 8, 6), eyeC, sx * 0.09, -0.01, -0.25, 1, 1.2, 0.5));
+    head.add(M(sph(0.012, 6, 4), white, sx * 0.09 + 0.012, 0.015, -0.27));
+    head.add(M(sph(0.04, 8, 6), blush, sx * 0.15, -0.08, -0.2, 1, 0.6, 0.4));
+  }
+  head.add(M(smile(0.05, 0.013), lip, 0, -0.1, -0.24, 1, 1, 1, -0.3));
+  const hat = grp(head, 0, 0.22, 0.0);
+  const crown = grp(hat, 0, 0, 0, -0.15, 0, 0);
+  crown.add(M(tor(0.15, 0.025, 5, 18).rotateX(PI / 2), sugar));
+  for (let i = 0; i < 7; i++) { const a = PI + i * PI * 2 / 7, h = 0.12 + (i === 0 ? 0.1 : (i % 2) * 0.05); crown.add(M(new THREE.OctahedronGeometry(0.05), i === 0 ? gem : sugar, Math.sin(a) * 0.15, h, Math.cos(a) * 0.15, 0.8, 1.8, 0.8)); }
+  return { head, hat, arms, coat: dress, idle(t) { wings.rotation.y = Math.sin(t * 9) * 0.12; head.rotation.z = Math.sin(t * 1.2) * 0.07; } };
+}
+
+// ---------- 16 Pepparkakskungen: bossen – en stor pepparkaksgubbe med glasyr, gelébuttons, röd mantel och guldkrona ----------
+function kakkung(g) {
+  const kaka = gl(0xb8692f, { roughness: 0.7, flatShading: true }), kakaD = gl(0x8a4a1f, { roughness: 0.7, flatShading: true }), ice = gl(0xfffaf4, { roughness: 0.35 });
+  const cape = gl(0xc81e3a, { roughness: 0.5, side: THREE.DoubleSide }), fur = gl(0xfff6ee, { roughness: 0.9, flatShading: true }), gold = gl(0xffc94a, { metalness: 0.65, roughness: 0.25 });
+  const gumR = gl(0xff3b5c, { roughness: 0.2 }), gumG = gl(0x3fd27a, { roughness: 0.2 }), gumY = gl(0xffd13a, { roughness: 0.2 }), ink = gl(0x2a1408, { roughness: 0.2 }), white = gl(0xffffff, { roughness: 0.1 });
+  const gemR = glowM(0xff3b5c, 0.7), gemB = glowM(0x4ad0ff, 0.7);
+  // platt och bred kakkropp med glasyrkant
+  g.add(M(cyl(0.5, 0.56, 0.3, 24), kaka, 0, 1.06, 0.12, 1, 1, 1.5, PI / 2));
+  g.add(M(zigzag(0.47, 0.44, 0.03, 0.025, 20, 80), ice, 0, 1.06, -0.05, 1, 1.5, 1));
+  [gumR, gumG, gumY].forEach((m, i) => g.add(M(sph(0.08, 10, 8), m, 0, 1.32 - i * 0.22, -0.06, 1, 1, 0.6)));
+  legPair(g, kaka, null, { r: 0.17, len: 0.34, x: 0.24 });
+  for (const sx of [-0.24, 0.24]) { g.add(M(sph(0.2, 12, 9), kaka, sx, 0.7, -0.78, 1, 0.8, 1.2)); g.add(M(zigzag(0.15, 0.1, 0.015, 0.015, 8, 32), ice, sx, 0.74, -0.98, 1, 1, 1, PI / 2)); }
+  // mantel med hermelinkant
+  const cg = grp(g, 0, 1.46, 0.32);
+  cg.add(M(sph(0.62, 18, 10, 0, PI, 0, PI / 2), cape, 0, -0.62, 0.05, 1.05, 1.3, 0.45, 0, PI / 2, PI));
+  cg.add(M(tor(0.4, 0.07, 6, 22, PI).rotateX(PI / 2), fur, 0, 0.0, -0.05, 1.2, 1, 0.8, 0, PI, 0));
+  for (let i = 0; i < 6; i++) cg.add(M(sph(0.03, 6, 4), ink, -0.3 + i * 0.12, -0.04, -0.12));
+  const arms = armPair(g, (a) => {
+    a.add(M(cap(0.15, 0.34, 10), kaka, 0, -0.26, -0.04));
+    a.add(M(zigzag(0.16, 0.16, 0.02, 0.016, 10, 40), ice, 0, -0.32, -0.04, 1, 1, 1, PI / 2));
+    a.add(M(sph(0.17, 12, 9), kaka, 0, -0.62, -0.08));
+  }, { x: 0.62, y: 1.36, spread: 0.3 });
+  const head = grp(g, 0, 1.96, 0.04);
+  head.add(M(cyl(0.34, 0.34, 0.22, 24), kaka, 0, 0, 0, 1, 1, 1, PI / 2));
+  head.add(M(zigzag(0.32, 0.32, 0.02, 0.02, 18, 72), ice, 0, 0, -0.12));
+  for (const sx of [-1, 1]) {
+    head.add(M(sph(0.06, 10, 8), white, sx * 0.12, 0.06, -0.12, 1, 1.1, 0.4));
+    head.add(M(sph(0.035, 8, 6), ink, sx * 0.12, 0.04, -0.15, 1, 1, 0.4));
+    head.add(M(cap(0.02, 0.1, 6).rotateZ(PI / 2), ice, sx * 0.12, 0.16, -0.12, 1, 1, 0.6, 0, 0, -sx * 0.35));   // stränga glasyrbryn
+    head.add(M(sph(0.05, 8, 6), gumR, sx * 0.22, -0.08, -0.11, 1, 0.8, 0.4));
+  }
+  head.add(M(frown(0.1, 0.02), ice, 0, -0.16, -0.12, 1, 1, 1, 0));
+  head.add(M(lumpy(sph(0.18, 12, 9), 0.02, 71, 12), fur, 0, -0.3, -0.05, 1.4, 0.7, 0.8));   // sockerskägg
+  const hat = grp(head, 0, 0.3, 0.0);
+  const crown = grp(hat, 0, 0, 0, -0.1, 0, 0);
+  crown.add(M(cyl(0.26, 0.24, 0.16, 18, 1, true), gold, 0, 0.06, 0));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; crown.add(M(new THREE.ConeGeometry(0.06, 0.18, 4), gold, Math.sin(a) * 0.25, 0.22, Math.cos(a) * 0.25)); crown.add(M(sph(0.035, 8, 6), white, Math.sin(a) * 0.25, 0.33, Math.cos(a) * 0.25)); }
+  crown.add(M(new THREE.OctahedronGeometry(0.06), gemR, 0, 0.07, -0.25, 1, 1.3, 0.5));
+  for (const sx of [-1, 1]) crown.add(M(new THREE.OctahedronGeometry(0.04), gemB, sx * 0.18, 0.07, -0.18, 1, 1.2, 0.5));
+  return { head, hat, arms, coat: kaka, idle(t) { head.rotation.y = Math.sin(t * 0.7) * 0.08; cg.rotation.x = Math.sin(t * 2.2) * 0.06; } };
+}
+
+const BUILD = { grums, pepparkaka, klumpen, nisse, krampus, frost, mor, knackare, isbjorn, uggla, alva, frostjatte, marsipan, polkagris, sockerfe, kakkung };
 
 // En figur på släde nivå `tier` (index i SLEDS). Samma fält som santa(): { root, pivot, body, sled, head, hat, arms, coat, flame, team }
 // plus rider (kroppsgruppen), id, char (posten i CHARS), tagY (höjd för namnskylten) och idle(t) för små rörelser.

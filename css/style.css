@@ -388,3 +388,21 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 #guide .grow2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #guide .grow2 .btn { flex: 0 0 auto; min-width: 120px; margin: 0; }
 @keyframes gpulse { 50% { border-color: #fff; } }
+
+/* guiden 1.2: spelaren trycker på den lysande knappen (grundregel 1c) */
+#guide.wait { pointer-events: none; }
+#guide .gring2 { position: fixed; border-radius: 18px; border: 3px solid #ffd54a; box-shadow: 0 0 18px 4px rgba(255,213,74,.7); pointer-events: none; animation: gpulse 1.2s ease-in-out infinite; }
+#guide .ghand { position: fixed; font-size: 34px; pointer-events: none; animation: ghand 1s ease-in-out infinite; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+@keyframes ghand { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
+#guide .gtap { font-weight: 800; color: #c98a00; font-size: 14px; }
+#guide .gwait { bottom: 14px; top: auto; pointer-events: none; padding: 8px 14px; opacity: .95; }
+#guide .gwait p { margin: 4px 0 2px; font-size: 15px; }
+/* Pepparkaksbergen */
+#menu.w3 .lvlribbon { background: linear-gradient(#ff8fb8, #c8742a); color: #fff; border-color: #ffe2b0; }
+#menu.w3 .lvlribbon small { color: #fff3d6; }
+.w3map .node:not(.locked):not(.cur) { background: linear-gradient(#ff9ccf, #b8692f); color: #fff; border-color: #ffe2b0; box-shadow: 0 4px 0 #7a3f14; }
+.w3map .node:not(.locked):not(.cur) small { color: rgba(255,255,255,.35); }
+.w3lock .big, .evbox.ev3 .big { filter: drop-shadow(0 0 10px rgba(255,140,200,.7)); }
+.perk.candy { border-color: #ff9ccf; background: linear-gradient(90deg, #fff4f9, #fff3e4); }
+.wtabs { grid-template-columns: 1fr 1fr 1fr; }
+.wtabs button { font-size: 13px; }

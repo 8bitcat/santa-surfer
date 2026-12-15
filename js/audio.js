@@ -231,6 +231,9 @@ export const sfx = {
   bear: (pan = 0) => { play('bear', jitter(0.05), 1, pan); },  // isbjörnen fnyser/morrar
   unlock: () => { play('unlock'); },                            // ny värld upplåst
   icecrack: () => { play('icecrack', jitter(0.06)); },          // isen knakar under släden
+  // Pepparkaksbergen (1.2): filerna kommer från GPU-kön; tills dess låter hjärtat som kulan och grisen som en knuff
+  heart: () => { play('heart') || play('orb') || synth.chime?.(); },   // guldhjärta upplockat
+  pig: (pan = 0) => { play('pig', jitter(0.05), 1, pan) || synth.bonk(); }, // marsipangrisen nöffar
 };
 
 // ---- röster ----------------------------------------------------------------------------------------
@@ -304,12 +307,14 @@ let theme = 'jul';
 const FADE = 1.2;
 // Loppmusiken följer världen: tema 'norr' (Norrskensglaciären) spelar aurora.m4a, annars race.m4a.
 // music('race') väljer själv rätt fil; saknas aurora.m4a spelas race.m4a.
-const songFile = (n) => (n === 'race' && theme === 'norr' ? 'aurora' : n);
+// Pepparkaksbergen (tema 'peppar') spelar candy.m4a (saknas den spelas race.m4a).
+const songFile = (n) => (n === 'race' && theme === 'norr' ? 'aurora' : n === 'race' && theme === 'peppar' ? 'candy' : n);
 const songLoad = (f) => load('m_' + f, `audio/music/${f}.m4a`);
 export function setTheme(t) {
-  theme = t === 'norr' ? 'norr' : 'jul';
+  theme = t === 'norr' || t === 'peppar' ? t : 'jul';
   if (!ac) return;
-  if (theme === 'norr') songLoad('aurora');   // ladda i förväg, så att loppet startar med rätt låt
+  if (theme === 'norr') songLoad('aurora');
+  if (theme === 'peppar') songLoad('candy');   // ladda i förväg, så att loppet startar med rätt låt
   if (curName) music(curName);                // loppmusiken spelar redan: tona över till världens låt
 }
 export function music(name) {

@@ -17,7 +17,7 @@ export function placeOrb(T, up) {
     if (R.s > T.len) break;
   }
   const grounded = (a, b) => { for (let s = Math.max(0, Math.round(a)); s < b && s < N; s++) if (!ground[s]) return false; return true; };
-  const r = rng(T.seed + 7), side = r() < 0.5 ? -1 : 1, w2 = T.w2 || 1;
+  const r = rng(T.seed + 7), side = r() < 0.5 ? -1 : 1, w2 = T.w2 || T.w3 || 1;
   const ok = T.ramps.filter((x) => x.s > T.len * 0.3 && x.s < T.len * 0.92 && grounded(x.s - x.len - 30, x.s - x.len));
   const pick = ok.find((x) => x.big) || ok[ok.length >> 1];
   if (pick) {
