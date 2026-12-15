@@ -23,8 +23,8 @@ Varje session som arbetat i mappen har ett eget avsnitt. Skriv bara i ditt eget.
   meddelar tornet med `klart.mjs`.
 
 **För den som släpper (e5):**
-- js/audio.js behöver i `VOICE`: marsipan, polkagris, sockerfe och kakkung, alla
-  `{ start: 2, pass: 2, passed: 2, tackle: 2, tackled: 2, win: 2 }`. heart/pig i SFX finns redan.
+- js/audio.js har nycklarna för de nya rösterna och heart/pig (e5, 4995907). Bygge 1.2 (bygg:111) tar med rösterna.
+  candy.m4a och heart/pig följer med självuppdateringen efter 1.2.
 - Ljudet från köerna når spelarna med nästa självuppdatering efter att commiten finns. Kör `tools/slapp.mjs` först när
   mappen är ren, eftersom den gör `git add -A`.
 - Gick en kedja fel: se loggen ovan. Starta om med samma startfil och jobb-id, så hoppar den över färdiga filer.
