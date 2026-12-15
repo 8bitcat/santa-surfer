@@ -117,6 +117,19 @@ API keys were used. The lines are in English, short and kid-friendly. The script
 | `mor` | Mother Christmas | Orpheus `leah` | Pitched down to 0.9, slightly slower, gentle vibrato |
 | `knackare` | Nutcracker soldier | Kokoro `bm_lewis`, speed 1.08 | Pitched up to 1.12, boxy band-pass, short wooden resonance |
 
+**Northern Lights Glacier rivals (2026-12-15, `ai-ljud/santa-rost2`):**
+
+| Id | Character | Model and voice | Effect |
+|---|---|---|---|
+| `isbjorn` | Polar bear | Kokoro `am_michael` for now (Orpheus takes come from GPU job #38) | Pitched down to 0.78, slower, low boost, soft echo |
+| `uggla` | Snowy owl | Kokoro `bf_emma`, speed 0.92 | Pitched up to 1.04, airy presence, double echo |
+| `alva` | Northern-lights fairy | Kokoro `af_bella` for now (Orpheus takes come from GPU job #38) | Pitched up to 1.22, chorus shimmer, echo |
+| `frostjatte` | Frost giant (boss) | Kokoro `am_onyx`, speed 0.86 | Down to 0.7 plus a quiet layer an octave lower, low boost, long cave echo |
+
+All 48 lines passed the Whisper check. Two are weaker but kept: `frostjatte-start-1` ("Fee, fi, frost" is heard as
+"Phi Phi Frost") and `alva-tackle-2` (Kokoro cannot laugh, so "Boop! <laugh>" is just "Boop!"). When job #38 has
+run, `ai-ljud/santa2_efter.sh` re-picks the voices with the Orpheus takes and encodes the glacier music and effects.
+
 ### Picking the takes
 
 We could not listen to the takes, so they were chosen by measurement:
