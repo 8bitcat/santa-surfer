@@ -36,9 +36,11 @@ function jwt() {
   return `${h}.${p}.${crypto.sign('sha256', Buffer.from(`${h}.${p}`), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
 }
 const API = 'https://api.appstoreconnect.apple.com';
-async function call(method, p, body) {
+async function call(method, p, body, forsok = 0) {
   const r = await fetch(p.startsWith('http') ? p : API + p, { method, headers: { Authorization: `Bearer ${jwt()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch { /* tomt */ }
+  // samma API-nyckel delas av alla app-sessioner: vid 429 väntar vi och försöker igen
+  if (r.status === 429 && forsok < 12) { const s = 20 + forsok * 20; console.log(`  (429 – väntar ${s} s)`); await new Promise((ok) => setTimeout(ok, s * 1000)); return call(method, p, body, forsok + 1); }
   if (!r.ok) { const e = new Error(`${method} ${p} → ${r.status}: ${txt.slice(0, 900)}`); e.status = r.status; throw e; }
   return j;
 }
@@ -62,7 +64,7 @@ const SPRAKMAPP = path.join(APP, MAPP, 'sprak');   // översättningarna 2026-12
 if (fs.existsSync(SPRAKMAPP)) for (const f of fs.readdirSync(SPRAKMAPP).filter((x) => x.endsWith('.md')).sort()) SPRAK[f.slice(0, -3)] = lasTexter(path.join(MAPP, 'sprak', f));
 for (const T of Object.values(SPRAK)) { T.support ||= SPRAK['en-US'].support; T.marknad ||= SPRAK['en-US'].marknad; }
 // spelets språk (js/core/i18n.js) per App Store-språk: skärmbilderna i app/store/skarmbilder*/<spel>/ (svenskan i roten)
-const SPELSPRAK = { sv: 'sv', 'en-US': 'en' };
+const SPELSPRAK = { sv: 'sv', 'en-US': 'en', da: 'da', 'de-DE': 'de', 'es-ES': 'es', fi: 'fi', 'fr-FR': 'fr', it: 'it', no: 'nb', 'nl-NL': 'nl', pl: 'pl', 'pt-BR': 'pt', cs: 'cs', tr: 'tr', id: 'id' };   // 15 språk från 1.2
 const TEXT = { integritet: 'https://8bitcat.github.io/santa-surfer/privacy.html', copyright: SPRAK['en-US'].copyright || '2026 8bitcat Productions', noter: SPRAK['en-US'].noter };
 const granser = [['namn', 30], ['undertitel', 30], ['promo', 170], ['beskrivning', 4000], ['nyckelord', 100], ['noter', 4000], ['nytt', 4000]];
 for (const [loc, T] of Object.entries(SPRAK)) for (const [k, max] of granser) if (T[k] && T[k].length > max) throw new Error(`${loc} ${k} är ${T[k].length} tecken (högst ${max})`);

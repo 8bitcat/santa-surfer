@@ -14,7 +14,7 @@ Jul, släde, hopp och lopp
 
 **Promotional Text**
 ```
-NYTT: Norrskensglaciären! 15 nattlopp under norrskenet, isbjörnar, nya rivaler och tomtar, norrskenskulor att samla – och Norrskensveckan till 6 januari.
+NYTT: Pepparkaksbergen! 15 godislopp i solnedgången, marsipangrisar, Pepparkakskungen, guldhjärtan att samla – och spelet nu på 15 språk.
 ```
 
 **Description**
@@ -28,7 +28,7 @@ TRE UPPGRADERINGAR
 Gör STARTBACKEN högre för en snabbare start, trimma SLÄDEN för högre toppfart och höj INKOMSTEN för fler mynt. Varje nivå visar exakt vad du får.
 
 TYDLIG VÄG FRAMÅT
-Vinn för tre stjärnor, gå i mål för att låsa upp nästa bana och se nästa mål direkt på startskärmen. Banorna blir längre och vildare: djupare stup, mer is, större hopp och fler hinder. Lås upp elva olika tomtar på vägen – även Guldtomten.
+Vinn för tre stjärnor, gå i mål för att låsa upp nästa bana och se nästa mål direkt på startskärmen. Banorna blir längre och vildare: djupare stup, mer is, större hopp och fler hinder. Lås upp ett helt gäng tomtar på vägen – även Guldtomten.
 
 TÄVLA MED VÄNNER
 Kör mot tre datortomtar när du vill, eller skapa ett rum och tävla mot dina vänner med en kod på fyra bokstäver. Lägg till vänner med din vänkod, bjud in dem med ett tryck, se när de spelar och skicka presenter till varandra.
@@ -36,8 +36,11 @@ Kör mot tre datortomtar när du vill, eller skapa ett rum och tävla mot dina v
 NY VÄRLD: NORRSKENSGLACIÄREN
 Gå i mål på bana 5 så öppnas en andra värld: 15 nattlopp på blå is under norrskenet. Väj för isbjörnar, igloor och iskristaller, möt fyra nya rivaler – Isbjörnen, Snöugglan, Norrskensälvan och Frostjätten – och lås upp Glaciär- och Norrskenstomten. På varje glaciärbana svävar en norrskenskula vid ett hopp: samla alla 15 för en stor belöning.
 
+TREDJE VÄRLDEN: PEPPARKAKSBERGEN
+Gå i mål på glaciärbana 5 så öppnas en söt värld i solnedgången: 15 lopp mellan klubbor, gelégodis och pepparkakshus, med marsipangrisar som korsar banan och karamellis. Möt fyra nya rivaler – Marsipangrisen, Polkagrisen, Sockerfén och Pepparkakskungen – och samla 15 guldhjärtan.
+
 UPPDRAG, HÄNDELSER OCH GAME CENTER
-13 uppdrag med mynt som belöning, prestationer och topplistor i Game Center, och Norrskensveckan med ett nytt uppdrag och en gåva varje dag.
+Uppdrag med mynt som belöning, prestationer och topplistor i Game Center, och Norrskensveckan med ett nytt uppdrag och en gåva varje dag.
 
 DAGENS GÅVA
 Kom tillbaka varje dag för en större gåva – sju dagar i rad ger den stora julsäcken.
@@ -52,12 +55,13 @@ tomte,jul,släde,pulka,snö,backhoppning,racing,lopp,vinter,julspel,volt,flerspe
 
 **What's New**
 ```
-NY VÄRLD: NORRSKENSGLACIÄREN
-• 15 nattlopp under norrskenet – öppnas efter bana 5
-• Isbjörnar, igloor och iskristaller på banan
-• 4 nya rivaler: Isbjörnen, Snöugglan, Norrskensälvan och Frostjätten
+NY VÄRLD: PEPPARKAKSBERGEN
+• 15 godislopp i solnedgången – öppnas efter glaciärbana 5
+• Marsipangrisar, klubbor, gelégodis och pepparkakshus i banan
+• 4 nya rivaler: Marsipangrisen, Polkagrisen, Sockerfén och Pepparkakskungen
 • 3 nya tomtar och 3 nya glitterspår
-• Samla 15 norrskenskulor för en stor belöning
-• 13 uppdrag plus prestationer och topplistor i Game Center
-• Norrskensveckan: ett nytt uppdrag och en gåva varje dag till 6 januari
+• Samla 15 guldhjärtan för en stor belöning
+• Nya uppdrag, Game Center-prestationer och en topplista
+• Spelet finns nu på 15 språk
+• Pepparkaksfesten från 7 januari: ett nytt uppdrag och en gåva varje dag
 ```

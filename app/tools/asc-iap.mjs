@@ -18,7 +18,7 @@ const HAR = path.dirname(fileURLToPath(import.meta.url)), STORE = path.join(HAR,
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6846173985';   // Santa Surfer: Sled Race
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const BILD = path.join(STORE, 'iap', 'granskning.jpg');   // läggs till senare (spelets butik i riktig iPhone-storlek)
-const REVIEW = 'Tap the coin counter (top left) or SHOP on the left side of the main screen. Coins are the in-game currency used for the three upgrades (Start Hill, Sled, Income) on the main screen; they are also earned in every race and from the daily gift. Non-consumables (Starter Pack, Double Coins, All Santas, Aurora Pack, Frost Trails, Explorer\'s Box) can be restored with RESTORE PURCHASES at the bottom of the shop. The new Aurora Glacier purchases are in the NEW section at the top of the shop: Aurora Pack opens the second world (Aurora Glacier, otherwise unlocked by finishing Santa Land level 5) and gives 10,000 coins and the Polar Star Santa; Frost Trails gives three sled trails; Explorer\'s Box gives 3,000 coins and three of each power-up (magnet, shield, turbo). No account needed.';
+const REVIEW = 'Tap the coin counter (top left) or SHOP on the left side of the main screen. Coins are the in-game currency used for the three upgrades (Start Hill, Sled, Income) on the main screen; they are also earned in every race and from the daily gift. Non-consumables (Starter Pack, Double Coins, All Santas, Aurora Pack, Frost Trails, Explorer\'s Box, Gingerbread Pack, Candy Glitter) can be restored with RESTORE PURCHASES at the bottom of the shop. Version 1.2 adds Gingerbread Pack (opens the third world Gingerbread Peaks, otherwise unlocked by finishing Aurora Glacier level 5, and gives 10,000 coins and the Sugar King Santa) and Candy Glitter (three sled trails), both in the NEW section of the shop, and Santa\'s Treasure (80,000 coins, consumable) among the coin packs. The Aurora Glacier purchases are in the NEW section at the top of the shop: Aurora Pack opens the second world (Aurora Glacier, otherwise unlocked by finishing Santa Land level 5) and gives 10,000 coins and the Polar Star Santa; Frost Trails gives three sled trails; Explorer\'s Box gives 3,000 coins and three of each power-up (magnet, shield, turbo). No account needed.';
 const key = fs.readFileSync(KEYFILE, 'utf8');
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 function jwt() {
@@ -27,10 +27,12 @@ function jwt() {
   return `${h}.${p}.${crypto.sign('sha256', Buffer.from(`${h}.${p}`), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
 }
 const API = 'https://api.appstoreconnect.apple.com';
-async function call(method, p, body) {
+// samma API-nyckel delas av alla app-sessioner: vid 429 väntar vi och försöker igen
+async function call(method, p, body, forsok = 0) {
   const r = await fetch(p.startsWith('http') ? p : API + p, { method, headers: { Authorization: `Bearer ${jwt()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const txt = await r.text();
   let j = null; try { j = JSON.parse(txt); } catch { /* tomt svar */ }
+  if (r.status === 429 && forsok < 12) { const s = 20 + forsok * 20; console.log(`  (429 – väntar ${s} s)`); await new Promise((ok) => setTimeout(ok, s * 1000)); return call(method, p, body, forsok + 1); }
   if (!r.ok) { const e = new Error(`${method} ${p} → ${r.status}: ${txt.slice(0, 700)}`); e.status = r.status; throw e; }
   return j;
 }
@@ -59,7 +61,22 @@ const PRODUKTER = [
     'en-US': ['Frost Trails', 'Three sparkling ice trails for your sled'], sv: ['Frostspåren', 'Tre glittrande isspår till släden'] } },
   { sku: PFX + 'explorer', typ: 'NON_CONSUMABLE', usd: 0.99, loc: {
     'en-US': ["Explorer's Box", '3,000 coins + 3 of each power-up'], sv: ['Upptäckarlådan', '3 000 mynt + 3 av varje kraftsak'] } },
+  // Pepparkaksbergen (app 1.2, 2026-12-15, app/store/nytt-1.2.md) – $2.99/$1.99 som Norrskenspaketet/Frostspåren, $19.99 = stegens topp (G3)
+  { sku: PFX + 'candy', typ: 'NON_CONSUMABLE', usd: 2.99, loc: {
+    'en-US': ['Gingerbread Pack', 'Gingerbread Peaks, 10,000 coins + a Santa'], sv: ['Pepparkakspaketet', 'Pepparkaksbergen, 10 000 mynt + en tomte'] } },
+  { sku: PFX + 'sweetkit', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
+    'en-US': ['Candy Glitter', 'Sprinkles, Caramel and Sugar Sparkle trails'], sv: ['Godisglitter', 'Spåren Strössel, Karamell och Sockerglitter'] } },
+  { sku: PFX + 'coins4', typ: 'CONSUMABLE', usd: 19.99, loc: {
+    'en-US': ["Santa's Treasure", 'A treasure chest of 80,000 coins.'], sv: ['Tomtens skattkammare', 'En skattkista med 80 000 mynt.'] } },
 ];
+// de övriga 13 språken: app/store/sprak/data/<locale>.json { kop: { <sku-slut>: [namn, beskrivning] } } (översatt 2026-12-15)
+{
+  const DATA = path.join(STORE, 'sprak', 'data');
+  if (fs.existsSync(DATA)) for (const f of fs.readdirSync(DATA).filter((x) => x.endsWith('.json')).sort()) {
+    const loc = f.slice(0, -5), kop = JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8')).kop || {};
+    for (const P of PRODUKTER) { const t = kop[P.sku.slice(PFX.length)]; if (t) P.loc[loc] = t; else console.log(`(${loc} saknar ${P.sku})`); }
+  }
+}
 for (const P of PRODUKTER) {
   P.namn = P.loc['en-US'][0];   // referensnamnet i App Store Connect
   for (const [l, [n, d]] of Object.entries(P.loc)) if (!n || !d || n.length > 30 || d.length > 45) throw new Error(`fel längd (${P.sku} ${l}): "${n}" ${n?.length}/30, "${d}" ${d?.length}/45`);
@@ -150,7 +167,11 @@ if (cmd === 'allt') {
     for (const [locale, [name, description]] of Object.entries(P.loc)) {
       const fin = har.find((x) => x.attributes.locale === locale);
       if (!fin) { await call('POST', '/v1/inAppPurchaseLocalizations', { data: { type: 'inAppPurchaseLocalizations', attributes: { locale, name, description }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id } } } } }); console.log(`  + ${locale}: ${name} – ${description}`); }
-      else if (fin.attributes.name !== name || fin.attributes.description !== description) console.log(`  (${locale} finns redan: "${fin.attributes.name}" / "${fin.attributes.description}" – lämnas)`);
+      else if (fin.attributes.name !== name || fin.attributes.description !== description) {
+        // en-US/sv på köp som redan är godkända lämnas (texten är granskad); övriga språk rättas
+        if (['en-US', 'sv'].includes(locale) && !process.argv.includes('--texter')) console.log(`  (${locale} finns redan: "${fin.attributes.name}" / "${fin.attributes.description}" – lämnas, --texter byter)`);
+        else { await call('PATCH', `/v1/inAppPurchaseLocalizations/${fin.id}`, { data: { type: 'inAppPurchaseLocalizations', id: fin.id, attributes: { name, description } } }); console.log(`  ~ ${locale}: ${name} – ${description}`); }
+      }
     }
     // priset: USA som basland, exakt Apple-prispunkt i USD
     const sched = await tyst404(call('GET', `/v2/inAppPurchases/${id}/iapPriceSchedule`));

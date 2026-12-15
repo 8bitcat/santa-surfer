@@ -45,8 +45,10 @@ async function alla(p) { const out = []; let next = p; while (next) { const j = 
 const rel = (type, id) => ({ data: { type, id } });
 const steg = async (namn, fn) => { try { const r = await fn(); console.log(`✓ ${namn}${r ? ' – ' + r : ''}`); return true; } catch (e) { console.log(`✗ ${namn}\n  ${e.message}`); process.exitCode = 1; return false; } };
 
-// appens två språk i App Store Connect (spelets språk)
+// appens språk i App Store Connect: en/sv här i filen, de övriga 13 ur app/store/sprak/data/<locale>.json { gc: { <id>: [...] } }
 const LOC = { en: 'en-US', sv: 'sv' };
+const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'store', 'sprak', 'data');
+const EXTRA = fs.existsSync(DATA) ? Object.fromEntries(fs.readdirSync(DATA).filter((x) => x.endsWith('.json')).sort().map((f) => [f.slice(0, -5), JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8')).gc || {}])) : {};
 
 // ---------- prestationerna = uppdragen i spelet (EXPANSION.md E5): [titel, beskrivning] per språk ----------
 // Apple tillåter högst 100 poäng per prestation och 1000 totalt. EXPANSION.md hade 150 på w2_all och w2_stars – de får
@@ -78,6 +80,17 @@ export const PRESTATIONER = [
     en: ['Triple Flip', 'Land a triple flip.'], sv: ['Trippelvolt', 'Landa en trippelvolt.'] } },
   { id: 'santasurfer.ach.level_25', ref: 'Bana 25 i Tomteland', poang: 50, text: {
     en: ['Level 25', 'Reach level 25 in Santa Land.'], sv: ['Bana 25', 'Nå bana 25 i Tomteland.'] } },
+  // Pepparkaksbergen (app 1.2, app/store/nytt-1.2.md): 5 × 20 = 100 → totalt 1000 (Apples tak)
+  { id: 'santasurfer.ach.w3_enter', ref: 'Pepparkaksbana 1', poang: 20, text: {
+    en: ['Gingerbread Start', 'Finish level 1 of Gingerbread Peaks.'], sv: ['Pepparkaksstart', 'Gå i mål på bana 1 i Pepparkaksbergen.'] } },
+  { id: 'santasurfer.ach.w3_all', ref: 'Alla 15 pepparkaksbanor', poang: 20, text: {
+    en: ['Sweet Tooth', 'Finish all 15 levels of Gingerbread Peaks.'], sv: ['Sötsugen', 'Klara alla 15 banor i Pepparkaksbergen.'] } },
+  { id: 'santasurfer.ach.w3_stars', ref: 'Tre stjärnor på alla pepparkaksbanor', poang: 20, text: {
+    en: ['Sugar Star', 'Earn three stars on all 15 Gingerbread Peaks levels.'], sv: ['Sockerstjärna', 'Ta tre stjärnor på alla 15 banor i Pepparkaksbergen.'] } },
+  { id: 'santasurfer.ach.hearts_all', ref: 'Alla 15 guldhjärtan', poang: 20, text: {
+    en: ['Golden Hearts', 'Collect all 15 golden hearts in Gingerbread Peaks.'], sv: ['Guldhjärtan', 'Ta alla 15 guldhjärtan i Pepparkaksbergen.'] } },
+  { id: 'santasurfer.ach.ride_king', ref: 'Pepparkakskungen upplåst', poang: 20, text: {
+    en: ["The King's Sled", 'Beat the Gingerbread King and unlock him as a rider.'], sv: ['Kungens släde', 'Slå Pepparkakskungen och lås upp honom som åkare.'] } },
 ];
 
 // ---------- topplistorna: [namn, ändelse (många), ändelse (en)] ----------
@@ -89,13 +102,17 @@ export const TOPPLISTOR = [
     en: ['Aurora Glacier Stars', ' stars', ' star'], sv: ['Stjärnor i glaciären', ' stjärnor', ' stjärna'] } },
   { id: 'santasurfer.lb.gpwins', ref: 'Vinster i Grand Snow Prix', text: {
     en: ['Grand Snow Prix Wins', ' wins', ' win'], sv: ['Vinster i Grand Snow Prix', ' vinster', ' vinst'] } },
+  { id: 'santasurfer.lb.candystars', ref: 'Stjärnor i Pepparkaksbergen (0–45)', text: {
+    en: ['Gingerbread Stars', ' stars', ' star'], sv: ['Pepparkaksstjärnor', ' stjärnor', ' stjärna'] } },
 ];
+// översättningarna in i text-objekten (nyckeln = App Store-locale, t.ex. de-DE)
+for (const p of [...PRESTATIONER, ...TOPPLISTOR]) for (const [loc, gc] of Object.entries(EXTRA)) { if (gc[p.id]) { p.text[loc] = gc[p.id]; LOC[loc] ||= loc; } else console.log(`(${loc} saknar ${p.id})`); }
 
 // kontroller: båda språken, inga emojier, titlar högst 30 tecken, högst 100 poäng var och 1000 totalt
 {
   let summa = 0;
   for (const p of [...PRESTATIONER, ...TOPPLISTOR]) {
-    for (const l of Object.keys(LOC)) if (!p.text[l]) throw new Error(`${p.id}: saknar ${l}`);
+    for (const l of ['en', 'sv']) if (!p.text[l]) throw new Error(`${p.id}: saknar ${l}`);
     if (/\p{Extended_Pictographic}/u.test(JSON.stringify(p.text))) throw new Error(`${p.id}: emojier`);
     for (const [l, [t, d]] of Object.entries(p.text)) {
       if ([...t].length > 30) throw new Error(`${p.id} ${l}: titeln är ${[...t].length} tecken`);
@@ -105,7 +122,7 @@ export const TOPPLISTOR = [
   }
   if (summa > 1000) throw new Error(`prestationerna har ${summa} poäng (högst 1000)`);
 }
-const texterPa = (p) => Object.entries(LOC).map(([k, locale]) => [locale, p.text[k]]);
+const texterPa = (p) => Object.entries(LOC).filter(([k]) => p.text[k]).map(([k, locale]) => [locale, p.text[k]]);
 
 async function detalj() {
   try { return (await get(`/v1/apps/${APP}/gameCenterDetail`)).data; } catch (e) { if (e.status === 404) return null; throw e; }
