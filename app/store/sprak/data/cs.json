@@ -1,40 +1,146 @@
 {
   "kop": {
-    "starter": ["Startovní balíček", "5 000 mincí + Zlatý Santa se zlatými sáněmi"],
-    "double": ["Dvojité mince", "Všechny mince z každého závodu ×2, navždy"],
-    "allsuits": ["Všichni Santové", "Všechny obleky Santy hned"],
-    "coins1": ["2 000 mincí", "Pytel s 2 000 mincemi na vylepšení."],
-    "coins2": ["12 000 mincí", "Sáně plné 12 000 mincí."],
-    "coins3": ["30 000 mincí", "Santův trezor: 30 000 mincí."],
-    "aurora": ["Balíček polární záře", "Polární ledovec hned, 10 000 mincí + Santa"],
-    "frostkit": ["Mrazivé třpytky", "Tři třpytivé ledové stopy pro tvé sáně"],
-    "explorer": ["Bedna objevitele", "3 000 mincí + po 3 od každého bonusu"],
-    "candy": ["Perníkový balíček", "Perníkové hory hned, 10 000 mincí + Santa"],
-    "sweetkit": ["Cukrové třpytky", "Stopy Posypka, Karamel a Cukrový třpyt"],
-    "coins4": ["Santův poklad", "Truhla s pokladem: 80 000 mincí."]
+    "starter": [
+      "Startovní balíček",
+      "5 000 mincí + Zlatý Santa se zlatými sáněmi"
+    ],
+    "double": [
+      "Dvojité mince",
+      "Všechny mince z každého závodu ×2, navždy"
+    ],
+    "allsuits": [
+      "Všichni Santové",
+      "Všechny obleky Santy hned"
+    ],
+    "coins1": [
+      "2 000 mincí",
+      "Pytel s 2 000 mincemi na vylepšení."
+    ],
+    "coins2": [
+      "12 000 mincí",
+      "Sáně plné 12 000 mincí."
+    ],
+    "coins3": [
+      "30 000 mincí",
+      "Santův trezor: 30 000 mincí."
+    ],
+    "aurora": [
+      "Balíček polární záře",
+      "Polární ledovec hned, 10 000 mincí + Santa"
+    ],
+    "frostkit": [
+      "Mrazivé třpytky",
+      "Tři třpytivé ledové stopy pro tvé sáně"
+    ],
+    "explorer": [
+      "Bedna objevitele",
+      "3 000 mincí + po 3 od každého bonusu"
+    ],
+    "candy": [
+      "Perníkový balíček",
+      "Perníkové hory hned, 10 000 mincí + Santa"
+    ],
+    "sweetkit": [
+      "Cukrové třpytky",
+      "Barevný posyp, Karamel a Cukrový třpyt"
+    ],
+    "coins4": [
+      "Santův poklad",
+      "Truhla s pokladem: 80 000 mincí."
+    ]
   },
   "gc": {
-    "santasurfer.ach.w2_enter": ["Za polární září", "Dojeď 1. úroveň Polárního ledovce."],
-    "santasurfer.ach.w2_5": ["Ledovcový jezdec", "Dojeď 5. úroveň Polárního ledovce."],
-    "santasurfer.ach.w2_all": ["Pán ledovce", "Dojeď všech 15 úrovní Polárního ledovce."],
-    "santasurfer.ach.w2_stars": ["Hvězdný ledovec", "Získej tři hvězdy na všech 15 úrovních Polárního ledovce."],
-    "santasurfer.ach.orbs_5": ["Lovec koulí", "Seber 5 zářících koulí polární záře."],
-    "santasurfer.ach.orbs_all": ["Strážce světel", "Seber všech 15 koulí polární záře na ledovci."],
-    "santasurfer.ach.ride_giant": ["Obří jezdec", "Poraz Mrazivého obra a odemkni si ho jako jezdce."],
-    "santasurfer.ach.rivals_all": ["Mistr soupeřů", "Odemkni všech 12 soupeřů."],
-    "santasurfer.ach.gp_win": ["Šampion Grand Prix", "Vyhraj Grand Snow Prix."],
-    "santasurfer.ach.dh_gold": ["Zlato ze sjezdu", "Získej zlato v dnešním sjezdu."],
-    "santasurfer.ach.streak_7": ["Týden na saních", "Zajeď si aspoň jeden závod denně, 7 dní v řadě."],
-    "santasurfer.ach.flip3": ["Trojité salto", "Zvládni trojité salto a přistaň."],
-    "santasurfer.ach.level_25": ["Úroveň 25", "Dosáhni úrovně 25 v Santově zemi."],
-    "santasurfer.ach.w3_enter": ["Perníkový start", "Dojeď 1. úroveň Perníkových hor."],
-    "santasurfer.ach.w3_all": ["Mlsná pusa", "Dojeď všech 15 úrovní Perníkových hor."],
-    "santasurfer.ach.w3_stars": ["Cukrová hvězda", "Získej tři hvězdy na všech 15 úrovních Perníkových hor."],
-    "santasurfer.ach.hearts_all": ["Zlatá srdce", "Seber všech 15 zlatých srdcí."],
-    "santasurfer.ach.ride_king": ["Královské sáně", "Odemkni Perníkového krále."],
-    "santasurfer.lb.level": ["Úrovně v Santově zemi", " úrovní", " úroveň"],
-    "santasurfer.lb.aurorastars": ["Hvězdy Polárního ledovce", " hvězd", " hvězda"],
-    "santasurfer.lb.gpwins": ["Výhry v Grand Snow Prix", " výher", " výhra"],
-    "santasurfer.lb.candystars": ["Hvězdy Perníkových hor", " hvězd", " hvězda"]
+    "santasurfer.ach.w2_enter": [
+      "Za polární září",
+      "Dojeď 1. úroveň Polárního ledovce."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Ledovcový jezdec",
+      "Dojeď 5. úroveň Polárního ledovce."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Pán ledovce",
+      "Dojeď všech 15 úrovní Polárního ledovce."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Hvězdný ledovec",
+      "Získej tři hvězdy na všech 15 úrovních Polárního ledovce."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Lovec koulí",
+      "Seber 5 zářících koulí polární záře."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Strážce světel",
+      "Seber všech 15 koulí polární záře na ledovci."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Obří jezdec",
+      "Poraz Mrazivého obra a odemkni si ho jako jezdce."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Mistr soupeřů",
+      "Odemkni všech 12 soupeřů."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Šampion Grand Prix",
+      "Vyhraj Grand Snow Prix."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "Zlato ze sjezdu",
+      "Získej zlato v dnešním sjezdu."
+    ],
+    "santasurfer.ach.streak_7": [
+      "Týden na saních",
+      "Zajeď si aspoň jeden závod denně, 7 dní v řadě."
+    ],
+    "santasurfer.ach.flip3": [
+      "Trojité salto",
+      "Zvládni trojité salto a přistaň."
+    ],
+    "santasurfer.ach.level_25": [
+      "Úroveň 25",
+      "Dosáhni úrovně 25 v Santově zemi."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Perníkový start",
+      "Dojeď 1. úroveň Perníkových hor."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Mlsná pusa",
+      "Dojeď všech 15 úrovní Perníkových hor."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Cukrová hvězda",
+      "Získej tři hvězdy na všech 15 úrovních Perníkových hor."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Zlatá srdce",
+      "Seber všech 15 zlatých srdcí."
+    ],
+    "santasurfer.ach.ride_king": [
+      "Královské sáně",
+      "Odemkni Perníkového krále."
+    ],
+    "santasurfer.lb.level": [
+      "Úrovně v Santově zemi",
+      " úrovní",
+      " úroveň"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Hvězdy Polárního ledovce",
+      " hvězd",
+      " hvězda"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Výhry v Grand Snow Prix",
+      " výher",
+      " výhra"
+    ],
+    "santasurfer.lb.candystars": [
+      "Hvězdy Perníkových hor",
+      " hvězd",
+      " hvězda"
+    ]
   }
 }

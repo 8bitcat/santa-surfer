@@ -1,40 +1,146 @@
 {
   "kop": {
-    "starter": ["Başlangıç Paketi", "5.000 jeton + altın kızaklı Altın Noel Baba"],
-    "double": ["Çift Jeton", "Her yarışta tüm jetonlar ×2, sonsuza kadar"],
-    "allsuits": ["Tüm Noel Babalar", "Tüm Noel Baba kıyafetleri hemen"],
-    "coins1": ["2.000 Jeton", "Geliştirmeler için bir çuval 2.000 jeton."],
-    "coins2": ["12.000 Jeton", "12.000 jetonla dolu bir kızak."],
-    "coins3": ["30.000 Jeton", "Noel Baba'nın kasası: 30.000 jeton."],
-    "aurora": ["Kutup Işığı Paketi", "Buzul hemen, 10.000 jeton + bir Noel Baba"],
-    "frostkit": ["Ayaz Simi", "Kızağın için üç ışıltılı buz izi"],
-    "explorer": ["Kâşif Kutusu", "3.000 jeton + her güçlendirmeden 3 tane"],
-    "candy": ["Kurabiye Paketi", "Kurabiye Dağları, 10.000 jeton + Noel Baba"],
-    "sweetkit": ["Şeker Simi", "Serpme şeker, Karamel ve Şeker ışıltısı"],
-    "coins4": ["Noel Baba'nın Hazinesi", "80.000 jetonluk bir hazine sandığı."]
+    "starter": [
+      "Başlangıç Paketi",
+      "5.000 jeton + altın kızaklı Altın Noel Baba"
+    ],
+    "double": [
+      "Çift Jeton",
+      "Her yarışta tüm jetonlar ×2, sonsuza kadar"
+    ],
+    "allsuits": [
+      "Tüm Noel Babalar",
+      "Tüm Noel Baba kıyafetleri hemen"
+    ],
+    "coins1": [
+      "2.000 Jeton",
+      "Geliştirmeler için bir çuval 2.000 jeton."
+    ],
+    "coins2": [
+      "12.000 Jeton",
+      "12.000 jetonla dolu bir kızak."
+    ],
+    "coins3": [
+      "30.000 Jeton",
+      "Noel Baba'nın kasası: 30.000 jeton."
+    ],
+    "aurora": [
+      "Kutup Işığı Paketi",
+      "Buzul hemen, 10.000 jeton + bir Noel Baba"
+    ],
+    "frostkit": [
+      "Ayaz Simi",
+      "Kızağın için üç ışıltılı buz izi"
+    ],
+    "explorer": [
+      "Kâşif Kutusu",
+      "3.000 jeton + her güçlendirmeden 3 tane"
+    ],
+    "candy": [
+      "Kurabiye Paketi",
+      "Kurabiye Dağları, 10.000 jeton + Noel Baba"
+    ],
+    "sweetkit": [
+      "Şeker Simi",
+      "Renkli şeker, Karamel ve Şeker pırıltısı"
+    ],
+    "coins4": [
+      "Noel Baba'nın Hazinesi",
+      "80.000 jetonluk bir hazine sandığı."
+    ]
   },
   "gc": {
-    "santasurfer.ach.w2_enter": ["Kuzey Işıklarına", "Kutup Işığı Buzulu'nda 1. bölümü bitir."],
-    "santasurfer.ach.w2_5": ["Buzulda Süzülen", "Kutup Işığı Buzulu'nda 5. bölümü bitir."],
-    "santasurfer.ach.w2_all": ["Buzulun Efendisi", "Kutup Işığı Buzulu'ndaki 15 bölümün hepsini bitir."],
-    "santasurfer.ach.w2_stars": ["Yıldızlı Buzul", "Kutup Işığı Buzulu'nun 15 bölümünün hepsinde üç yıldız kazan."],
-    "santasurfer.ach.orbs_5": ["Küre Avcısı", "Parlayan 5 kutup ışığı küresi topla."],
-    "santasurfer.ach.orbs_all": ["Işıkların Bekçisi", "Buzuldaki 15 kutup ışığı küresinin hepsini topla."],
-    "santasurfer.ach.ride_giant": ["Dev Sürücü", "Ayaz Devi'ni yen ve onu yarışçı olarak aç."],
-    "santasurfer.ach.rivals_all": ["Rakiplerin Ustası", "12 rakibin hepsini aç."],
-    "santasurfer.ach.gp_win": ["Grand Prix Şampiyonu", "Bir Grand Snow Prix kazan."],
-    "santasurfer.ach.dh_gold": ["İniş Altını", "Günün iniş yarışında altın kazan."],
-    "santasurfer.ach.streak_7": ["Kızakta Bir Hafta", "7 gün üst üste her gün en az bir yarış yap."],
-    "santasurfer.ach.flip3": ["Üçlü Takla", "Üçlü takla atıp yere sağlam in."],
-    "santasurfer.ach.level_25": ["25. Bölüm", "Noel Baba Diyarı'nda 25. bölüme ulaş."],
-    "santasurfer.ach.w3_enter": ["Kurabiye Başlangıcı", "Kurabiye Dağları'nda 1. bölümü bitir."],
-    "santasurfer.ach.w3_all": ["Tatlı Düşkünü", "Kurabiye Dağları'ndaki 15 bölümün hepsini bitir."],
-    "santasurfer.ach.w3_stars": ["Şeker Yıldızı", "Kurabiye Dağları'nın tüm bölümlerinde üç yıldız kazan."],
-    "santasurfer.ach.hearts_all": ["Altın Kalpler", "15 altın kalbin hepsini topla."],
-    "santasurfer.ach.ride_king": ["Kralın Kızağı", "Kurabiye Kralı'nın kilidini aç."],
-    "santasurfer.lb.level": ["Noel Baba Diyarı Bölümleri", " bölüm", " bölüm"],
-    "santasurfer.lb.aurorastars": ["Kutup Işığı Buzulu Yıldızları", " yıldız", " yıldız"],
-    "santasurfer.lb.gpwins": ["Grand Snow Prix Galibiyetleri", " galibiyet", " galibiyet"],
-    "santasurfer.lb.candystars": ["Kurabiye Dağları Yıldızları", " yıldız", " yıldız"]
+    "santasurfer.ach.w2_enter": [
+      "Kuzey Işıklarına",
+      "Kutup Işığı Buzulu'nda 1. bölümü bitir."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Buzulda Süzülen",
+      "Kutup Işığı Buzulu'nda 5. bölümü bitir."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Buzulun Efendisi",
+      "Kutup Işığı Buzulu'ndaki 15 bölümün hepsini bitir."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Yıldızlı Buzul",
+      "Kutup Işığı Buzulu'nun 15 bölümünün hepsinde üç yıldız kazan."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Küre Avcısı",
+      "Parlayan 5 kutup ışığı küresi topla."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Işıkların Bekçisi",
+      "Buzuldaki 15 kutup ışığı küresinin hepsini topla."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Dev Sürücü",
+      "Ayaz Devi'ni yen ve onu yarışçı olarak aç."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Rakiplerin Ustası",
+      "12 rakibin hepsini aç."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Grand Prix Şampiyonu",
+      "Bir Grand Snow Prix kazan."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "İniş Altını",
+      "Günün iniş yarışında altın kazan."
+    ],
+    "santasurfer.ach.streak_7": [
+      "Kızakta Bir Hafta",
+      "7 gün üst üste her gün en az bir yarış yap."
+    ],
+    "santasurfer.ach.flip3": [
+      "Üçlü Takla",
+      "Üçlü takla atıp yere sağlam in."
+    ],
+    "santasurfer.ach.level_25": [
+      "25. Bölüm",
+      "Noel Baba Diyarı'nda 25. bölüme ulaş."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Kurabiye Başlangıcı",
+      "Kurabiye Dağları'nda 1. bölümü bitir."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Tatlı Düşkünü",
+      "Kurabiye Dağları'ndaki 15 bölümün hepsini bitir."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Şeker Yıldızı",
+      "Kurabiye Dağları'nın tüm bölümlerinde üç yıldız kazan."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Altın Kalpler",
+      "15 altın kalbin hepsini topla."
+    ],
+    "santasurfer.ach.ride_king": [
+      "Kralın Kızağı",
+      "Kurabiye Kralı'nın kilidini aç."
+    ],
+    "santasurfer.lb.level": [
+      "Noel Baba Diyarı Bölümleri",
+      " bölüm",
+      " bölüm"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Kutup Işığı Buzulu Yıldızları",
+      " yıldız",
+      " yıldız"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Grand Snow Prix Galibiyetleri",
+      " galibiyet",
+      " galibiyet"
+    ],
+    "santasurfer.lb.candystars": [
+      "Kurabiye Dağları Yıldızları",
+      " yıldız",
+      " yıldız"
+    ]
   }
 }
