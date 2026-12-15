@@ -29,3 +29,27 @@ Varje session som arbetat i mappen har ett eget avsnitt. Skriv bara i ditt eget.
   mappen är ren, eftersom den gör `git add -A`.
 - Gick en kedja fel: se loggen ovan. Starta om med samma startfil och jobb-id, så hoppar den över färdiga filer.
   Startkommandot står överst i `.cmd`-filen.
+
+## 15 språk i App Store (santa-surfer-b2, 2026-12-15, Kontrolltornet start-1797341231552)
+
+**Klart i App Store Connect (version 1.2, PREPARE_FOR_SUBMISSION, AFTER_APPROVAL):**
+- Texter på 15 språk (en-US, sv, da, de-DE, es-ES, fi, fr-FR, it, no, nl-NL, pl, pt-BR, cs, tr, id): namn, undertitel,
+  beskrivning, nyckelord, kampanjtext och «Nyheter» (värld 3 + 15 språk). Källor: `app/appstore-en.md`, `app/appstore.md`,
+  `app/store/sprak/<locale>.md`. Granskningsanteckningen (en-US) säger 15 språk och nämner de nya köpen.
+- Köp: alla 12 har namn och beskrivning på 15 språk (`app/store/sprak/data/<locale>.json` → `asc-iap.mjs allt`).
+  De nya `candy` $2.99, `sweetkit` $1.99 och `coins4` $19.99 är READY_TO_SUBMIT med granskningsbild
+  (`app/store/iap/granskning-pepparkak.jpg`, `granskning-coins4.jpg`). De godkända köpen har nya språkversioner som
+  följer med inskicket (`asc-app.mjs skicka` tar med varje köp med en version i PREPARE_FOR_SUBMISSION).
+- Game Center: 18 prestationer (5 nya à 20 p, totalt 1000) och 4 topplistor (ny: `santasurfer.lb.candystars`) på
+  15 språk, med bilder (`app/tools/gamecenter-bilder.py`). Kör `asc-gamecenter.mjs koppla 1.2` före inskicket så
+  att de nya följer med.
+- Skärmbilder på 1.2: en-US och sv behåller 1.0-bilderna, och de 13 nya språken har samma sex motiv på sitt språk
+  (`tools/storebilder.mjs <lang>`, iPhone 6,1" + iPad 13").
+- PPO-bilder: `app/store/ppo/<spelspråk>/` (bild 1 Pepparkaksbergen, 2 glaciären, 3 kartan med tre världar, 4–6 som
+  kontrollen) för e5:s `asc-ppo.mjs`. Ligger i .gitignore (~400 MB) och tas fram igen med
+  `PPO=1 node tools/storebilder.mjs <lang>`.
+
+**För den som skickar in (e5):**
+- Kör inte stora ASC-jobb samtidigt: nyckeln 94H7H2CY53 delas av alla app-sessioner, och 429 kom ofta 15 dec.
+  asc-app, asc-iap och asc-gamecenter väntar och försöker igen själva.
+- `asc-app.mjs koll` visar läget per språk (beskrivning, bilder).
