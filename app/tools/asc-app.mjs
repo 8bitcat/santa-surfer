@@ -187,8 +187,9 @@ async function laddaUppBild(setId, fil) {
     if (!u.ok) throw new Error(`uppladdningen av ${fileName}: ${u.status} ${await u.text()}`);
   }
   await call('PATCH', `/v1/appScreenshots/${r.data.id}`, { data: { type: 'appScreenshots', id: r.data.id, attributes: { uploaded: true, sourceFileChecksum: crypto.createHash('md5').update(buf).digest('hex') } } });
-  for (let i = 0; i < 30; i++) {
-    await new Promise((res) => setTimeout(res, 3000));
+  // glesare kontroll (API-kvoten delas av alla app-sessioner); koll visar sedan läget för alla bilder
+  for (let i = 0; i < 6; i++) {
+    await new Promise((res) => setTimeout(res, 10000));
     const st = (await call('GET', `/v1/appScreenshots/${r.data.id}`)).data.attributes.assetDeliveryState;
     if (st?.state === 'COMPLETE') return 'COMPLETE';
     if (st?.state === 'FAILED') return `FAILED ${JSON.stringify(st.errors)}`;
