@@ -35,6 +35,39 @@ const RUBRIK = {
   tr: ['Noel kızak yarışı!', 'Kenarda dokun: mükemmel atlayış', 'Takla at, hız ve altın kazan', 'Arkadaşlarınla yarış', 'Yeni Noel Babaları aç', 'Tüm yıldızları kazan'],
   id: ['Balapan kereta luncur Natal!', 'Ketuk di tepi: lompatan sempurna', 'Salto = kecepatan dan koin', 'Balapan dengan temanmu', 'Buka Sinterklas baru', 'Raih semua bintang'],
 };
+// PPO (bonus 13, produktsidetest 1.2): PPO=1 → app/store/ppo/<lang>/; bild 1–3 visar världarna, 4–6 som kontrollen
+const PPO = !!process.env.PPO;
+const PPO_RUBRIK = {
+  en: ['3 worlds to race', 'Race under the northern lights', 'New worlds to unlock'],
+  sv: ['3 världar att åka', 'Lopp under norrskenet', 'Nya världar att låsa upp'],
+  da: ['3 verdener at køre i', 'Ræs under nordlyset', 'Nye verdener at låse op'],
+  de: ['3 Welten voller Rennen', 'Rennen unter dem Polarlicht', 'Neue Welten freischalten'],
+  es: ['3 mundos para correr', 'Carreras bajo la aurora', 'Desbloquea nuevos mundos'],
+  fi: ['3 maailmaa kisattavaksi', 'Kisoja revontulten alla', 'Avaa uusia maailmoja'],
+  fr: ['3 mondes à dévaler', 'Courses sous les aurores', 'Débloque de nouveaux mondes'],
+  it: ['3 mondi da sfrecciare', "Corse sotto l'aurora", 'Sblocca nuovi mondi'],
+  nb: ['3 verdener å kjøre i', 'Løp under nordlyset', 'Lås opp nye verdener'],
+  nl: ['3 werelden om te racen', 'Racen onder het noorderlicht', 'Ontgrendel nieuwe werelden'],
+  pl: ['3 światy do zjechania', 'Wyścigi pod zorzą polarną', 'Odblokuj nowe światy'],
+  pt: ['3 mundos para correr', 'Corridas sob a aurora', 'Desbloqueie novos mundos'],
+  cs: ['3 světy k závodění', 'Závody pod polární září', 'Odemkni nové světy'],
+  tr: ['Yarışacak 3 dünya', 'Kuzey ışıkları altında yarış', 'Yeni dünyaların kilidini aç'],
+  id: ['3 dunia untuk balapan', 'Balapan di bawah aurora', 'Buka dunia baru'],
+};
+const ALLA3 = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 3]));
+// sparfil med alla tre världarna öppna (tools/w3-test.mjs: w2.level 7 öppnar Pepparkaksbergen)
+const VARLDAR = (world, sel) => ({ level: 21, sel: 20, coins: 9800, up: { hill: 12, sled: 11, income: 6 }, stars: ALLA3(20), best: {}, races: 60, wins: 25, name: 'Santa',
+  suit: world === 3 ? 12 : world === 2 ? 10 : 0, kop: { allsuits: true }, hints: { steer: 1, flip: 1, guide: 1 }, world,
+  w2: { level: 16, sel: world === 2 ? sel : 15, stars: ALLA3(15), best: {}, orbs: [1, 2, 3, 4, 5, 6, 7, 8], seen: true },
+  w3: { level: 6, sel: world === 3 ? sel : 5, stars: { 1: 3, 2: 3, 3: 2, 4: 3, 5: 2 }, best: {}, orbs: [1, 2, 3], seen: true } });
+async function loppBild(p, R, n, spara) {
+  await p.evaluate(() => document.getElementById('btnPlay').click());
+  await p.waitForFunction(() => window.__ss.G.me.drop?.u > 0.82, null, { timeout: 30000 });
+  await p.keyboard.press('Space'); await bot(p);
+  await p.waitForFunction(() => { const G = window.__ss.G; return G.mode === 'run' && G.me.R.s > 120; }, null, { timeout: 120000 });
+  await p.waitForFunction(() => { const G = window.__ss.G; return G.mode === 'run' && G.me.R.air && G.me.R.airT > 0.25; }, null, { timeout: 60000, polling: 'raf' }).catch(() => {});
+  await rubrik(p, R); await spara(p, n);
+}
 const LOCALE = { en: 'en-US', sv: 'sv-SE', da: 'da-DK', de: 'de-DE', es: 'es-ES', fi: 'fi-FI', fr: 'fr-FR', it: 'it-IT', nb: 'nb-NO', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-BR', cs: 'cs-CZ', tr: 'tr-TR', id: 'id-ID' };
 const browser = await chromium.launch({ headless: true, channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
 const fel = [];
@@ -53,8 +86,10 @@ async function sida(enhet, lang, save) {
   });
   await p.addInitScript((s) => { localStorage.setItem('santasurfer.save', JSON.stringify(s)); }, save);
   await p.goto(`${base}?lang=${lang}`);
-  await p.waitForSelector('#menu:not([hidden])', { timeout: 60000 });
+  await p.waitForSelector('#menu:not([hidden]), #panel:not([hidden])', { timeout: 60000 });
   await p.waitForTimeout(1500);
+  // en ruta som öppnas av sig själv (dagens gåva, ny värld) stängs, som i tools/w3-test.mjs
+  if (!(await p.locator('#panel').isHidden())) { await p.click('#panelClose'); await p.waitForTimeout(500); }
   return p;
 }
 async function rubrik(p, text) {
@@ -84,15 +119,27 @@ async function bot(p) {
     }, 30);
   });
 }
-const START = { level: 9, sel: 9, coins: 4250, up: { hill: 9, sled: 8, income: 4 }, stars: { 1: 3, 2: 3, 3: 3, 4: 2, 5: 3, 6: 3, 7: 2, 8: 3 }, best: { 9: 1400 }, races: 0, name: 'Santa', suit: 0, kop: {}, hints: { steer: 1, flip: 1 } };
+const START = { level: 9, sel: 9, coins: 4250, up: { hill: 9, sled: 8, income: 4 }, stars: { 1: 3, 2: 3, 3: 3, 4: 2, 5: 3, 6: 3, 7: 2, 8: 3 }, best: { 9: 1400 }, races: 0, name: 'Santa', suit: 0, kop: {}, hints: { steer: 1, flip: 1, guide: 1 } };
 
 for (const lang of SPRAK) for (const enhet of ENHETER) {
-  const ut = `${ROOT}app/store/skarmbilder/${lang}/`; mkdirSync(ut, { recursive: true });
+  const ut = `${ROOT}app/store/${PPO ? 'ppo' : 'skarmbilder'}/${lang}/`; mkdirSync(ut, { recursive: true });
   const R = RUBRIK[lang];
   const spara = async (p, n) => { await p.screenshot({ path: `${ut}${enhet}-${n}.png` }); console.log(`${lang}/${enhet}-${n}`); };
 
   let p;
-  if (med(1) || med(2) || med(3)) {
+  if (PPO) {
+    const PR = PPO_RUBRIK[lang];
+    // 1 lopp i Pepparkaksbergen, 2 nattlopp på glaciären, 3 kartan med de tre världarna
+    if (med(1)) { p = await sida(enhet, lang, VARLDAR(3, 4)); await loppBild(p, PR[0], 1, spara); await p.context().close(); }
+    if (med(2)) { p = await sida(enhet, lang, VARLDAR(2, 9)); await loppBild(p, PR[1], 2, spara); await p.context().close(); }
+    if (med(3)) {
+      p = await sida(enhet, lang, VARLDAR(3, 5));
+      await p.evaluate(() => document.getElementById('lvlRibbon').click()); await p.waitForTimeout(700);
+      await p.evaluate(() => document.querySelector('.wtabs button[data-w="3"]')?.click()); await p.waitForTimeout(900);
+      await rubrik(p, PR[2]); await spara(p, 3); await p.context().close();
+    }
+  }
+  if (!PPO && (med(1) || med(2) || med(3))) {
   // 1 startskärmen
   p = await sida(enhet, lang, START);
   await rubrik(p, R[0]); await spara(p, 1);
