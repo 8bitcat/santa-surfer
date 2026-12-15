@@ -1,0 +1,146 @@
+{
+  "kop": {
+    "starter": [
+      "Starterpaket",
+      "5.000 Münzen, Gold-Weihnachtsmann + Schlitten"
+    ],
+    "double": [
+      "Doppelte Münzen",
+      "Alle Münzen in jedem Rennen ×2, für immer"
+    ],
+    "allsuits": [
+      "Alle Figuren",
+      "Alle Weihnachtsmann-Anzüge sofort"
+    ],
+    "coins1": [
+      "2.000 Münzen",
+      "Ein Sack mit 2.000 Münzen für Upgrades."
+    ],
+    "coins2": [
+      "12.000 Münzen",
+      "Ein Schlitten voller 12.000 Münzen."
+    ],
+    "coins3": [
+      "30.000 Münzen",
+      "Tresor des Weihnachtsmanns: 30.000 Münzen."
+    ],
+    "aurora": [
+      "Polarlicht-Paket",
+      "Gletscher sofort, 10.000 Münzen + Figur"
+    ],
+    "frostkit": [
+      "Frostglitzer",
+      "Drei funkelnde Eisspuren für deinen Schlitten"
+    ],
+    "explorer": [
+      "Entdeckerkiste",
+      "3.000 Münzen + 3 von jedem Power-up"
+    ],
+    "candy": [
+      "Lebkuchen-Paket",
+      "Lebkuchenberge, 10.000 Münzen + Zuckerkönig"
+    ],
+    "sweetkit": [
+      "Zuckerglitzer",
+      "Die Spuren Streusel, Karamell und Zuckerglanz"
+    ],
+    "coins4": [
+      "Schatz des Weihnachtsmanns",
+      "80.000 Münzen"
+    ]
+  },
+  "gc": {
+    "santasurfer.ach.w2_enter": [
+      "Richtung Polarlicht",
+      "Schaffe Level 1 im Polarlicht-Gletscher."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Gletschergleiter",
+      "Schaffe Level 5 im Polarlicht-Gletscher."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Herr des Gletschers",
+      "Schaffe alle 15 Level im Polarlicht-Gletscher."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Sternenklarer Gletscher",
+      "Hol drei Sterne in allen 15 Leveln des Polarlicht-Gletschers."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Kugeljäger",
+      "Sammle 5 leuchtende Polarlicht-Kugeln."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Hüter der Lichter",
+      "Sammle alle 15 Polarlicht-Kugeln auf dem Gletscher."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Riesenreiter",
+      "Besiege den Frostriesen und schalte ihn als Fahrer frei."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Meister der Rivalen",
+      "Schalte alle 12 Rivalen frei."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Grand-Prix-Champion",
+      "Gewinne einen Grand Snow Prix."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "Abfahrtsgold",
+      "Hol Gold in der Abfahrt des Tages."
+    ],
+    "santasurfer.ach.streak_7": [
+      "Eine Woche im Schlitten",
+      "Fahr mindestens ein Rennen am Tag, 7 Tage in Folge."
+    ],
+    "santasurfer.ach.flip3": [
+      "Dreifachsalto",
+      "Steh einen Dreifachsalto."
+    ],
+    "santasurfer.ach.level_25": [
+      "Level 25",
+      "Erreiche Level 25 im Weihnachtsland."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Lebkuchenstart",
+      "Schaffe Level 1 in den Lebkuchenbergen."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Naschkatze",
+      "Schaffe alle 15 Level in den Lebkuchenbergen."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Zuckerstern",
+      "Hol drei Sterne in allen 15 Leveln der Lebkuchenberge."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Goldene Herzen",
+      "Sammle alle 15 goldenen Herzen."
+    ],
+    "santasurfer.ach.ride_king": [
+      "Schlitten des Königs",
+      "Schalte den Lebkuchenkönig frei."
+    ],
+    "santasurfer.lb.level": [
+      "Level im Weihnachtsland",
+      " Level",
+      " Level"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Sterne im Gletscher",
+      " Sterne",
+      " Stern"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Siege im Grand Snow Prix",
+      " Siege",
+      " Sieg"
+    ],
+    "santasurfer.lb.candystars": [
+      "Sterne in den Lebkuchenbergen",
+      " Sterne",
+      " Stern"
+    ]
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "kop": {
+    "starter": [
+      "Pakiet startowy",
+      "5000 monet + Złoty Mikołaj i złote sanie"
+    ],
+    "double": [
+      "Podwójne monety",
+      "Wszystkie monety z wyścigów ×2, na zawsze"
+    ],
+    "allsuits": [
+      "Wszyscy Mikołaje",
+      "Wszystkie stroje Mikołaja od razu"
+    ],
+    "coins1": [
+      "2000 monet",
+      "Worek 2000 monet na ulepszenia."
+    ],
+    "coins2": [
+      "12 000 monet",
+      "Pełne sanie: 12 000 monet."
+    ],
+    "coins3": [
+      "30 000 monet",
+      "Sejf Mikołaja: 30 000 monet."
+    ],
+    "aurora": [
+      "Pakiet Zorzy",
+      "Lodowiec od razu, 10 000 monet + Mikołaj"
+    ],
+    "frostkit": [
+      "Mroźny brokat",
+      "Trzy lśniące lodowe ślady dla twoich sań"
+    ],
+    "explorer": [
+      "Skrzynia odkrywcy",
+      "3000 monet + po 3 z każdego wzmocnienia"
+    ],
+    "candy": [
+      "Pakiet Piernikowy",
+      "Piernikowe Szczyty, 10 000 monet + Mikołaj"
+    ],
+    "sweetkit": [
+      "Cukierkowy brokat",
+      "Ślady Posypka, Karmel i Cukrowy blask"
+    ],
+    "coins4": [
+      "Skarb Mikołaja",
+      "Skrzynia skarbów z 80 000 monet."
+    ]
+  },
+  "gc": {
+    "santasurfer.ach.w2_enter": [
+      "Ku zorzy",
+      "Ukończ poziom 1 Lodowca Zorzy."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Lodowy ślizgacz",
+      "Ukończ poziom 5 Lodowca Zorzy."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Władca lodowca",
+      "Ukończ wszystkie 15 poziomów Lodowca Zorzy."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Gwiaździsty lodowiec",
+      "Zdobądź trzy gwiazdki na wszystkich 15 poziomach Lodowca Zorzy."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Łowca kul",
+      "Zbierz 5 świecących kul zorzy."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Strażnik świateł",
+      "Zbierz wszystkie 15 kul zorzy na lodowcu."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Jeździec olbrzyma",
+      "Pokonaj Mroźnego Olbrzyma i odblokuj go jako zawodnika."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Mistrz rywali",
+      "Odblokuj wszystkich 12 rywali."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Mistrz Grand Prix",
+      "Wygraj Grand Snow Prix."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "Złoto w zjeździe",
+      "Zdobądź złoto w zjeździe dnia."
+    ],
+    "santasurfer.ach.streak_7": [
+      "Tydzień na saniach",
+      "Rozegraj co najmniej jeden wyścig dziennie przez 7 dni z rzędu."
+    ],
+    "santasurfer.ach.flip3": [
+      "Potrójne salto",
+      "Wyląduj po potrójnym salcie."
+    ],
+    "santasurfer.ach.level_25": [
+      "Poziom 25",
+      "Dotrzyj do poziomu 25 w Krainie Mikołaja."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Piernikowy start",
+      "Ukończ piernikowy poziom 1."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Łasuch",
+      "Ukończ wszystkie 15 piernikowych poziomów."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Cukrowa gwiazda",
+      "Trzy gwiazdki na każdym piernikowym poziomie."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Złote serca",
+      "Zbierz wszystkie 15 złotych serc."
+    ],
+    "santasurfer.ach.ride_king": [
+      "Sanie króla",
+      "Odblokuj Piernikowego Króla."
+    ],
+    "santasurfer.lb.level": [
+      "Poziomy w Krainie Mikołaja",
+      " poziomów",
+      " poziom"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Gwiazdki na lodowcu",
+      " gwiazdek",
+      " gwiazdka"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Wygrane w Grand Snow Prix",
+      " wygranych",
+      " wygrana"
+    ],
+    "santasurfer.lb.candystars": [
+      "Piernikowe gwiazdki",
+      " gwiazdek",
+      " gwiazdka"
+    ]
+  }
+}

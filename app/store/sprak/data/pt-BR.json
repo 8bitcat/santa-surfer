@@ -1,0 +1,146 @@
+{
+  "kop": {
+    "starter": [
+      "Pacote inicial",
+      "5.000 moedas + Papai Noel e trenó dourados"
+    ],
+    "double": [
+      "Moedas em dobro",
+      "Moedas de cada corrida ×2, para sempre"
+    ],
+    "allsuits": [
+      "Todos os Papais Noéis",
+      "Todas as roupas de Papai Noel na hora"
+    ],
+    "coins1": [
+      "2.000 moedas",
+      "Um saco de 2.000 moedas para melhorias."
+    ],
+    "coins2": [
+      "12.000 moedas",
+      "Um trenó cheio de 12.000 moedas."
+    ],
+    "coins3": [
+      "30.000 moedas",
+      "O cofre do Papai Noel: 30.000 moedas."
+    ],
+    "aurora": [
+      "Pacote Aurora",
+      "Geleira na hora, 10.000 moedas + Papai Noel"
+    ],
+    "frostkit": [
+      "Brilho de Gelo",
+      "Três rastros de gelo cintilantes"
+    ],
+    "explorer": [
+      "Caixa do Explorador",
+      "3.000 moedas + 3 de cada power-up"
+    ],
+    "candy": [
+      "Pacote Gengibre",
+      "Picos de Gengibre, 10.000 moedas + Papai Noel"
+    ],
+    "sweetkit": [
+      "Brilho Doce",
+      "Granulado, Caramelo e Brilho de Açúcar"
+    ],
+    "coins4": [
+      "Tesouro do Papai Noel",
+      "80.000 moedas"
+    ]
+  },
+  "gc": {
+    "santasurfer.ach.w2_enter": [
+      "Rumo à aurora",
+      "Termine a fase 1 da Geleira da Aurora."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Deslizador da geleira",
+      "Termine a fase 5 da Geleira da Aurora."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Senhor da geleira",
+      "Termine todas as 15 fases da Geleira da Aurora."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Geleira estrelada",
+      "Ganhe três estrelas em todas as 15 fases da Geleira da Aurora."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Caçador de esferas",
+      "Pegue 5 esferas da aurora brilhantes."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Guardião das luzes",
+      "Pegue todas as 15 esferas da aurora na geleira."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Piloto gigante",
+      "Vença o Gigante de Gelo e libere-o como piloto."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Mestre dos rivais",
+      "Libere todos os 12 rivais."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Campeão do Grand Prix",
+      "Vença um Grand Snow Prix."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "Ouro na descida",
+      "Ganhe ouro na descida do dia."
+    ],
+    "santasurfer.ach.streak_7": [
+      "Uma semana no trenó",
+      "Corra pelo menos uma vez por dia, 7 dias seguidos."
+    ],
+    "santasurfer.ach.flip3": [
+      "Mortal triplo",
+      "Acerte um mortal triplo."
+    ],
+    "santasurfer.ach.level_25": [
+      "Fase 25",
+      "Chegue à fase 25 na Terra do Papai Noel."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Largada de gengibre",
+      "Termine a fase 1 dos Picos de Gengibre."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Formiguinha",
+      "Termine todas as 15 fases dos Picos de Gengibre."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Estrela de açúcar",
+      "Ganhe três estrelas em todas as 15 fases dos Picos de Gengibre."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Corações dourados",
+      "Colete todos os 15 corações dourados."
+    ],
+    "santasurfer.ach.ride_king": [
+      "O trenó do rei",
+      "Libere o Rei do Gengibre."
+    ],
+    "santasurfer.lb.level": [
+      "Fases na Terra do Papai Noel",
+      " fases",
+      " fase"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Estrelas da Geleira da Aurora",
+      " estrelas",
+      " estrela"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Vitórias no Grand Snow Prix",
+      " vitórias",
+      " vitória"
+    ],
+    "santasurfer.lb.candystars": [
+      "Estrelas dos Picos de Gengibre",
+      " estrelas",
+      " estrela"
+    ]
+  }
+}

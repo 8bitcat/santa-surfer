@@ -1,0 +1,146 @@
+{
+  "kop": {
+    "starter": [
+      "Pacchetto iniziale",
+      "5.000 monete + Babbo Natale e slitta d'oro"
+    ],
+    "double": [
+      "Monete doppie",
+      "Monete di ogni gara ×2, per sempre"
+    ],
+    "allsuits": [
+      "Tutti i Babbi Natale",
+      "Tutti i costumi di Babbo Natale subito"
+    ],
+    "coins1": [
+      "2.000 monete",
+      "Un sacco di 2.000 monete per potenziarti."
+    ],
+    "coins2": [
+      "12.000 monete",
+      "Una slitta piena di 12.000 monete."
+    ],
+    "coins3": [
+      "30.000 monete",
+      "Il forziere di Babbo Natale: 30.000 monete."
+    ],
+    "aurora": [
+      "Pacchetto Aurora",
+      "Ghiacciaio, 10.000 monete e un Babbo Natale"
+    ],
+    "frostkit": [
+      "Brillantini di ghiaccio",
+      "Tre scie di ghiaccio scintillanti"
+    ],
+    "explorer": [
+      "Cassa dell'esploratore",
+      "3.000 monete + 3 di ogni potenziamento"
+    ],
+    "candy": [
+      "Pacchetto Pan di Zenzero",
+      "Nuovo mondo, 10.000 monete e un Babbo Natale"
+    ],
+    "sweetkit": [
+      "Brillantini dolci",
+      "Scie Codette, Caramello e Zucchero brillante"
+    ],
+    "coins4": [
+      "Tesoro di Babbo Natale",
+      "80.000 monete"
+    ]
+  },
+  "gc": {
+    "santasurfer.ach.w2_enter": [
+      "Verso l'aurora",
+      "Finisci il livello 1 del Ghiacciaio Aurora."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Esploratore del ghiacciaio",
+      "Finisci il livello 5 del Ghiacciaio Aurora."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Signore del ghiacciaio",
+      "Finisci tutti i 15 livelli del Ghiacciaio Aurora."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Ghiacciaio stellato",
+      "Ottieni tre stelle in tutti i 15 livelli del Ghiacciaio Aurora."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Cacciatore di sfere",
+      "Prendi 5 sfere dell'aurora luminose."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Custode delle luci",
+      "Prendi tutte le 15 sfere dell'aurora sul ghiacciaio."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Pilota gigante",
+      "Batti il Gigante di ghiaccio e sbloccalo come pilota."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Maestro dei rivali",
+      "Sblocca tutti i 12 rivali."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Campione del Grand Prix",
+      "Vinci un Grand Snow Prix."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "Oro in discesa",
+      "Vinci l'oro nella discesa del giorno."
+    ],
+    "santasurfer.ach.streak_7": [
+      "Una settimana in slitta",
+      "Fai almeno una gara al giorno per 7 giorni di fila."
+    ],
+    "santasurfer.ach.flip3": [
+      "Tripla capriola",
+      "Fai una tripla capriola."
+    ],
+    "santasurfer.ach.level_25": [
+      "Livello 25",
+      "Raggiungi il livello 25 nella Terra di Babbo Natale."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Primo pan di zenzero",
+      "Finisci il livello 1 dei Picchi di Pan di Zenzero."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Goloso",
+      "Finisci tutti i 15 livelli dei Picchi di Pan di Zenzero."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Stella di zucchero",
+      "Ottieni tre stelle in tutti i 15 livelli dei Picchi di Pan di Zenzero."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Cuori d'oro",
+      "Raccogli tutti i 15 cuori d'oro."
+    ],
+    "santasurfer.ach.ride_king": [
+      "La slitta del re",
+      "Sblocca il Re di Pan di Zenzero."
+    ],
+    "santasurfer.lb.level": [
+      "Terra di Babbo Natale: livelli",
+      " livelli",
+      " livello"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Stelle del Ghiacciaio Aurora",
+      " stelle",
+      " stella"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Vittorie al Grand Snow Prix",
+      " vittorie",
+      " vittoria"
+    ],
+    "santasurfer.lb.candystars": [
+      "Stelle di Pan di Zenzero",
+      " stelle",
+      " stella"
+    ]
+  }
+}

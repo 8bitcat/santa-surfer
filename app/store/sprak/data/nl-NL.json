@@ -1,0 +1,146 @@
+{
+  "kop": {
+    "starter": [
+      "Starterspakket",
+      "5.000 munten + Gouden Kerstman en slee"
+    ],
+    "double": [
+      "Dubbele munten",
+      "Alle munten uit elke race ×2, voor altijd"
+    ],
+    "allsuits": [
+      "Alle kerstmannen",
+      "Alle kerstmanpakken meteen"
+    ],
+    "coins1": [
+      "2.000 munten",
+      "Een zak met 2.000 munten voor upgrades."
+    ],
+    "coins2": [
+      "12.000 munten",
+      "Een slee vol met 12.000 munten."
+    ],
+    "coins3": [
+      "30.000 munten",
+      "De kluis van de Kerstman: 30.000 munten."
+    ],
+    "aurora": [
+      "Noorderlichtpakket",
+      "De gletsjer meteen, 10.000 munten + kerstman"
+    ],
+    "frostkit": [
+      "Vorstglitter",
+      "Drie fonkelende ijssporen voor je slee"
+    ],
+    "explorer": [
+      "Ontdekkerskist",
+      "3.000 munten + 3 van elke power-up"
+    ],
+    "candy": [
+      "Peperkoekpakket",
+      "Peperkoekbergen, 10.000 munten + kerstman"
+    ],
+    "sweetkit": [
+      "Snoepglitter",
+      "De sporen Hagelslag, Karamel en Suikerglans"
+    ],
+    "coins4": [
+      "Schat van de Kerstman",
+      "Een schatkist met 80.000 munten."
+    ]
+  },
+  "gc": {
+    "santasurfer.ach.w2_enter": [
+      "Op naar het noorderlicht",
+      "Haal de finish in level 1 van de Noorderlichtgletsjer."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Gletsjerglijder",
+      "Haal de finish in level 5 van de Noorderlichtgletsjer."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Heer van de gletsjer",
+      "Haal de finish in alle 15 levels van de Noorderlichtgletsjer."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Sterrengletsjer",
+      "Verdien drie sterren in alle 15 levels van de Noorderlichtgletsjer."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Bollenjager",
+      "Pak 5 gloeiende noorderlichtbollen."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Hoeder van het licht",
+      "Pak alle 15 noorderlichtbollen op de gletsjer."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Reuzenrijder",
+      "Versla de Vorstreus en speel hem vrij als rijder."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Meester der rivalen",
+      "Speel alle 12 rivalen vrij."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Grand Prix-kampioen",
+      "Win een Grand Snow Prix."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "Goud in de afdaling",
+      "Win goud in de afdaling van de dag."
+    ],
+    "santasurfer.ach.streak_7": [
+      "Een week op de slee",
+      "Race minstens één keer per dag, 7 dagen op rij."
+    ],
+    "santasurfer.ach.flip3": [
+      "Driedubbele salto",
+      "Land een driedubbele salto."
+    ],
+    "santasurfer.ach.level_25": [
+      "Level 25",
+      "Bereik level 25 in Kerstmanland."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Peperkoekstart",
+      "Haal de finish in peperkoeklevel 1."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Zoetekauw",
+      "Haal de finish in alle 15 peperkoeklevels."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Suikerster",
+      "Drie sterren in elk peperkoeklevel."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Gouden hartjes",
+      "Verzamel alle 15 gouden hartjes."
+    ],
+    "santasurfer.ach.ride_king": [
+      "De slee van de koning",
+      "Speel de Peperkoekkoning vrij."
+    ],
+    "santasurfer.lb.level": [
+      "Levels in Kerstmanland",
+      " levels",
+      " level"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Sterren op de gletsjer",
+      " sterren",
+      " ster"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Grand Snow Prix-zeges",
+      " zeges",
+      " zege"
+    ],
+    "santasurfer.lb.candystars": [
+      "Peperkoeksterren",
+      " sterren",
+      " ster"
+    ]
+  }
+}

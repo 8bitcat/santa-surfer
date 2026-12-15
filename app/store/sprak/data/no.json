@@ -1,0 +1,146 @@
+{
+  "kop": {
+    "starter": [
+      "Startpakke",
+      "5 000 mynter + Gullnissen med gullslede"
+    ],
+    "double": [
+      "Doble mynter",
+      "Alle mynter fra hvert løp ×2, for alltid"
+    ],
+    "allsuits": [
+      "Alle julenisser",
+      "Alle nissedrakter med en gang"
+    ],
+    "coins1": [
+      "2 000 mynter",
+      "En sekk med 2 000 mynter til oppgraderinger."
+    ],
+    "coins2": [
+      "12 000 mynter",
+      "En slede full av 12 000 mynter."
+    ],
+    "coins3": [
+      "30 000 mynter",
+      "Nissens hvelv: 30 000 mynter."
+    ],
+    "aurora": [
+      "Nordlyspakken",
+      "Isbreen nå, 10 000 mynter + en julenisse"
+    ],
+    "frostkit": [
+      "Frostglitter",
+      "Tre glitrende isspor til sleden din"
+    ],
+    "explorer": [
+      "Oppdagerkassen",
+      "3 000 mynter + 3 av hver power-up"
+    ],
+    "candy": [
+      "Pepperkakepakken",
+      "Pepperkakefjellene, 10 000 mynter + en nisse"
+    ],
+    "sweetkit": [
+      "Godteriglitter",
+      "Sporene Strøssel, Karamell og Sukkerglitter"
+    ],
+    "coins4": [
+      "Nissens skattkammer",
+      "En skattkiste med 80 000 mynter."
+    ]
+  },
+  "gc": {
+    "santasurfer.ach.w2_enter": [
+      "Mot nordlyset",
+      "Kom i mål på bane 1 på Nordlysbreen."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Breglideren",
+      "Kom i mål på bane 5 på Nordlysbreen."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Breens herre",
+      "Kom i mål på alle 15 banene på Nordlysbreen."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Stjerneklar bre",
+      "Ta tre stjerner på alle 15 banene på Nordlysbreen."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Kulejegeren",
+      "Ta 5 lysende nordlyskuler."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Nordlysets vokter",
+      "Ta alle 15 nordlyskulene på breen."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Kjemperytteren",
+      "Slå Frostkjempen og lås ham opp som kjører."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Rivalenes mester",
+      "Lås opp alle 12 rivaler."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Grand Prix-mester",
+      "Vinn et Grand Snow Prix."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "Utforgull",
+      "Ta gull i dagens utforløp."
+    ],
+    "santasurfer.ach.streak_7": [
+      "En uke i sleden",
+      "Kjør minst ett løp om dagen, 7 dager på rad."
+    ],
+    "santasurfer.ach.flip3": [
+      "Trippel salto",
+      "Sett en trippel salto."
+    ],
+    "santasurfer.ach.level_25": [
+      "Bane 25",
+      "Nå bane 25 i Nisseland."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Pepperkakestart",
+      "Kom i mål på pepperkakebane 1."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Søt tann",
+      "Kom i mål på alle 15 pepperkakebanene."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Sukkerstjerne",
+      "Tre stjerner på alle pepperkakebanene."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Gullhjerter",
+      "Ta alle 15 gullhjertene."
+    ],
+    "santasurfer.ach.ride_king": [
+      "Kongens slede",
+      "Lås opp Pepperkakekongen."
+    ],
+    "santasurfer.lb.level": [
+      "Baner i Nisseland",
+      " baner",
+      " bane"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Stjerner på breen",
+      " stjerner",
+      " stjerne"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Seire i Grand Snow Prix",
+      " seire",
+      " seier"
+    ],
+    "santasurfer.lb.candystars": [
+      "Pepperkakestjerner",
+      " stjerner",
+      " stjerne"
+    ]
+  }
+}

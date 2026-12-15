@@ -1,0 +1,146 @@
+{
+  "kop": {
+    "starter": [
+      "Startpakke",
+      "5.000 mønter + Guldjulemanden med guldslæde"
+    ],
+    "double": [
+      "Dobbelte mønter",
+      "Alle mønter i hvert løb ×2, for altid"
+    ],
+    "allsuits": [
+      "Alle julemænd",
+      "Alle julemandsdragter med det samme"
+    ],
+    "coins1": [
+      "2.000 mønter",
+      "En sæk med 2.000 mønter til opgraderinger."
+    ],
+    "coins2": [
+      "12.000 mønter",
+      "En slæde fuld af 12.000 mønter."
+    ],
+    "coins3": [
+      "30.000 mønter",
+      "Julemandens boks: 30.000 mønter."
+    ],
+    "aurora": [
+      "Nordlyspakken",
+      "Gletsjeren nu, 10.000 mønter + en julemand"
+    ],
+    "frostkit": [
+      "Frostglimmer",
+      "Tre glitrende isspor til din slæde"
+    ],
+    "explorer": [
+      "Opdagerkassen",
+      "3.000 mønter + 3 af hver power-up"
+    ],
+    "candy": [
+      "Honningkagepakken",
+      "Honningkagebjergene, 10.000 mønter + julemand"
+    ],
+    "sweetkit": [
+      "Slikglimmer",
+      "Sporene Krymmel, Karamel og Sukkerglimmer"
+    ],
+    "coins4": [
+      "Julemandens skatkammer",
+      "En skattekiste med 80.000 mønter."
+    ]
+  },
+  "gc": {
+    "santasurfer.ach.w2_enter": [
+      "Mod nordlyset",
+      "Gennemfør bane 1 i Nordlysgletsjeren."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Gletsjerglideren",
+      "Gennemfør bane 5 i Nordlysgletsjeren."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Gletsjerens herre",
+      "Gennemfør alle 15 baner i Nordlysgletsjeren."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Stjerneklar gletsjer",
+      "Tag tre stjerner på alle 15 baner i Nordlysgletsjeren."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Kuglejægeren",
+      "Tag 5 lysende nordlyskugler."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Nordlysets vogter",
+      "Tag alle 15 nordlyskugler på gletsjeren."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Kæmperytteren",
+      "Slå Frostkæmpen, og lås ham op som kører."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Rivalernes mester",
+      "Lås alle 12 rivaler op."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Grand Prix-mester",
+      "Vind et Grand Snow Prix."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "Styrtløbsguld",
+      "Tag guld i dagens styrtløb."
+    ],
+    "santasurfer.ach.streak_7": [
+      "En uge i slæden",
+      "Kør mindst ét løb om dagen, 7 dage i træk."
+    ],
+    "santasurfer.ach.flip3": [
+      "Tredobbelt salto",
+      "Land en tredobbelt salto."
+    ],
+    "santasurfer.ach.level_25": [
+      "Bane 25",
+      "Nå bane 25 i Julemandsland."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Honningkagestart",
+      "Gennemfør honningkagebane 1."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Slikmund",
+      "Gennemfør alle 15 honningkagebaner."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Sukkerstjerne",
+      "Tre stjerner på alle honningkagebaner."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Guldhjerter",
+      "Tag alle 15 guldhjerter."
+    ],
+    "santasurfer.ach.ride_king": [
+      "Kongens slæde",
+      "Lås Honningkagekongen op."
+    ],
+    "santasurfer.lb.level": [
+      "Baner i Julemandsland",
+      " baner",
+      " bane"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Stjerner på gletsjeren",
+      " stjerner",
+      " stjerne"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Sejre i Grand Snow Prix",
+      " sejre",
+      " sejr"
+    ],
+    "santasurfer.lb.candystars": [
+      "Honningkagestjerner",
+      " stjerner",
+      " stjerne"
+    ]
+  }
+}

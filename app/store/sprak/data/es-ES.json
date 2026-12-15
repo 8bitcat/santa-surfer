@@ -1,0 +1,146 @@
+{
+  "kop": {
+    "starter": [
+      "Pack de inicio",
+      "5.000 monedas + Papá Noel y trineo dorados"
+    ],
+    "double": [
+      "Monedas dobles",
+      "Monedas de cada carrera ×2, para siempre"
+    ],
+    "allsuits": [
+      "Todos los Papá Noel",
+      "Todos los trajes de Papá Noel ya"
+    ],
+    "coins1": [
+      "2.000 monedas",
+      "Un saco de 2.000 monedas para mejoras."
+    ],
+    "coins2": [
+      "12.000 monedas",
+      "Un trineo lleno de 12.000 monedas."
+    ],
+    "coins3": [
+      "30.000 monedas",
+      "El cofre de Papá Noel: 30.000 monedas."
+    ],
+    "aurora": [
+      "Pack Aurora",
+      "Glaciar Aurora ya, 10.000 monedas + Papá Noel"
+    ],
+    "frostkit": [
+      "Purpurina helada",
+      "Tres estelas de hielo brillantes"
+    ],
+    "explorer": [
+      "Caja del explorador",
+      "3.000 monedas + 3 de cada potenciador"
+    ],
+    "candy": [
+      "Pack Jengibre",
+      "Picos de Jengibre, 10.000 monedas y Papá Noel"
+    ],
+    "sweetkit": [
+      "Purpurina dulce",
+      "Estelas Virutas, Caramelo y Brillo de azúcar"
+    ],
+    "coins4": [
+      "Tesoro de Papá Noel",
+      "80.000 monedas"
+    ]
+  },
+  "gc": {
+    "santasurfer.ach.w2_enter": [
+      "Rumbo a la aurora",
+      "Termina el nivel 1 del Glaciar Aurora."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Planeador del glaciar",
+      "Termina el nivel 5 del Glaciar Aurora."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Señor del glaciar",
+      "Termina los 15 niveles del Glaciar Aurora."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Glaciar estrellado",
+      "Consigue tres estrellas en los 15 niveles del Glaciar Aurora."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Cazaorbes",
+      "Consigue 5 orbes de aurora brillantes."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Guardián de las luces",
+      "Consigue los 15 orbes de aurora del glaciar."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Jinete gigante",
+      "Vence al Gigante de Escarcha y desbloquéalo como corredor."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Maestro de rivales",
+      "Desbloquea a los 12 rivales."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Campeón del Grand Prix",
+      "Gana un Grand Snow Prix."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "Oro en el descenso",
+      "Gana el oro en el descenso del día."
+    ],
+    "santasurfer.ach.streak_7": [
+      "Una semana en trineo",
+      "Haz al menos una carrera al día, 7 días seguidos."
+    ],
+    "santasurfer.ach.flip3": [
+      "Triple voltereta",
+      "Haz una triple voltereta."
+    ],
+    "santasurfer.ach.level_25": [
+      "Nivel 25",
+      "Llega al nivel 25 en la Tierra de Papá Noel."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Primer jengibre",
+      "Termina el nivel 1 de los Picos de Jengibre."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Goloso",
+      "Termina los 15 niveles de los Picos de Jengibre."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Estrella de azúcar",
+      "Consigue tres estrellas en los 15 niveles de los Picos de Jengibre."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Corazones dorados",
+      "Reúne los 15 corazones dorados."
+    ],
+    "santasurfer.ach.ride_king": [
+      "El trineo del rey",
+      "Desbloquea al Rey de Jengibre."
+    ],
+    "santasurfer.lb.level": [
+      "Niveles en Tierra de Papá Noel",
+      " niveles",
+      " nivel"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Estrellas del Glaciar Aurora",
+      " estrellas",
+      " estrella"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Victorias en Grand Snow Prix",
+      " victorias",
+      " victoria"
+    ],
+    "santasurfer.lb.candystars": [
+      "Estrellas en Picos de Jengibre",
+      " estrellas",
+      " estrella"
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "kop": {
+    "starter": ["Paket Pemula", "5.000 koin + Sinterklas Emas & kereta emas"],
+    "double": ["Koin Ganda", "Semua koin di setiap balapan ×2, selamanya"],
+    "allsuits": ["Semua Sinterklas", "Semua kostum Sinterklas langsung"],
+    "coins1": ["2.000 Koin", "Sekarung 2.000 koin untuk peningkatan."],
+    "coins2": ["12.000 Koin", "Kereta penuh berisi 12.000 koin."],
+    "coins3": ["30.000 Koin", "Brankas Sinterklas: 30.000 koin."],
+    "aurora": ["Paket Aurora", "Gletser Aurora, 10.000 koin + Sinterklas"],
+    "frostkit": ["Kilau Beku", "Tiga jejak es berkilau untuk keretamu"],
+    "explorer": ["Kotak Penjelajah", "3.000 koin + 3 dari setiap power-up"],
+    "candy": ["Paket Kue Jahe", "Puncak Kue Jahe, 10.000 koin + Sinterklas"],
+    "sweetkit": ["Kilau Permen", "Jejak Taburan, Karamel, dan Kilau Gula"],
+    "coins4": ["Harta Sinterklas", "Peti harta berisi 80.000 koin."]
+  },
+  "gc": {
+    "santasurfer.ach.w2_enter": ["Menuju Aurora", "Selesaikan level 1 di Gletser Aurora."],
+    "santasurfer.ach.w2_5": ["Peluncur Gletser", "Selesaikan level 5 di Gletser Aurora."],
+    "santasurfer.ach.w2_all": ["Penguasa Gletser", "Selesaikan ke-15 level di Gletser Aurora."],
+    "santasurfer.ach.w2_stars": ["Gletser Berbintang", "Raih tiga bintang di ke-15 level Gletser Aurora."],
+    "santasurfer.ach.orbs_5": ["Pemburu Bola", "Ambil 5 bola aurora yang bercahaya."],
+    "santasurfer.ach.orbs_all": ["Penjaga Cahaya", "Ambil ke-15 bola aurora di gletser."],
+    "santasurfer.ach.ride_giant": ["Penunggang Raksasa", "Kalahkan Raksasa Es dan buka dia sebagai pembalap."],
+    "santasurfer.ach.rivals_all": ["Master Rival", "Buka ke-12 rival."],
+    "santasurfer.ach.gp_win": ["Juara Grand Prix", "Menangkan Grand Snow Prix."],
+    "santasurfer.ach.dh_gold": ["Emas Turunan", "Raih emas di turunan hari ini."],
+    "santasurfer.ach.streak_7": ["Seminggu di Kereta", "Balapan minimal sekali sehari, 7 hari berturut-turut."],
+    "santasurfer.ach.flip3": ["Salto Tiga Kali", "Daratkan salto tiga kali dengan mulus."],
+    "santasurfer.ach.level_25": ["Level 25", "Capai level 25 di Negeri Sinterklas."],
+    "santasurfer.ach.w3_enter": ["Awal Kue Jahe", "Selesaikan level 1 di Puncak Kue Jahe."],
+    "santasurfer.ach.w3_all": ["Si Pencinta Manis", "Selesaikan ke-15 level di Puncak Kue Jahe."],
+    "santasurfer.ach.w3_stars": ["Bintang Gula", "Raih tiga bintang di setiap level Puncak Kue Jahe."],
+    "santasurfer.ach.hearts_all": ["Hati Emas", "Kumpulkan ke-15 hati emas."],
+    "santasurfer.ach.ride_king": ["Kereta Sang Raja", "Buka Raja Kue Jahe."],
+    "santasurfer.lb.level": ["Level Negeri Sinterklas", " level", " level"],
+    "santasurfer.lb.aurorastars": ["Bintang Gletser Aurora", " bintang", " bintang"],
+    "santasurfer.lb.gpwins": ["Kemenangan Grand Snow Prix", " kemenangan", " kemenangan"],
+    "santasurfer.lb.candystars": ["Bintang Puncak Kue Jahe", " bintang", " bintang"]
+  }
+}

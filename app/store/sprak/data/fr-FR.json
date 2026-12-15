@@ -1,0 +1,146 @@
+{
+  "kop": {
+    "starter": [
+      "Pack de départ",
+      "5 000 pièces + Père Noël doré et luge en or"
+    ],
+    "double": [
+      "Pièces doublées",
+      "Pièces de chaque course ×2, pour toujours"
+    ],
+    "allsuits": [
+      "Tous les Pères Noël",
+      "Toutes les tenues de Père Noël tout de suite"
+    ],
+    "coins1": [
+      "2 000 pièces",
+      "Un sac de 2 000 pièces pour t'améliorer."
+    ],
+    "coins2": [
+      "12 000 pièces",
+      "Un traîneau rempli de 12 000 pièces."
+    ],
+    "coins3": [
+      "30 000 pièces",
+      "Le coffre du Père Noël : 30 000 pièces."
+    ],
+    "aurora": [
+      "Pack Aurore",
+      "Glacier Aurore, 10 000 pièces + un Père Noël"
+    ],
+    "frostkit": [
+      "Paillettes de givre",
+      "Trois traînées de glace scintillantes"
+    ],
+    "explorer": [
+      "Coffre d'explorateur",
+      "3 000 pièces + 3 de chaque bonus"
+    ],
+    "candy": [
+      "Pack Pain d'épice",
+      "Monts Pain d'épice, 10 000 pièces + Roi"
+    ],
+    "sweetkit": [
+      "Paillettes sucrées",
+      "Traînées Vermicelles, Caramel et Éclat sucré"
+    ],
+    "coins4": [
+      "Trésor du Père Noël",
+      "80 000 pièces"
+    ]
+  },
+  "gc": {
+    "santasurfer.ach.w2_enter": [
+      "Cap sur l'aurore",
+      "Termine le niveau 1 du Glacier Aurore."
+    ],
+    "santasurfer.ach.w2_5": [
+      "Glisseur du glacier",
+      "Termine le niveau 5 du Glacier Aurore."
+    ],
+    "santasurfer.ach.w2_all": [
+      "Seigneur du glacier",
+      "Termine les 15 niveaux du Glacier Aurore."
+    ],
+    "santasurfer.ach.w2_stars": [
+      "Glacier étoilé",
+      "Obtiens trois étoiles sur les 15 niveaux du Glacier Aurore."
+    ],
+    "santasurfer.ach.orbs_5": [
+      "Chasseur d'orbes",
+      "Attrape 5 orbes d'aurore lumineux."
+    ],
+    "santasurfer.ach.orbs_all": [
+      "Gardien des lumières",
+      "Attrape les 15 orbes d'aurore du glacier."
+    ],
+    "santasurfer.ach.ride_giant": [
+      "Pilote géant",
+      "Bats le Géant du givre et débloque-le comme pilote."
+    ],
+    "santasurfer.ach.rivals_all": [
+      "Maître des rivaux",
+      "Débloque les 12 rivaux."
+    ],
+    "santasurfer.ach.gp_win": [
+      "Champion du Grand Prix",
+      "Gagne un Grand Snow Prix."
+    ],
+    "santasurfer.ach.dh_gold": [
+      "Or en descente",
+      "Gagne l'or à la descente du jour."
+    ],
+    "santasurfer.ach.streak_7": [
+      "Une semaine sur la luge",
+      "Fais au moins une course par jour, 7 jours d'affilée."
+    ],
+    "santasurfer.ach.flip3": [
+      "Triple salto",
+      "Réussis un triple salto."
+    ],
+    "santasurfer.ach.level_25": [
+      "Niveau 25",
+      "Atteins le niveau 25 au Pays du Père Noël."
+    ],
+    "santasurfer.ach.w3_enter": [
+      "Premier pain d'épice",
+      "Termine le niveau 1 des Monts Pain d'épice."
+    ],
+    "santasurfer.ach.w3_all": [
+      "Bec sucré",
+      "Termine les 15 niveaux des Monts Pain d'épice."
+    ],
+    "santasurfer.ach.w3_stars": [
+      "Étoile en sucre",
+      "Obtiens trois étoiles sur les 15 niveaux des Monts Pain d'épice."
+    ],
+    "santasurfer.ach.hearts_all": [
+      "Cœurs dorés",
+      "Collecte les 15 cœurs dorés."
+    ],
+    "santasurfer.ach.ride_king": [
+      "La luge du roi",
+      "Débloque le Roi Pain d'épice."
+    ],
+    "santasurfer.lb.level": [
+      "Niveaux au Pays du Père Noël",
+      " niveaux",
+      " niveau"
+    ],
+    "santasurfer.lb.aurorastars": [
+      "Étoiles du Glacier Aurore",
+      " étoiles",
+      " étoile"
+    ],
+    "santasurfer.lb.gpwins": [
+      "Victoires au Grand Snow Prix",
+      " victoires",
+      " victoire"
+    ],
+    "santasurfer.lb.candystars": [
+      "Étoiles des Monts Pain d'épice",
+      " étoiles",
+      " étoile"
+    ]
+  }
+}
