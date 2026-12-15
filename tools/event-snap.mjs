@@ -2,24 +2,28 @@
 // detaljsidan 1080×1920 (sida.jpg). Ett riktigt glaciärlopp (bana 1, boten kör), utan knappar och text i bilden –
 // App Store skriver händelsens namn själv. Bilderna har ingen text, så samma bild gäller båda språken.
 //   node tools/serve.mjs 8964   (i ett annat fönster)
-//   node tools/event-snap.mjs [port]   → app/store/event/aurora/kort.jpg + sida.jpg (+ fler kandidater kort-N/sida-N)
+//   node tools/event-snap.mjs [port] [aurora|candy]   → app/store/event/<händelse>/kort-N.jpg + sida-N.jpg (kandidater)
+//   candy = Pepparkaksfesten (1.2): ett lopp i Pepparkaksbergen, bana 4, med Pepparkakstomten
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const { chromium } = createRequire('D:/GamesProjects/sifferkriget/tools/_npm/')('playwright');
-const port = process.argv[2] || '8964', UT = 'D:/GamesProjects/santa-surfer/app/store/event/aurora';
+const port = process.argv[2] || '8964', EV = process.argv[3] || 'aurora', UT = `D:/GamesProjects/santa-surfer/app/store/event/${EV}`;
+const W = EV === 'candy' ? 3 : 2, IDAG = EV === 'candy' ? '2027-01-10' : '2026-12-20';
 fs.mkdirSync(UT, { recursive: true });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const [namn, vp, dsf] of [['kort', { width: 960, height: 540 }, 2], ['sida', { width: 360, height: 640 }, 3]]) {
   const c = await b.newContext({ viewport: vp, deviceScaleFactor: dsf, hasTouch: true, locale: 'en-US' });
   const p = await c.newPage();
   // en spelare mitt i glaciären (bana 4) med Norrskenstomten – så att bilden visar den nya världen
-  await p.addInitScript(() => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', 1); localStorage.setItem('santasurfer.save', JSON.stringify({ level: 9, sel: 9, coins: 30000, world: 2, suit: 10, up: { hill: 9, sled: 9, trail: 5, income: 4 }, stars: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 2, 8: 2 }, w2: { level: 13, sel: 4, stars: { 1: 3, 2: 3, 3: 2 }, best: {}, orbs: [1, 2], seen: true }, daily: { step: 2, last: '2026-12-20' } })); } });
-  await p.goto(`http://localhost:${port}/?lang=en&testkop=1&idag=2026-12-20`);
+  await p.addInitScript((W) => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', 1); localStorage.setItem('santasurfer.save', JSON.stringify({ level: 9, sel: 9, coins: 30000, world: W, suit: W === 3 ? 12 : 10, up: { hill: 9, sled: 9, trail: 5, income: 4 }, stars: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 2, 8: 2 }, w2: { level: 13, sel: 4, stars: { 1: 3, 2: 3, 3: 2 }, best: {}, orbs: [1, 2], seen: true }, w3: { level: 5, sel: 4, stars: { 1: 3, 2: 3, 3: 2 }, best: {}, orbs: [1, 2], seen: true }, daily: { step: 2, last: '2026-12-20' } })); } }, W);
+  await p.goto(`http://localhost:${port}/?lang=en&testkop=1&idag=${IDAG}`);
   await p.waitForSelector('#menu:not([hidden]), #panel:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(2000);
   if (!(await p.locator('#panel').isHidden())) { await p.click('#panelClose'); await p.waitForTimeout(400); }
-  if (!(await p.evaluate(() => window.__ss.save.world === 2))) { await p.evaluate(() => document.getElementById('btnWorld').click()); await p.waitForTimeout(1800); }
+  for (let k = 0; k < 3 && !(await p.evaluate((W) => window.__ss.save.world === W, W)); k++) { await p.evaluate(() => document.getElementById('btnWorld').click()); await p.waitForTimeout(1800); }
+  if (!(await p.locator('#panel').isHidden())) { await p.click('#panelClose'); await p.waitForTimeout(400); }
+  console.log(namn, JSON.stringify(await p.evaluate(() => ({ w: window.__ss.save.world, wn: window.__ss.G.wn, mode: window.__ss.G.mode, guide: !!document.getElementById('guide') }))));
   await p.evaluate(() => document.getElementById('btnPlay').click()); await p.waitForTimeout(500);
-  await p.waitForFunction(() => { const d = window.__ss.G.me.drop; return !d || d.u > 0.85; }, null, { timeout: 15000 }); await p.keyboard.press('Space');
+  await p.waitForFunction(() => { const d = window.__ss.G.me.drop; return !d || d.u > 0.85; }, null, { timeout: 60000 }).catch(async () => console.log('drop?', JSON.stringify(await p.evaluate(() => ({ mode: window.__ss.G.mode, drop: window.__ss.G.me.drop }))))); await p.keyboard.press('Space');
   await p.evaluate(async () => {
     const { botInput } = await import('/js/bot.js'); const { G } = window.__ss;
     const press = (code, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code })); let held = new Set();

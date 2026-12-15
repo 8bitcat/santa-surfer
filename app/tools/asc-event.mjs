@@ -29,7 +29,7 @@ const get = (p) => call('GET', p);
 async function alla(p) { const out = []; let next = p; while (next) { const j = await get(next); out.push(...(j.data || [])); next = j.links?.next || null; } return out; }
 const steg = async (namn, fn) => { try { const r = await fn(); console.log(`✓ ${namn}${r ? ' – ' + r : ''}`); } catch (e) { console.log(`✗ ${namn}\n  ${e.message}`); process.exitCode = 1; } };
 
-const LOC = { sv: 'sv', en: 'en-US' };
+const LOC = { sv: 'sv', en: 'en-US', da: 'da', de: 'de-DE', es: 'es-ES', fi: 'fi', fr: 'fr-FR', it: 'it', nb: 'no', nl: 'nl-NL', pl: 'pl', pt: 'pt-BR', cs: 'cs', tr: 'tr', id: 'id' };
 export const EVENTS = {
   // Norrskensveckan = spelets EVENT i js/save.js (18 dec – 6 jan): ett uppdrag och en gåva om dagen. Appen har inget
   // URL-schema (Apple kräver ändå deepLink), så länken går till webbspelet, där ?open=event öppnar Norrskensveckan
@@ -40,6 +40,29 @@ export const EVENTS = {
     text: {
       en: ['Aurora Week', 'A new glacier world under the northern lights', 'Race 15 night tracks on the Aurora Glacier, collect glowing orbs and get a new task and gift every day.'],
       sv: ['Norrskensveckan', 'En ny glaciärvärld under norrskenet', 'Kör 15 nattbanor på Norrskensglaciären, samla lysande kulor och få ett nytt uppdrag och en gåva varje dag.'],
+    },
+  },
+  // Pepparkaksfesten = spelets EVENTS[1] i js/save.js (7–21 jan 2027), lanserar värld 3 Pepparkaksbergen (1.2).
+  // 1.2 har URL-schemat santasurfer://, så länken öppnar händelsen i appen. Syns från 24 dec (högst 14 dagar före start).
+  candy: {
+    ref: 'Pepparkaksfesten 2027', lank: 'santasurfer://event', badge: 'MAJOR_UPDATE', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2026-12-24T08:00:00Z', start: '2027-01-06T23:00:00Z', slut: '2027-01-21T22:59:00Z',
+    text: {
+      en: ['Gingerbread Festival', 'A sweet new world opens in the sunset', 'Race 15 sunset tracks in Gingerbread Peaks, catch golden hearts and get a new task and gift every day.'],
+      sv: ['Pepparkaksfesten', 'En söt ny värld öppnar i solnedgången', 'Kör 15 solnedgångsbanor i Pepparkaksbergen, fånga guldhjärtan och få ett nytt uppdrag och en gåva varje dag.'],
+      da: ['Honningkagefesten', 'En sød ny verden åbner i solnedgangen', 'Kør 15 baner i Honningkagebjergene, fang guldhjerter og få en ny opgave og en gave hver dag.'],
+      de: ['Lebkuchenfest', 'Eine süße neue Welt im Sonnenuntergang', 'Fahre 15 Strecken in den Lebkuchenbergen, fang goldene Herzen und hol dir täglich Aufgabe und Geschenk.'],
+      es: ['Fiesta del Jengibre', 'Un dulce mundo nuevo al atardecer', 'Corre 15 pistas en los Picos de Jengibre, atrapa corazones dorados y gana una misión y un regalo al día.'],
+      fi: ['Piparkakkujuhla', 'Makea uusi maailma auringonlaskussa', 'Laske 15 rataa Piparkakkuvuorilla, nappaa kultaisia sydämiä ja saa joka päivä uusi tehtävä ja lahja.'],
+      fr: ['Fête du pain d’épice', 'Un monde sucré au coucher du soleil', 'Dévale 15 pistes des Monts Pain d’épice, attrape des cœurs dorés et gagne une mission et un cadeau par jour.'],
+      it: ['Festa del Pan di Zenzero', 'Un dolce mondo nuovo al tramonto', 'Sfreccia su 15 piste nei Picchi di Pan di Zenzero, prendi cuori d’oro e ricevi missione e regalo ogni giorno.'],
+      nb: ['Pepperkakefesten', 'En søt ny verden åpner i solnedgangen', 'Kjør 15 løyper i Pepperkakefjellene, fang gullhjerter og få et nytt oppdrag og en gave hver dag.'],
+      nl: ['Peperkoekfeest', 'Een zoete nieuwe wereld bij zonsondergang', 'Race over 15 banen in de Peperkoekbergen, vang gouden harten en krijg elke dag een opdracht en een cadeau.'],
+      pl: ['Piernikowy Festiwal', 'Słodki nowy świat o zachodzie słońca', 'Ścigaj się na 15 trasach Piernikowych Szczytów, łap złote serca i odbieraj codziennie zadanie i prezent.'],
+      pt: ['Festa do Gengibre', 'Um doce mundo novo ao pôr do sol', 'Corra em 15 pistas nos Picos de Gengibre, pegue corações dourados e ganhe uma missão e um presente por dia.'],
+      cs: ['Perníkový festival', 'Sladký nový svět při západu slunce', 'Projeď 15 tratí v Perníkových horách, chytej zlatá srdce a každý den získej nový úkol a dárek.'],
+      tr: ['Kurabiye Festivali', 'Gün batımında tatlı yeni bir dünya', 'Kurabiye Dağları’nda 15 pistte yarış, altın kalpleri topla, her gün yeni bir görev ve hediye kazan.'],
+      id: ['Festival Kue Jahe', 'Dunia baru yang manis saat senja', 'Balapan di 15 lintasan Puncak Kue Jahe, tangkap hati emas, dan dapatkan misi serta hadiah tiap hari.'],
     },
   },
 };
