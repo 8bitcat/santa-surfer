@@ -60,13 +60,13 @@ const VARLDAR = (world, sel) => ({ level: 21, sel: 20, coins: 9800, up: { hill: 
   suit: world === 3 ? 12 : world === 2 ? 10 : 0, kop: { allsuits: true }, hints: { steer: 1, flip: 1, guide: 1 }, world,
   w2: { level: 16, sel: world === 2 ? sel : 15, stars: ALLA3(15), best: {}, orbs: [1, 2, 3, 4, 5, 6, 7, 8], seen: true },
   w3: { level: 6, sel: world === 3 ? sel : 5, stars: { 1: 3, 2: 3, 3: 2, 4: 3, 5: 2 }, best: {}, orbs: [1, 2, 3], seen: true } });
-async function loppBild(p, R, n, spara) {
+async function loppBild(p, R, n, spara, tema) {
   await p.evaluate(() => document.getElementById('btnPlay').click());
   await p.waitForFunction(() => window.__ss.G.me.drop?.u > 0.82, null, { timeout: 30000 });
   await p.keyboard.press('Space'); await bot(p);
   await p.waitForFunction(() => { const G = window.__ss.G; return G.mode === 'run' && G.me.R.s > 120; }, null, { timeout: 120000 });
   await p.waitForFunction(() => { const G = window.__ss.G; return G.mode === 'run' && G.me.R.air && G.me.R.airT > 0.25; }, null, { timeout: 60000, polling: 'raf' }).catch(() => {});
-  await rubrik(p, R); await spara(p, n);
+  await rubrik(p, R, tema); await spara(p, n);
 }
 const LOCALE = { en: 'en-US', sv: 'sv-SE', da: 'da-DK', de: 'de-DE', es: 'es-ES', fi: 'fi-FI', fr: 'fr-FR', it: 'it-IT', nb: 'nb-NO', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-BR', cs: 'cs-CZ', tr: 'tr-TR', id: 'id-ID' };
 const browser = await chromium.launch({ headless: true, channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
@@ -92,19 +92,22 @@ async function sida(enhet, lang, save) {
   if (!(await p.locator('#panel').isHidden())) { await p.click('#panelClose'); await p.waitForTimeout(500); }
   return p;
 }
-async function rubrik(p, text) {
-  await p.evaluate((text) => {
+// bandets färger: blått som standard, varmt för Pepparkaksbergen och nattblått för glaciären (PPO)
+const BAND = { bla: 'rgba(21,86,168,.92) 0%,rgba(47,134,230,.78) 70%,rgba(47,134,230,0) 100%', sol: 'rgba(196,72,120,.92) 0%,rgba(244,140,96,.78) 70%,rgba(244,140,96,0) 100%', natt: 'rgba(14,20,60,.94) 0%,rgba(40,60,140,.78) 70%,rgba(40,60,140,0) 100%' };
+async function rubrik(p, text, tema = 'bla') {
+  await p.evaluate(([text, grad]) => {
     let el = document.getElementById('__rubrik');
     if (!el) {
       el = document.createElement('div'); el.id = '__rubrik';
       el.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:50;padding:calc(env(safe-area-inset-top) + 4.2vh) 6vw 5vh;text-align:center;font-family:"Lilita One",sans-serif;font-size:min(9.5vw,74px);line-height:1.02;color:#fff;letter-spacing:.5px;pointer-events:none;' +
-        'background:linear-gradient(rgba(21,86,168,.92) 0%,rgba(47,134,230,.78) 70%,rgba(47,134,230,0) 100%);' +
+        'background:linear-gradient(' + grad + ');' +
         'text-shadow:3px 3px 0 #a3121f,-3px 3px 0 #a3121f,3px -3px 0 #a3121f,-3px -3px 0 #a3121f,0 4px 0 #a3121f,0 7px 0 #6b0a14,0 10px 18px rgba(0,0,0,.3)';
       document.body.appendChild(el);
     }
+    el.style.background = 'linear-gradient(' + grad + ')';
     el.textContent = text;
     for (const s of ['.mtop', '.logo', '#hud .top', '#levelTitle']) document.querySelectorAll(s).forEach((x) => { x.style.visibility = 'hidden'; });
-  }, text);
+  }, [text, BAND[tema]]);
   await p.waitForTimeout(300);
 }
 async function bot(p) {
@@ -130,8 +133,8 @@ for (const lang of SPRAK) for (const enhet of ENHETER) {
   if (PPO) {
     const PR = PPO_RUBRIK[lang];
     // 1 lopp i Pepparkaksbergen, 2 nattlopp på glaciären, 3 kartan med de tre världarna
-    if (med(1)) { p = await sida(enhet, lang, VARLDAR(3, 4)); await loppBild(p, PR[0], 1, spara); await p.context().close(); }
-    if (med(2)) { p = await sida(enhet, lang, VARLDAR(2, 9)); await loppBild(p, PR[1], 2, spara); await p.context().close(); }
+    if (med(1)) { p = await sida(enhet, lang, VARLDAR(3, 4)); await loppBild(p, PR[0], 1, spara, 'sol'); await p.context().close(); }
+    if (med(2)) { p = await sida(enhet, lang, VARLDAR(2, 9)); await loppBild(p, PR[1], 2, spara, 'natt'); await p.context().close(); }
     if (med(3)) {
       p = await sida(enhet, lang, VARLDAR(3, 5));
       await p.evaluate(() => document.getElementById('lvlRibbon').click()); await p.waitForTimeout(700);
