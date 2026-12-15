@@ -305,6 +305,14 @@ async function skicka() {
     try { await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', rs.id), appEvent: rel('appEvents', ev.id) } } }); console.log(`✓ händelse med i inskicket: ${ev.attributes.referenceName}`); }
     catch (e) { console.log(`- händelsen ${ev.attributes.referenceName} kom inte med (skickas separat): ${e.message.replace(/\s+/g, ' ').slice(0, 300)}`); }
   }
+  // 3c. produktsidetest (PPO, app/tools/asc-ppo.mjs) som är redo – också i samma inskick
+  const iX = new Set(items.map((i) => i.relationships?.appStoreVersionExperimentV2?.data?.id).filter(Boolean));
+  for (const x of await alla(`/v1/apps/${app.id}/appStoreVersionExperimentsV2?limit=50`).catch((e) => { console.log(`- produktsidetest: ${e.message.slice(0, 200)}`); return []; })) {
+    if (!['PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW', 'REJECTED'].includes(x.attributes.state)) continue;
+    if (iX.has(x.id)) { console.log(`✓ produktsidetest redan i inskicket: ${x.attributes.name}`); continue; }
+    try { await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', rs.id), appStoreVersionExperimentV2: rel('appStoreVersionExperiments', x.id) } } }); console.log(`✓ produktsidetest med i inskicket: ${x.attributes.name}`); }
+    catch (e) { console.log(`- produktsidetestet ${x.attributes.name} kom inte med (skickas separat): ${e.message.replace(/\s+/g, ' ').slice(0, 300)}`); }
+  }
   // 4. skicka
   await call('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
   console.log(`✓ inskickad till App Review: ${v.attributes.versionString} med bygge ${b.data.attributes.version}`);
