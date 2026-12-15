@@ -45,7 +45,8 @@ function load(file, path) {
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     return (pending[file] = decode(u8.buffer).then((b) => (buf[file] = b)).catch(() => (buf[file] = null)));
   }
-  return (pending[file] = fetch(url(path)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+  // iPhone: Capacitors filserver svarar ljudfiler med status 0 (ok = false) fast filen kom (APPLE-FEL.md, Beacon Beat 5c97e93).
+  return (pending[file] = fetch(url(path)).then((r) => { if ((!r.ok && r.status !== 0)) throw new Error(r.status); return r.arrayBuffer(); })
     .then(decode).then((b) => (buf[file] = b)).catch(() => (buf[file] = null)));
 }
 const sfxPath = (f) => `audio/sfx/${f}.m4a`;
