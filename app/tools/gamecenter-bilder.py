@@ -15,6 +15,7 @@ W = 2048
 GULD, GULD2, GULDM = (255, 205, 70), (255, 236, 150), (190, 130, 30)
 ROD, RODM, VIT, IS, ISM, ISD = (225, 40, 50), (150, 20, 35), (250, 252, 255), (200, 235, 255), (140, 195, 235), (70, 120, 180)
 GRON, LILA, NATT = (70, 255, 170), (160, 100, 255), (10, 16, 44)
+PEPP, PEPPM, PEPPL, ROSA = (190, 110, 55), (140, 75, 35), (215, 140, 80), (255, 130, 180)
 FONT = next((f for f in ['C:/Windows/Fonts/arialbd.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'] if os.path.exists(f)), None)
 
 
@@ -235,8 +236,80 @@ def portar(d, cx, bas, s):
 
 
 # ---------- prestationerna ----------
-def bild(namn, seed, rita):
-    im = bakgrund(seed)
+def bakgrund_sol(seed):
+    # Pepparkaksbergen (1.2): solnedgång i rosa/orange, sockerglitter och pepparkaksbruna kullar med glasyr
+    rnd = random.Random(seed)
+    im = Image.new('RGB', (W, W))
+    px = ImageDraw.Draw(im)
+    for y in range(W):
+        t = y / W
+        px.line([(0, y), (W, y)], fill=(int(120 + 135 * t), int(60 + 110 * t), int(150 - 60 * t)))
+    glod(im, W / 2, P(0.62), P(0.3), (255, 210, 120), 150)
+    d = ImageDraw.Draw(im)
+    for _ in range(70):
+        x, y, r = rnd.random() * W, rnd.random() * W * 0.55, rnd.choice([3, 4, 6])
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 240, 250))
+    for (x0, x1, y0, f) in [(-0.3, 0.75, 0.76, PEPP), (0.35, 1.35, 0.72, PEPPL)]:
+        d.ellipse([P(x0), P(y0), P(x1), P(1.4)], fill=f)
+        d.arc([P(x0), P(y0), P(x1), P(1.4)], 200, 340, fill=VIT, width=P(0.02))
+    return im
+
+
+def hus(d, cx, bas, s):
+    # pepparkakshus med glasyr, godisknappar och dörr
+    d.rectangle([cx - s, bas - s * 1.1, cx + s, bas], fill=PEPP)
+    d.polygon([(cx - s * 1.25, bas - s * 1.05), (cx, bas - s * 2.0), (cx + s * 1.25, bas - s * 1.05)], fill=PEPPM)
+    d.line([(cx - s * 1.25, bas - s * 1.05), (cx, bas - s * 2.0), (cx + s * 1.25, bas - s * 1.05)], fill=VIT, width=int(s * 0.14), joint='curve')
+    d.rounded_rectangle([cx - s * 0.28, bas - s * 0.7, cx + s * 0.28, bas], radius=s * 0.12, fill=PEPPM, outline=VIT, width=int(s * 0.06))
+    for k in (-1, 1):
+        x = cx + k * s * 0.62
+        d.rectangle([x - s * 0.2, bas - s * 0.85, x + s * 0.2, bas - s * 0.45], fill=(255, 220, 120), outline=VIT, width=int(s * 0.05))
+    for i, f in enumerate([ROD, (90, 200, 120), (80, 160, 255), ROSA]):
+        x = cx - s * 0.75 + i * s * 0.5
+        d.ellipse([x - s * 0.09, bas - s * 1.25, x + s * 0.09, bas - s * 1.07], fill=f)
+
+
+def klubba(d, cx, cy, r, f1, f2, pinne=True):
+    if pinne:
+        d.line([(cx, cy), (cx, cy + r * 2.4)], fill=VIT, width=int(r * 0.22))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=f1)
+    for i in range(6):   # spiral
+        pil = [(cx + r * (0.15 + k / 40) * math.cos(math.radians(i * 60 + k * 9)), cy + r * (0.15 + k / 40) * math.sin(math.radians(i * 60 + k * 9))) for k in range(0, 34)]
+        d.line(pil, fill=f2, width=max(4, int(r * 0.12)))
+
+
+def hjarta(d, cx, cy, s, f=GULD, kant=GULDM):
+    pts = []
+    for i in range(0, 361, 4):
+        t = math.radians(i)
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((cx + x * s / 16, cy - y * s / 16))
+    d.polygon(pts, fill=f)
+    d.line(pts + [pts[0]], fill=kant, width=max(6, int(s * 0.06)), joint='curve')
+    d.ellipse([cx - s * 0.55, cy - s * 0.6, cx - s * 0.2, cy - s * 0.3], fill=GULD2)
+
+
+def kung(d, cx, cy, s):
+    # Pepparkakskungen: pepparkaksansikte med glasyr, guldkrona och röd kind
+    d.ellipse([cx - s, cy - s, cx + s, cy + s * 0.95], fill=PEPP)
+    d.arc([cx - s * 0.92, cy - s * 0.92, cx + s * 0.92, cy + s * 0.87], 0, 360, fill=VIT, width=int(s * 0.06))
+    for k in (-1, 1):
+        d.ellipse([cx + k * s * 0.36 - s * 0.12, cy - s * 0.3, cx + k * s * 0.36 + s * 0.12, cy - s * 0.06], fill=VIT)
+        d.ellipse([cx + k * s * 0.36 - s * 0.06, cy - s * 0.23, cx + k * s * 0.36 + s * 0.06, cy - s * 0.11], fill=(60, 30, 20))
+        d.ellipse([cx + k * s * 0.6 - s * 0.13, cy + s * 0.08, cx + k * s * 0.6 + s * 0.13, cy + s * 0.3], fill=ROSA)
+    d.arc([cx - s * 0.4, cy - s * 0.1, cx + s * 0.4, cy + s * 0.5], 20, 160, fill=VIT, width=int(s * 0.08))
+    for i, f in enumerate([ROD, (90, 200, 120), (80, 160, 255)]):
+        d.ellipse([cx - s * 0.1, cy + s * 0.55 + i * s * 0.0, cx + s * 0.1, cy + s * 0.75], fill=f) if i == 0 else None
+    k0 = cy - s * 0.82
+    d.polygon([(cx - s * 0.75, k0), (cx - s * 0.75, k0 - s * 0.55), (cx - s * 0.38, k0 - s * 0.25), (cx, k0 - s * 0.7),
+               (cx + s * 0.38, k0 - s * 0.25), (cx + s * 0.75, k0 - s * 0.55), (cx + s * 0.75, k0)], fill=GULD, outline=GULDM)
+    for x in (-0.38, 0, 0.38):
+        d.ellipse([cx + s * x - s * 0.07, k0 - s * 0.16, cx + s * x + s * 0.07, k0 - s * 0.02], fill=ROD)
+
+
+def bild(namn, seed, rita, bg=None):
+    im = (bg or bakgrund)(seed)
     rita(im, ImageDraw.Draw(im))
     ring(im)
     os.makedirs(UT, exist_ok=True)
@@ -351,12 +424,56 @@ BILDER = [
     ('gp_win', gp_win), ('dh_gold', dh_gold), ('streak_7', streak_7), ('flip3', flip3), ('level_25', level_25),
 ]
 
+
+# ---------- Pepparkaksbergen (1.2) ----------
+def w3_enter(im, d):
+    glod(im, W / 2, P(0.5), P(0.3), (255, 220, 150), 80)
+    hus(ImageDraw.Draw(im), P(0.5), P(0.66), P(0.17))
+    band(im, '1')
+
+
+def w3_all(im, d):
+    d = ImageDraw.Draw(im)
+    klubba(d, P(0.24), P(0.4), P(0.08), ROSA, VIT)
+    klubba(d, P(0.76), P(0.4), P(0.08), (120, 210, 255), VIT)
+    hus(d, P(0.5), P(0.68), P(0.16))
+    band(im, '15')
+
+
+def w3_stars(im, d):
+    glod(im, W / 2, P(0.38), P(0.3), GULD, 100)
+    d = ImageDraw.Draw(im)
+    hus(d, P(0.5), P(0.74), P(0.1))
+    for x, y, r in [(0.28, 0.4, 0.11), (0.72, 0.4, 0.11), (0.5, 0.3, 0.15)]:
+        stjarna(d, P(x), P(y), P(r), GULD, GULDM, P(0.008))
+        stjarna(d, P(x), P(y), P(r) * 0.45, (255, 200, 230))
+    band(im, '15', 0.84)
+
+
+def hearts_all(im, d):
+    glod(im, W / 2, P(0.46), P(0.3), GULD, 110)
+    d = ImageDraw.Draw(im)
+    hjarta(d, P(0.3), P(0.5), P(0.09))
+    hjarta(d, P(0.7), P(0.5), P(0.09))
+    hjarta(d, P(0.5), P(0.43), P(0.15))
+    band(im, '15')
+
+
+def ride_king(im, d):
+    glod(im, W / 2, P(0.46), P(0.32), (255, 210, 140), 100)
+    kung(ImageDraw.Draw(im), P(0.5), P(0.5), P(0.24))
+
+
+BILDER_W3 = [('w3_enter', w3_enter), ('w3_all', w3_all), ('w3_stars', w3_stars), ('hearts_all', hearts_all), ('ride_king', ride_king)]
+
 if __name__ == '__main__':
     for i, (namn, rita) in enumerate(BILDER):
         bild(namn, i + 1, rita)
+    for i, (namn, rita) in enumerate(BILDER_W3):
+        bild(namn, 40 + i, rita, bakgrund_sol)
     if '--ark' in sys.argv:   # --ark <fil.png>: alla bilder på ett ark (för granskning, läggs utanför repot)
-        ark = Image.new('RGB', (5 * 260, 3 * 260), (30, 30, 30))
-        for i, (namn, _) in enumerate(BILDER):
+        ark = Image.new('RGB', (5 * 260, 4 * 260), (30, 30, 30))
+        for i, (namn, _) in enumerate(BILDER + BILDER_W3):
             ark.paste(Image.open(os.path.join(UT, namn + '.png')).resize((256, 256), Image.LANCZOS), ((i % 5) * 260 + 2, (i // 5) * 260 + 2))
         ark.save(sys.argv[sys.argv.index('--ark') + 1])
     print('klart:', sorted(os.listdir(UT)))
