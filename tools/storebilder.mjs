@@ -1,7 +1,7 @@
 // Stående skärmbilder till App Store ur spelet självt, med en rubrik i spelets typsnitt överst (planen «fler
 // nedladdningar» 2026-12-07: stående bilder med rubrik).
 //   node tools/serve.mjs   (port 8964, i ett annat fönster)
-//   node tools/storebilder.mjs [en|sv] [iphone|ipad]   → app/store/skarmbilder/<en|sv>/iphone-N.png (1206×2622) + ipad-N.png (2064×2752)
+//   node tools/storebilder.mjs [en|sv|de|…|all] [iphone|ipad]  (all = alla 15 språk)   → app/store/skarmbilder/<en|sv>/iphone-N.png (1206×2622) + ipad-N.png (2064×2752)
 //   GRANSKNING=1 node tools/storebilder.mjs en iphone   → också app/store/iap/granskning.jpg (butiken, 1242×2208)
 // En bot styr tomten (samma botInput som datortomtarna). Vännerna i bilderna är påhittade (servern mockas).
 import { createRequire } from 'module';
@@ -11,7 +11,8 @@ const require = createRequire('D:/GamesProjects/sifferkriget/tools/_npm/');
 const { chromium } = require('playwright');
 const ROOT = 'D:/GamesProjects/santa-surfer/';
 const base = process.env.BASE || 'http://localhost:8964/';
-const SPRAK = process.argv[2] ? [process.argv[2]] : ['en', 'sv'];
+const SPRAK = process.argv[2] === 'all' ? Object.keys(RUBRIK_KODER()) : process.argv[2] ? process.argv[2].split(',') : ['en', 'sv'];
+function RUBRIK_KODER() { return { en: 1, sv: 1, da: 1, de: 1, es: 1, fi: 1, fr: 1, it: 1, nb: 1, nl: 1, pl: 1, pt: 1, cs: 1, tr: 1, id: 1 }; }
 const ENHETER = process.argv[3] ? [process.argv[3]] : ['iphone', 'ipad'];
 const BARA = process.env.BARA ? process.env.BARA.split(',').map(Number) : null;   // BARA=4 → bara bild 4
 const med = (n) => !BARA || BARA.includes(n);
@@ -19,13 +20,28 @@ const ENHET = { iphone: { vp: [402, 874], dpr: 3 }, ipad: { vp: [1032, 1376], dp
 const RUBRIK = {
   en: ['Christmas sled racing!', 'Tap at the edge for a perfect jump', 'Flip for speed and coins', 'Race your friends', 'Unlock nine Santas', 'Win all the stars'],
   sv: ['Slädrace i juletid!', 'Tryck vid kanten – perfekt hopp', 'Volter ger fart och mynt', 'Tävla mot dina vänner', 'Lås upp nio tomtar', 'Vinn alla stjärnor'],
+  // 13 språk till (app 1.2, 2026-12-15) – mappen heter som spelets språkkod (js/lang), asc-app.mjs SPELSPRAK kopplar till App Store
+  da: ['Juleræs på slæde!', 'Tryk ved kanten – perfekt hop', 'Saltoer giver fart og mønter', 'Kør ræs mod dine venner', 'Lås op for nye julemænd', 'Vind alle stjernerne'],
+  de: ['Schlittenrennen zu Weihnachten!', 'An der Kante tippen – perfekter Sprung', 'Saltos bringen Tempo und Münzen', 'Fahr gegen deine Freunde', 'Neue Weihnachts­männer freischalten', 'Hol dir alle Sterne'],
+  es: ['¡Carreras navideñas en trineo!', 'Toca en el borde: salto perfecto', 'Volteretas = velocidad y monedas', 'Compite con tus amigos', 'Desbloquea nuevos Papá Noel', 'Gana todas las estrellas'],
+  fi: ['Joulun rekikisat!', 'Napauta reunalla – täydellinen hyppy', 'Voltit tuovat vauhtia ja kolikoita', 'Kisaa kavereitasi vastaan', 'Avaa uusia joulupukkeja', 'Voita kaikki tähdet'],
+  fr: ['Courses de luge de Noël !', 'Touche au bord : saut parfait', 'Saltos = vitesse et pièces', 'Défie tes amis', 'Débloque de nouveaux Pères Noël', 'Gagne toutes les étoiles'],
+  it: ['Corse in slitta di Natale!', 'Tocca sul bordo: salto perfetto', 'Capriole = velocità e monete', 'Sfida i tuoi amici', 'Sblocca nuovi Babbi Natale', 'Vinci tutte le stelle'],
+  nb: ['Sledeløp i juletiden!', 'Trykk ved kanten – perfekt hopp', 'Salto gir fart og mynter', 'Kjør mot vennene dine', 'Lås opp nye julenisser', 'Vinn alle stjernene'],
+  nl: ['Kerstraces op de slee!', 'Tik bij de rand: perfecte sprong', 'Salto’s geven snelheid en munten', 'Race tegen je vrienden', 'Ontgrendel nieuwe kerstmannen', 'Win alle sterren'],
+  pl: ['Świąteczne wyścigi sań!', 'Stuknij na krawędzi – idealny skok', 'Salta dają prędkość i monety', 'Ścigaj się z przyjaciółmi', 'Odblokuj nowych Mikołajów', 'Zdobądź wszystkie gwiazdki'],
+  pt: ['Corridas de trenó no Natal!', 'Toque na borda: salto perfeito', 'Piruetas dão velocidade e moedas', 'Corra contra seus amigos', 'Desbloqueie novos Papais Noéis', 'Ganhe todas as estrelas'],
+  cs: ['Vánoční závody na saních!', 'Ťukni na hraně – dokonalý skok', 'Salta dávají rychlost a mince', 'Závoď s kamarády', 'Odemkni nové Santy', 'Získej všechny hvězdy'],
+  tr: ['Noel kızak yarışı!', 'Kenarda dokun: mükemmel atlayış', 'Takla at, hız ve altın kazan', 'Arkadaşlarınla yarış', 'Yeni Noel Babaları aç', 'Tüm yıldızları kazan'],
+  id: ['Balapan kereta luncur Natal!', 'Ketuk di tepi: lompatan sempurna', 'Salto = kecepatan dan koin', 'Balapan dengan temanmu', 'Buka Sinterklas baru', 'Raih semua bintang'],
 };
+const LOCALE = { en: 'en-US', sv: 'sv-SE', da: 'da-DK', de: 'de-DE', es: 'es-ES', fi: 'fi-FI', fr: 'fr-FR', it: 'it-IT', nb: 'nb-NO', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-BR', cs: 'cs-CZ', tr: 'tr-TR', id: 'id-ID' };
 const browser = await chromium.launch({ headless: true, channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
 const fel = [];
 
 async function sida(enhet, lang, save) {
   const E = ENHET[enhet];
-  const ctx = await browser.newContext({ viewport: { width: E.vp[0], height: E.vp[1] }, deviceScaleFactor: E.dpr, isMobile: true, hasTouch: true, locale: lang === 'en' ? 'en-US' : 'sv-SE' });
+  const ctx = await browser.newContext({ viewport: { width: E.vp[0], height: E.vp[1] }, deviceScaleFactor: E.dpr, isMobile: true, hasTouch: true, locale: LOCALE[lang] || 'en-US' });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => fel.push(`${enhet}/${lang}: ${e.message}`));
   await p.route('https://santasurfer.8bitcat.io/**', (r) => {
