@@ -59,6 +59,14 @@
   eftersom gris är känsligt på de marknaderna. Rivalens namn i spelet står kvar.
 - **«Lås upp alla 12 rivaler»** står kvar med 12 (prestationen är redan ute, och 12 av 16 räcker), enligt e5.
 - **Beskrivningen:** «elva olika tomtar» och «13 uppdrag» blev «ett helt gäng tomtar» och «uppdrag», så att texten håller när fler kommer.
+- **Skärmbilder:** en-US och sv behåller 1.0-bilderna (godkända). De 13 nya språken får samma sex motiv på sitt eget språk
+  (`tools/storebilder.mjs`, guiden dold). De och PPO-bilderna (~400 MB) ligger utanför git och tas fram igen med verktyget.
+- **PPO (e5:s test):** bild 1 visar loppet i Pepparkaksbergen («3 världar att åka»), bild 2 glaciären och bild 3 kartan med
+  tre världar. Rubrikbandet har världens färg (solnedgång, natt) i stället för det blå.
+- **API-kvoten** (nyckeln delas av alla app-sessioner) tog slut flera gånger 15 dec. Verktygen väntar och försöker igen vid 429,
+  och skärmbildsuppladdningen frågar Apple var 10:e sekund i stället för var 3:e.
+- **Klart 15 dec kväll:** allt ovan ligger i App Store Connect på 1.2 (texter 15/15, skärmbilder 15/15, köp 12 × 15 språk,
+  Game Center 270/270 bilder). Överlämnat till e5 för koppla + PPO + inskick.
 
 ## 2026-12-15 – Dela + Fler spel (Kontrolltornet 01:24)
 
