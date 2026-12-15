@@ -1,5 +1,20 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+## 2026-12-15 – Grundregel 3, AI-ljud (Kontrolltornet start-1797341241550, session santa-surfer-9b)
+
+- **Läget:** tornets «inga ljudfiler» stämde inte. Tomteland har 156 egna AI-ljud (Stable Audio, ACE-Step, Orpheus,
+  Kokoro) sedan 1.0. Det som saknades var Norrskensglaciären: kö #38 stod 6:a och ingen session skulle ta emot filerna.
+- **Glaciärens röster nu (7220dd1):** 48 repliker för Isbjörnen, Snöugglan, Norrskensälvan och Frostjätten med Kokoro
+  på CPU (ingen kö). Alla klarade Whisper-kontrollen. Isbjörnen och Älvan har Kokoro-reserven tills Orpheus-tagningarna
+  från #38 finns.
+- **Kö #38 gör klart sig själv:** `ai-ljud/santa2_kedja.sh` kör nu `santa2_efter.sh` efter GPU-delen. Den väljer röster
+  (Orpheus), ljud och musik efter mått (`santa2_valj.py auto`), kodar dem till audio/, committar bara audio/ och säger
+  till tornet.
+- **Pepparkaksbergen (e5:s nya värld i 1.2):** fyra rivalers röster med Kokoro på CPU (`ai-ljud/santa-rost3`). Loppmusiken
+  candy.m4a och ljuden heart/pig ligger i GPU-kön #54 (job-000148), med samma automatiska efterbehandling (`santa3_*`).
+- **Släpp:** `tools/slapp.mjs` körs inte härifrån. Den gör `git add -A` och skulle få med e5:s halvfärdiga js-ändringar.
+  Ljudet följer med e5:s bygge 1.2 och självuppdatering, och det som kommer ur köerna senare följer med nästa släpp.
+
 ## 2026-12-15 – 15 språk i App Store (Kontrolltornet start-1797341231552, session santa-surfer-b2)
 
 - **Uppdelning med santa-surfer-e5** (som samtidigt gör värld 3 Pepparkaksbergen): e5 äger js/ (spelets 13 nya språk i
