@@ -13,3 +13,9 @@ audio-pack.js
 
 .vscode/
 bygg-*.log
+
+# skärmbilder för 13 språk + PPO (~400 MB) tas fram med tools/storebilder.mjs [PPO=1] och laddas upp; bara en/sv ligger i git
+app/store/skarmbilder/*
+!app/store/skarmbilder/en/
+!app/store/skarmbilder/sv/
+app/store/ppo/
