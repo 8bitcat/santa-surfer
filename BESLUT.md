@@ -1,5 +1,25 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+## 2026-12-15 – 15 språk i App Store (Kontrolltornet start-1797341231552, session santa-surfer-b2)
+
+- **Uppdelning med santa-surfer-e5** (som samtidigt gör värld 3 Pepparkaksbergen): e5 äger js/ (spelets 13 nya språk i
+  `js/lang/`), bygget 1.2, TestFlight och inskicket. b2 gör App Store-sidan. Ett bygge och ett inskick med allt, så att inte
+  två versioner krockar.
+- **Språken:** da, de-DE, es-ES, fi, fr-FR, it, no, nl-NL, pl, pt-BR, cs, tr, id + en-US och sv = 15. De översattes av
+  tre agenter, och namnen på världar, figurer och köp följer spelets egna `js/lang`-filer. Namnen för värld 3 valdes i
+  butikstexten och skickades till e5, så att spelet får samma namn.
+- **I App Store Connect (1.2 skapad, PREPARE_FOR_SUBMISSION):** namn, undertitel, beskrivning, nyckelord, kampanjtext och
+  «Nyheter» på alla 15 språk. Alla 12 köp har namn och beskrivning på 15 språk. Game Center har 18 prestationer (5 nya à 20 p,
+  totalt 1000) och 4 topplistor (ny: candystars) på 15 språk med bilder. Granskningsanteckningen säger nu 15 språk.
+- **Nya köp (E4)** med priser på spelets trappa: Pepparkakspaketet $2.99 och Godisglitter $1.99 (som Norrskenspaketet och
+  Frostspåren), Tomtens skattkammare 80 000 mynt $19.99 (prisstegens topp, G3). Inga befintliga priser ändrade.
+- **Spanska namnet** blev «Santa Surfer: Trineo veloz», eftersom «Carrera de trineos» inte ryms i 30 tecken. Det indonesiska blev
+  «Balap Salju» av samma skäl.
+- **Turkiska och indonesiska:** marsipangrisarna nämns inte i kampanjtexten och listorna (där står klubbor och marsipanfigurer),
+  eftersom gris är känsligt på de marknaderna. Rivalens namn i spelet står kvar.
+- **«Lås upp alla 12 rivaler»** står kvar med 12 (prestationen är redan ute, och 12 av 16 räcker), enligt e5.
+- **Beskrivningen:** «elva olika tomtar» och «13 uppdrag» blev «ett helt gäng tomtar» och «uppdrag», så att texten håller när fler kommer.
+
 ## 2026-12-15 – Dela + Fler spel (Kontrolltornet 01:24)
 
 - **Delning:** «Dela» vid vänkoden och «Dela länk till rummet» delar nu `https://apps.apple.com/app/id6846173985` via `js/flerspel8.js` (kopierad oförändrad), med koden i texten. Förut delades `8bitcat.github.io/santa-surfer/?van=…`. Appen har inte `@capacitor/share`, så delningen går via `navigator.share` (iOS delningsruta i webbvyn) och annars kopiering. Därför räcker det med en självuppdatering och inget nytt bygge.
