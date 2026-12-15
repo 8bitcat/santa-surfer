@@ -834,7 +834,7 @@ const PANELS = {
         const r = await FR.addFriend?.(ai.value);
         if (r) { AU.sfx.buy(); toast(t('friendAdded', { n: r.namn || r.name || ai.value })); askOnce(); renderPanel(); } else { AU.sfx.no(); b.querySelector('#addErr').textContent = FR.V?.fel || FR.V?.error || t('notFound'); }
       };
-      const sc = b.querySelector('#btnShareCode'); if (sc) sc.onclick = () => shareText(t('shareCodeText', { c: myFriendCode() }), FR.inviteLink?.());
+      const sc = b.querySelector('#btnShareCode'); if (sc) sc.onclick = () => shareText(t('shareCodeText', { c: myFriendCode() }));
       on(b, '[data-join]', (el) => joinRoom(el.dataset.join));
       on(b, '[data-gift]', async (el) => { const r = await FR.gift?.(el.dataset.gift); AU.sfx[r ? 'buy' : 'no'](); toast(r ? t('giftSent') : t('giftLater')); });
       const ni = b.querySelector('#nameIn'); ni.oninput = () => { save.name = ni.value.slice(0, 14); persist(); }; ni.onchange = () => FR.rename?.();
@@ -991,7 +991,7 @@ const PANELS = {
       h += `<button class="btn blue" id="btnGuide">📖 ${t('gOpen')}</button>`;
       if (window.SSGC?.available?.()) h += `<button class="btn blue" id="btnGC">🏆 ${t('gameCenter')}</button>`;
       h += `<a class="btn gold" id="btnRateUs" style="display:block;text-align:center;text-decoration:none" href="https://apps.apple.com/app/id${APP_ID}?action=write-review" target="_blank" rel="noopener">⭐ ${t('rateUs')}</a>`;
-      h += `<div class="box"><h3>🎮 ${t('moreGames')}</h3><div class="more">${MORE.filter((g) => !g.bara || g.bara === LANG).map((g) => `<a href="https://apps.apple.com/app/id${g.id}?pt=129555837&ct=santasurfer-flerspel&mt=8" target="_blank" rel="noopener"><img src="img/more/${g.id}.jpg" alt="">${esc(g[LANG] || g.en)}</a>`).join('')}</div></div>`;
+      h += `<div class="box"><h3>🎮 ${t('moreGames')}</h3><div class="more" id="moreGames">${moreHtml()}</div></div>`;
       if (canBuy()) h += `<button class="link" id="btnRestore2">${t('restore')}</button>`;
       h += `<a class="link" style="text-align:center" href="${WEB}privacy.html" target="_blank" rel="noopener">${t('privacy')}</a><p class="ver" id="verLine">Santa Surfer v${VERSION}</p>`;
       return h;
@@ -1009,13 +1009,34 @@ const PANELS = {
       const gc = b.querySelector('#btnGC'); if (gc) gc.onclick = () => window.SSGC?.show?.();
       const gu = b.querySelector('#btnGuide'); if (gu) gu.onclick = () => { AU.sfx.click(); closePanel(); setTimeout(showGuide, 250); };
       const r = b.querySelector('#btnRestore2'); if (r) r.onclick = async () => { const n = await restore(); toast(n === 'error' ? t('buyErr') : t('restored', { n: n | 0 })); afterBuy(); };
+      loadMore(b);
     },
   },
 };
-// «Fler spel från 8bitcat»: allt som är ute i App Store (stats-server/TRE-REGLER-BRIEF.md, 2026-12-12), med namnen
-// i App Store på svenska och engelska (itunes.apple.com/lookup, se/us) och ikonerna i img/more/<id>.jpg (144 px,
-// ligger i appen så rutan fungerar utan nät). Santa Surfer själv visas aldrig; bara = visas bara på det språket.
-const APP_ID = '6846173985';
+// «Fler spel från 8bitcat»: listan kommer från https://appar.8bitcat.io/flerspel via js/flerspel8.js (våra spel som är
+// ute i App Store just nu, spelarens land, Apples ikoner, utan Santa Surfer själv, sparas 12 h). MORE nedan är bara
+// reserven utan nät: namnen från App Store på svenska och engelska och ikonerna i img/more/<id>.jpg (ligger i appen).
+// bara = visas bara på det språket.
+const APP_ID = APP_STORE_ID;
+let moreList = null;   // senast hämtade listan [{ id, namn, ikon, url }]
+const moreReserv = () => MORE.filter((g) => !g.bara || g.bara === LANG).map((g) => ({
+  id: g.id, namn: g[LANG] || g.en, ikon: `img/more/${g.id}.jpg`, url: `https://apps.apple.com/app/id${g.id}?pt=129555837&ct=santasurfer-flerspel&mt=8`,
+}));
+const localIcon = (id) => MORE.some((g) => g.id === id) ? `img/more/${id}.jpg` : '';
+function moreHtml() {
+  return (moreList || moreReserv()).map((g) => {
+    const lok = localIcon(String(g.id));
+    const fel = lok && g.ikon !== lok ? `this.onerror=null;this.src='${lok}'` : `this.style.visibility='hidden'`;
+    return `<a href="${esc(g.url)}" target="_blank" rel="noopener"><img src="${esc(g.ikon || lok)}" alt="" loading="lazy" onerror="${fel}">${esc(g.namn)}</a>`;
+  }).join('');
+}
+async function loadMore(b) {
+  if (!window.flerspel8) return;
+  const list = await window.flerspel8.hamta({ app: 'santasurfer', bundle: 'io.eightbitcat.santasurfer', reserv: moreReserv() }).catch(() => null);
+  if (!list?.length) return;
+  moreList = list;
+  const el = b.querySelector('#moreGames'); if (el && el.isConnected) el.innerHTML = moreHtml();
+}
 const MORE = [
   { id: '6818844405', sv: 'Pixelcity: Familj & husdjur', en: 'Pixelcity: Life Sim' },
   { id: '6844266864', sv: 'Add & Conquer', en: 'Add & Conquer' },
@@ -1062,10 +1083,12 @@ function bindBuy(b) {
 }
 function afterBuy() { if (save.kop.starter && save.suit !== GOLD && !save._goldShown) { save._goldShown = 1; save.suit = GOLD; persist(); } setupSel(); renderPanel(); renderMenu(); }
 
-function shareText(text, url) {
-  const data = { title: 'Santa Surfer', text, url };
-  if (navigator.share) navigator.share(data).catch(() => {});
-  else { try { navigator.clipboard.writeText(url ? `${text} ${url}` : text); toast(t('copied')); } catch { toast(text); } }
+// delning: alltid appens riktiga App Store-länk (js/flerspel8.js, delningsrutan i iOS → navigator.share → kopiera);
+// vänkoden eller rumskoden står i texten
+async function shareText(text) {
+  const F = window.flerspel8;
+  if (!F) { try { await navigator.clipboard.writeText(`${text} https://apps.apple.com/app/id${APP_STORE_ID}`); toast(t('copied')); } catch { toast(text); } return; }
+  if (await F.dela({ id: APP_STORE_ID, text, titel: 'Santa Surfer' }) === 'kopierad') toast(t('copied'));
 }
 
 // ---------- vänner (js/friends.js mot santasurfer.8bitcat.io) ----------
@@ -1127,7 +1150,7 @@ function bindLobby(b) {
   const q = (s) => b.querySelector(s);
   if (q('#roomPrev')) { q('#roomPrev').onclick = () => { roomLevel = Math.max(1, roomLevel - 1); renderPanel(); }; q('#roomNext').onclick = () => { roomLevel = Math.min(save.level, roomLevel + 1); renderPanel(); }; q('#btnStart').onclick = () => { AU.sfx.click(); hostStart(roomLevel, roomGp ? gpSeed() : undefined); }; q('#roomGp').onchange = (e) => { roomGp = e.target.checked; AU.sfx.click(); }; }
   q('#btnLeave').onclick = () => { leaveRoom(); renderPanel(); };
-  q('#btnShareRoom').onclick = () => shareText(t('shareRoomText', { c: G.online.code }), FR.inviteLink?.(G.online.code));
+  q('#btnShareRoom').onclick = () => shareText(t('shareRoomText', { c: G.online.code }));
   on(b, '[data-inv]', async (el) => { const r = await FR.invite?.([el.dataset.inv], G.online?.code, `${t('level', { n: roomLevel })} · ${tier(roomLevel).name}`); el.disabled = true; el.textContent = r ? '✓' : '…'; askOnce(); });
   on(b, '[data-addf]', async (el) => { const r = await FR.addFriend?.(el.dataset.addf); AU.sfx[r ? 'buy' : 'no'](); if (r) { toast(t('friendAdded', { n: r.namn || r.name || '' })); renderPanel(); } });
 }

@@ -1,5 +1,12 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+## 2026-12-15 – Dela + Fler spel (Kontrolltornet 01:24)
+
+- **Delning:** «Dela» vid vänkoden och «Dela länk till rummet» delar nu `https://apps.apple.com/app/id6846173985` via `js/flerspel8.js` (kopierad oförändrad), med koden i texten. Förut delades `8bitcat.github.io/santa-surfer/?van=…`. Appen har inte `@capacitor/share`, så delningen går via `navigator.share` (iOS delningsruta i webbvyn) och annars kopiering. Därför räcker det med en självuppdatering och inget nytt bygge.
+- **Fler spel:** rutan läser `appar.8bitcat.io/flerspel` (31 spel 15 dec, Apples ikoner, utan Santa Surfer). Den gamla inbyggda listan med 13 spel och egna ikoner är bara reserv utan nät. Om en mzstatic-ikon inte laddas, och spelet finns i reserven, visas den egna ikonen. Ingen CSP finns i index.html, så inget att lägga till.
+- **Prov:** `tools/dela-test.mjs` sv och en: ALLT GRÖNT (delning, servern, reserven utan nät, inga konsolfel). Skärmbilder i `shots/dela-*`.
+- **Släpp:** självuppdatering 0.5.3. 1.1 ligger hos Apple och dras inte tillbaka; 1.1 tar emot 0.5.3 när den är ute.
+
 ## 2026-12-14 – Expansionen Norrskensglaciären (Kontrolltornet «Expandera allt», E1–E6), plan i EXPANSION.md
 
 - **Ny värld (E1):** Norrskensglaciären, 15 nattbanor (svårighet som Tomteland bana 6–20), öppnas efter Tomteland bana 5 eller med köpet Norrskenspaketet. Alla 15 banor provkörda med bot (6/6 i mål, skicklig och medel) med `tools/w2-balance.mjs`.
