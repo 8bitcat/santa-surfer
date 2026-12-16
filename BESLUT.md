@@ -1,5 +1,18 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+## 2026-12-16 – UX-kontroll och försäljningsanalys (Kontrolltornet start-1797446202710, session santa-surfer-30)
+
+- **Bara granskning, ingen kod ändrad.** Artefakt med flikarna UX och Försäljning: https://claude.ai/artifact/FFUVUUhNFqKEybhu4ppDva (privat).
+  Skärmbilderna togs med Playwright (390×844, 430×932 och telefonhöjd utan notch/hemlinje). Skriptet ligger i sessionens scratchpad, inte i repot.
+- **Fynd UX:** ⚙️ Inställningar hamnar utanför skärmen vid 390 så fort 🔥-sviten syns, alltså efter första loppet. Den är 75 % synlig vid 430.
+  ◀ ▶ (byt bana) ligger bakom sidoknapparna och syns inte alls på telefonhöjd. Det finns ingen paus eller väg ut ur ett lopp. Startpaketet
+  ligger 1,5 skärm ner i butiken. Resultatskärmen visar varken uppgradering eller erbjudande.
+- **Fynd försäljning:** 1 030 visningar, 3,5 % öppnar produktsidan, 83 % av dem hämtar, 43 installationer, D1 19 % och 0 köp.
+  `butik_oppnad` och `erbjudande_visat` saknas (G1).
+- **Rekommenderad ordning (1–5 är OTA):** 1 mätning, 2 startpaketet som erbjudande (G2), 3 butiksordning, 4 kort väg efter åket,
+  5 startskärm + paus, 6 PPO/ikon, 7 säsongspass, 8 slädar att köpa, 9 belöningsvideo (inte nu). Mockups för startskärm, paus, resultat och butik
+  finns i artefakten. Inget är byggt. Nästa session gör det när Carl klickar i tornet.
+
 ## 2026-12-15 – Version 1.2 Pepparkaksbergen (Kontrolltornet start-1797341228178, session santa-surfer-e5), plan i EXPANSION-3.md
 
 - **Värld 3 (E1–E3):** Pepparkaksbergen med 15 solnedgångsbanor (svårighet 11–25), fyra rivaler (Marsipangrisen, Polkagrisen,
