@@ -1,6 +1,6 @@
 {
-  "version": "0.8.0",
-  "title": "Kraschar, målgång, tips under loppet och störtlopp från bana 2",
-  "zip": "app-paket/santasurfer-0.8.0.zip",
-  "sha256": "086118912908224ae33b88cb81e10cbca16ab1635ebc5f5a01a0c35b170eda91"
+  "version": "0.9.0",
+  "title": "Spökåk: kör mot ditt bästa lopp och vännernas spöken",
+  "zip": "app-paket/santasurfer-0.9.0.zip",
+  "sha256": "ecb5fc97c8667ec3990d3e5de334d8243d31e4b07ee64aacd0ab861e95d64c99"
 }

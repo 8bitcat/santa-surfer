@@ -43,6 +43,17 @@
   - Nästa: kör `asc-ppo.mjs starta` när testet är godkänt. När 1.2 är ute kan ett nytt test ta med de 13 nya språken.
     Ikonprovet (tomten i fart) kräver att den andra ikonen finns i bygget, så det följer med bygge 1.3 (p4/p5).
   - Apple Search Ads är inte påslaget, eftersom det är en ny kostnad som kräver Carls ja.
+- **Omgång 3: s2 Spökåk som självuppdatering 0.9.0 (17 dec 00:40).** Du kör mot ett halvgenomskinligt spöke av ditt
+  bästa lopp på banan (sparas i telefonen) och mot spöket av vännen som ligger närmast före dig (servern
+  `/spok/spara` och `/spok/hamta`). Kör du om en vän får hen en notis («Carl slog din tid på Bana 3 👻»), högst en per
+  dag och aldrig 21–08. Notisen öppnar banan. Spökena går att stänga av i pausmenyn.
+  - Rekommenderade val: inga spöken i störtlopp, Grand Prix och nätlopp (andra banor varje gång). Spöket sparas bara
+    när loppet var bättre.
+  - Prov: `tools/ghost-test.mjs` 5/5, serverns spökprov 12/12 lokalt och mot prod. rapport-test sv 390 bana7 53/53,
+    batch2-test en 430 14/14 och guide-test grönt. Ett fel i serverprovet för /admin/nyhet kom av nattspärren (00:31:
+    inga notiser skickas, så testtelefonerna ligger kvar). Det har inget med spökena att göra.
+  - paket.mjs behåller paketen efter filtid. 0.7.0 hade fått en ny tid när det lades tillbaka för hand i förra
+    omgången, så 0.8.0 lades tillbaka och 0.7.0 togs bort.
 
 ## 2026-12-16 – UX-kontroll och försäljningsanalys (Kontrolltornet start-1797446202710, session santa-surfer-30)
 
