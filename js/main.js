@@ -36,6 +36,9 @@ const TIERS = [[1, '🙂', 'Mjuk start', 'Easy start'], [3, '😀', 'Pudersnö',
 export const tier = (L) => { let r = TIERS[0], k = 0; TIERS.forEach((x, i) => { if (L >= x[0]) { r = x; k = i; } }); return isAlp(L) ? { face: '⛰️', name: t('alpName'), alp: true } : { face: r[1], name: t('tiers')?.[k] || (LANG === 'sv' ? r[2] : r[3]) }; };
 
 // ---------- sparat (js/save.js) ----------
+// speltillfällen (p2: erbjudandet visas från det tredje): varje start, och när appen kommer tillbaka efter 30 min
+save.sessions = (save.sessions || 0) + 1; persist();
+{ let away = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (away && Date.now() - away > 30 * 60e3) { save.sessions++; persist(); } }); }
 AU.setMuted(save.mute); AU.setMusicMuted?.(save.musicOff);
 if (!suitOpen(save.suit)) save.suit = 0;
 
@@ -504,7 +507,7 @@ function endRace() {
   if (save.races === 1) st8('intro_klar');                          // första loppet åkt (styrtipset är avklarat)
   if (happy === 'win' && save.wins === 1) st8('forsta_vinst');
   setTimeout(() => { if (save.races >= 1) askOnce(); if (happy) happyMoment(happy, save.days); }, 2600);
-  G.results = { fin, place, n, earned, stars, msgs };
+  G.results = { fin, place, n, earned, stars, msgs, offer: !G.online && maybeStartOffer(fin && place === 1 && n > 1) };
   if (G.online) G.online.send({ t: 'res', s: Math.round(R.s), ft: R.finishT || 0 });
   setTimeout(showResults, fin ? 1400 : 900);
 }
@@ -567,6 +570,55 @@ function endGP(fin, place, n) {
   setTimeout(showResults, fin ? 1400 : 900);
   if (fin && place === 1) setTimeout(() => happyMoment('gpwin', save.days), 2600);   // vunnit Grand Snow Prix: glatt ögonblick
 }
+// ---------- p2: startpaketet som erbjudande ----------
+// En gång, efter en vinst från tredje speltillfället: 72 timmar med nedräkning på resultatet, i butiken och på Butik.
+// Samma köp och samma pris som förut ($1.99) – bara var och när det syns är nytt.
+const OFFER_MS = 72 * 3600e3;
+const offerLeft = () => (save.offer?.start && !save.kop.starter ? Math.max(0, save.offer.start + OFFER_MS - Date.now()) : 0);
+const offerOn = () => offerLeft() > 0 && canBuy();
+function maybeStartOffer(won) {
+  if (!won || save.offer?.start || save.kop.starter || !canBuy() || (save.sessions || 0) < 3) return false;
+  save.offer = { start: Date.now() }; persist(); return true;
+}
+const hhmm = (ms) => { const m = Math.ceil(ms / 60e3); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+function offerHtml(where) {
+  const P = PRODUCTS.starter;
+  return `<div class="offer" data-where="${where}"><span class="ribbon-mini">${t('bestDeal')}</span><span class="big">🎅</span><span><i class="timer" data-timer>⏱ ${t('offerLeft', { t: hhmm(offerLeft()) })}</i><b>${t('pStarter')}</b><p>${t('pStarterD', { c: fmt(P.coins) })}</p>${priceBtn('starter')}</span></div>`;
+}
+setInterval(() => { document.querySelectorAll('[data-timer]').forEach((el) => { el.textContent = '⏱ ' + t('offerLeft', { t: hhmm(offerLeft()) }); }); if (G.mode === 'menu' && !$('menu').hidden) renderOfferTag(); }, 30e3);
+function renderOfferTag() { const on = offerOn(); $('offerTag').hidden = !on; if (on) $('offerTag').textContent = `${Math.ceil(offerLeft() / 3600e3)} h`; }
+
+// ---------- u3: kort väg efter åket ----------
+// Slut på fart eller inte först: föreslå den uppgradering som hjälper mest, köp den direkt i rutan.
+// Vann man: vad Dubbla mynt hade gett (om man inte har det). Erbjudandet ovan går före allt annat.
+function resUpHtml() {
+  const k = save.up.hill < MAXUP ? 'hill' : save.up.sled < MAXUP ? 'sled' : null; if (!k) return '';
+  const lv = save.up[k], c = upCost(k, lv), st0 = stats(save.up), nx = stats({ ...save.up, [k]: lv + 1 });
+  const v = k === 'hill' ? Math.round((nx.launch - st0.launch) * 3.6) : Math.max(1, Math.round((topSpeed(nx) - topSpeed(st0)) * 3.6));
+  const R = G.me.R, miss = Math.max(0, Math.round(G.T.len - Math.min(R.s, G.T.len)));
+  const why = G.results.fin ? t(k === 'hill' ? 'resUpHill' : 'resUpSled', { v }) : t(k === 'hill' ? 'resMissHill' : 'resMissSled', { m: fmt(miss), v });
+  const can = save.coins >= c;
+  return `<div class="resup"><span>${why}</span><button class="btn ${can ? 'green' : 'gold'} small" id="resUpBtn" data-k="${k}">${k === 'hill' ? '⛷️' : '🛷'} ${t('resUpBtn')} · <i class="coin"></i> ${fmt(c)}</button></div>`;
+}
+function renderResExtra() {
+  const r = G.results, el = $('resExtra'); if (!r || G.online) { el.innerHTML = ''; return; }
+  let h = '';
+  if (r.offer && offerOn()) h += offerHtml('resultat');
+  else if (r.upDone) h += `<div class="resup done"><span>✓ ${t('resUpDone', { u: t(r.upDone) , n: save.up[r.upDone] + 1 })}</span></div>`;
+  else if (!r.fin || r.place > 1) h += resUpHtml();
+  else if (r.place === 1 && !save.kop.double && canBuy() && r.earned > 0) h += `<div class="resdbl"><span><b>×2 ${t('pDouble')}</b><br>${t('resDouble', { c: fmt(r.earned) })}</span>${priceBtn('double')}</div>`;
+  el.innerHTML = h;
+  bindBuy(el);
+  const ub = el.querySelector('#resUpBtn');
+  if (ub) ub.onclick = () => {
+    const k = ub.dataset.k, c = upCost(k, save.up[k]);
+    if (save.coins < c) { AU.sfx.no(); st8('resultat_uppgradera_brist'); hideResults(); toMenu(); openPanel('shop', 'resultat'); return; }
+    save.coins -= c; save.up[k]++; persist(); st8('uppgradering'); st8('resultat_uppgradera'); AU.sfx.buy(); r.upDone = k; renderResExtra();
+  };
+  if (el.querySelector('.offer')) st8('erbjudande_visat:resultat');
+  if (el.querySelector('.resdbl')) st8('erbjudande_visat:dubbla');
+}
+
 function showResults(quiet = false) {
   const r = G.results; if (!r) return;
   const R = G.me.R;
@@ -574,16 +626,17 @@ function showResults(quiet = false) {
   $('resStars').innerHTML = [1, 2, 3].map((i) => `<i class="${i <= r.stars ? 'on' : ''}">★</i>`).join('');
   $('resSub').textContent = r.gp ? (r.fin ? t('gpRes', { t: R.finishT.toFixed(1) }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.dh ? (r.fin ? t('dhRes', { t: r.tt.toFixed(1), m: R.miss }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.fin ? `${G.wn ? t(`w${G.wn}Level`, { n: G.wl }) : t('level', { n: G.L })} · ${(R.finishT).toFixed(1)} s` : t('reached', { m: Math.round(R.s), len: G.T.len });
   $('resList').innerHTML = ranked().map((x, i) => {
-    if (r.gp && i >= 8 && x !== G.me && x.kind !== 'net') return '';             // 20 åkare: topp 8 + du och vännerna
+    if (i >= (r.gp ? 8 : 3) && x !== G.me && x.kind !== 'net') return '';          // topp 3 (Grand Prix topp 8) + du och vännerna
     const ft = x.R.finishT ? x.R.finishT + (G.dh ? x.R.pen : 0) : x.res?.ft; const sub = ft ? ft.toFixed(1) + ' s' : Math.round(Math.min(x.R.s, G.T.len)) + ' m';
     const c = riderColor(x);
     return `<li class="${x === G.me ? 'me' : ''}"><b>${i + 1}</b><span class="dot" style="background:${c}"></span><span class="nm">${esc(x === G.me ? (save.name || t('you')) : x.name)}</span><span>${sub}</span></li>`;
   }).join('');
   $('resCoins').textContent = t('coinsEarned', { c: r.earned });
   $('resMsgs').innerHTML = r.msgs.map((m) => `<div>${esc(m)}</div>`).join('');
+  if (!quiet || !r.extraShown) { r.extraShown = true; renderResExtra(); }
   const host = !G.online || G.online.isHost();
   $('btnNext').hidden = !host || r.dh || r.gp || !(G.wn ? G.wl < WORLD[G.wn].n && (r.fin || G.wl < wsave(G.wn).level) : (r.fin || G.L < save.level)); $('btnAgain').hidden = !host; $('resWait').hidden = host;
-  $('btnNext').textContent = t('nextBtn'); $('btnAgain').textContent = t('again'); $('btnMenu').textContent = G.online ? t('leave') : t('menu');
+  $('btnNext').textContent = t('nextBtn'); $('btnAgain').textContent = t('again'); $('btnMenu').textContent = G.online ? t('leave') : '☰ ' + t('menu');
   const was = !$('results').hidden; $('results').hidden = false; if (quiet && was) return;
   AU.music?.('menu');
   const w = ranked()[0]; if (w && r.fin) setTimeout(() => AU.say?.(voiceOf(w), 'win', { force: true }), 500);
@@ -675,7 +728,7 @@ function renderMenu() {
   $('dhLockT').hidden = save.level >= DH_FROM; $('dhLockT').textContent = '🔒 ' + t('level', { n: DH_FROM });
   $('rivalBadge').hidden = !CAST.some((c) => rival(c.id).beat >= BEAT_TO_UNLOCK && !rival(c.id).seen);
   { const ss = streakState(); $('btnStreak').hidden = save.races < 1 || ss.n < 1; $('streakN').textContent = ss.n; $('btnStreak').classList.toggle('cold', !ss.today); }
-  $('shopBadge').hidden = !!save.kop.starter || !canBuy();
+  $('shopBadge').hidden = !!save.kop.starter || !canBuy() || offerOn(); renderOfferTag();
   $('friendsBadge').hidden = !friendsOnline().length;
 }
 const sledLabel = (i) => { const j = Math.max(0, Math.min(SLEDS.length - 1, i)), x = SLEDS[j]; return x ? (t('sleds')?.[j] || (LANG === 'sv' ? x.sv : x.en)) : ''; };
@@ -815,30 +868,26 @@ const PANELS = {
       const P = PRODUCTS;
       let h = '';
       if (!canBuy()) h += `<div class="box"><p>📱 ${t('shopWeb')}</p><a class="btn blue small" style="text-align:center;text-decoration:none" href="https://apps.apple.com/app/id${APP_STORE_ID}?pt=129555837&ct=webb-butik&mt=8" target="_blank" rel="noopener">${t('getApp')}</a></div>`;
-      h += `<button class="btn gold" id="toWorkshop">✨ ${t('workshopT')}: ${t('trailsH')} · ${t('boostsH')}</button>`;
-      // utbyggnaderna: Pepparkaksbergens och Norrskensglaciärens köp (syns i appen när App Store har gett priset)
-      const nya3 = ['candy', 'sweetkit'].filter((k) => showProduct(k));
-      if (nya3.length) h += `<h3>🍭 ${t('newH3')} <i class="newtag">${t('newTag')}</i></h3>` + nya3.map((k) => {
-        const [nm, d] = { candy: ['pCandy', 'pCandyD'], sweetkit: ['pSweet', 'pSweetD'] }[k];
-        return `<div class="perk candy"><span class="ic">${P[k].icon}</span><span><b>${t(nm)}</b><small>${t(d, { c: fmt(P[k].coins || 0) })}</small></span>${priceBtn(k)}</div>`;
-      }).join('');
-      const nya = ['aurora', 'frostkit', 'explorer'].filter((k) => showProduct(k));
-      if (nya.length) h += `<h3>🌌 ${t('newH')} <i class="newtag">${t('newTag')}</i></h3>` + nya.map((k) => {
-        const [nm, d] = { aurora: ['pAurora', 'pAuroraD'], frostkit: ['pFrost', 'pFrostD'], explorer: ['pExplorer', 'pExplorerD'] }[k];
-        return `<div class="perk ${k === 'aurora' ? 'aurora' : ''}"><span class="ic">${P[k].icon}</span><span><b>${t(nm)}</b><small>${t(d, { c: fmt(P[k].coins || 0) })}</small></span>${priceBtn(k)}</div>`;
-      }).join('');
-      if (!save.kop.starter) h += `<div class="offer"><span class="ribbon-mini">${t('bestDeal')}</span><span class="big">🎅</span><span><b>${t('pStarter')}</b><p>${t('pStarterD', { c: fmt(P.starter.coins) })}</p>${priceBtn('starter')}</span></div>`;
+      // u4: det bästa köpet först (startpaketet, med nedräkning när erbjudandet gäller), sedan Dubbla mynt och
+      // världspaketen, mynten, och sist glitterpaketen och Upptäckarlådan. Verkstan är en knapp längst ner.
+      const perk = (k, nm, d, cls = '') => `<div class="perk ${cls}"><span class="ic">${P[k].icon}</span><span><b>${t(nm)}</b><small>${t(d, { c: fmt(P[k].coins || 0) })}</small></span>${priceBtn(k)}</div>`;
+      if (!save.kop.starter) h += offerOn() ? offerHtml('butik') : `<div class="offer"><span class="ribbon-mini">${t('bestDeal')}</span><span class="big">🎅</span><span><b>${t('pStarter')}</b><p>${t('pStarterD', { c: fmt(P.starter.coins) })}</p>${priceBtn('starter')}</span></div>`;
+      if (!save.kop.double) h += `<div class="perk dbl"><span class="ic">×2</span><span><b>${t('pDouble')}</b><small>${t('pDoubleD')}</small></span>${priceBtn('double')}</div>`;
+      const worlds = [['aurora', 'pAurora', 'pAuroraD', 'aurora'], ['candy', 'pCandy', 'pCandyD', 'candy']].filter(([k]) => showProduct(k) && !save.kop[k]);
+      if (worlds.length) h += `<h3>🌍 ${t('worldsH')}</h3>` + worlds.map(([k, nm, d, cls]) => perk(k, nm, d, cls)).join('');
       h += `<h3>${t('coinsH')}</h3><div class="packs">` + ['coins1', 'coins2', 'coins3', 'coins4'].filter((k) => showProduct(k)).map((k) =>
         `<div class="pack">${P[k].tag ? `<span class="ribbon-mini">${t(P[k].tag)}</span>` : ''}<span class="ic">${P[k].icon}</span><b><i class="coin"></i> ${fmt(P[k].coins)}</b>${priceBtn(k)}</div>`).join('') + '</div>';
-      h += `<h3>${t('foreverH')}</h3>`;
-      h += `<div class="perk"><span class="ic">×2</span><span><b>${t('pDouble')}</b><small>${t('pDoubleD')}</small></span>${priceBtn('double')}</div>`;
-      h += `<div class="perk"><span class="ic">🎨</span><span><b>${t('pAllsuits')}</b><small>${t('pAllsuitsD')}</small></span>${priceBtn('allsuits')}</div>`;
+      const more = [['sweetkit', 'pSweet', 'pSweetD', 'candy'], ['frostkit', 'pFrost', 'pFrostD', 'aurora'], ['explorer', 'pExplorer', 'pExplorerD', '']].filter(([k]) => showProduct(k));
+      h += `<h3>${t('foreverH')}</h3>` + more.map(([k, nm, d, cls]) => perk(k, nm, d, cls)).join('') + perk('allsuits', 'pAllsuits', 'pAllsuitsD');
+      if (save.kop.double) h += `<div class="perk dbl"><span class="ic">×2</span><span><b>${t('pDouble')}</b><small>${t('pDoubleD')}</small></span>${priceBtn('double')}</div>`;
       h += `<p class="realmoney">💳 ${t('realMoney')}</p>`;
+      h += `<button class="btn gold" id="toWorkshop">✨ ${t('workshopT')}: ${t('trailsH')} · ${t('boostsH')}</button>`;
       if (canBuy()) h += `<button class="link" id="btnRestore">${t('restore')}</button>`;
       return h;
     },
     bind(b) {
-      bindBuy(b); b.querySelector('#toWorkshop').onclick = () => openPanel('workshop');
+      bindBuy(b); b.querySelector('#toWorkshop').onclick = () => { AU.sfx.click(); panel = 'workshop'; b.scrollTop = 0; renderPanel(); };
+      if (b.querySelector('.offer')) st8(offerOn() ? 'erbjudande_visat:butik' : 'startpaket_visat');
       const r = b.querySelector('#btnRestore'); if (r) r.onclick = async () => { const n = await restore(); toast(n === 'error' ? t('buyErr') : t('restored', { n: n | 0 })); afterBuy(); };
     },
   },
@@ -1469,3 +1518,5 @@ function showGuide() {
   GD = { i: 0, ov, wait: false }; addEventListener('resize', guideDraw); guideDraw(); st8('guide_start');
 }
 window.__ssGuide = showGuide;
+// provspelningen (tools/rapport-test.mjs) når några funktioner härifrån
+Object.assign(window.__ss, { fx: { showResults, renderMenu, openPanel, maybeStartOffer, toMenu } });

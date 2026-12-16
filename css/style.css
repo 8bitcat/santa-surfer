@@ -486,3 +486,20 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 #timingTip::after { content: ''; position: absolute; right: -12px; top: 50%; margin-top: -9px; border: 9px solid transparent; border-left-color: #fff; border-right: 0; }
 #menu .hint { display: none; }
 #pLeave { color: var(--ink); text-shadow: none; }
+
+/* u3: kort väg efter åket – uppgradera direkt, Dubbla mynt, Meny som knapp; p2: startpaketet som erbjudande */
+.frame.res .btns { display: flex; gap: 8px; }
+.frame.res .btns .btn { flex: 1 1 0; min-width: 0; }
+.frame.res .btns #btnMenu { flex: 0 0 auto; }
+.frame.res .btns #btnNext { flex-grow: 1.3; }
+#btnMenu { font-size: 16px; padding: 11px 12px 13px; color: var(--ink); text-shadow: none; }
+#resExtra { display: grid; gap: 8px; }
+#resExtra:empty { display: none; }
+.resup { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; text-align: left; background: #fff; border: 3px solid var(--iceb); border-radius: 16px; padding: 8px 10px; color: var(--ink); font-size: 14px; line-height: 1.3; }
+.resup b { color: var(--red); }
+.resup .btn { white-space: nowrap; font-size: 16px; padding: 8px 10px 10px; }
+.resup.done { border-color: var(--green); background: #effbf1; }
+.resdbl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; text-align: left; background: linear-gradient(90deg, #fff8dc, #ffe9a0); border: 3px solid var(--gold); border-radius: 16px; padding: 8px 10px; color: #5a3a00; font-size: 14px; }
+.resdbl b { font-family: var(--disp); font-weight: 400; font-size: 17px; }
+.offer .timer { display: inline-block; font-family: var(--disp); font-size: 13px; background: var(--red); color: #fff; border-radius: 8px; padding: 1px 8px; margin-bottom: 4px; }
+.frame.res .offer { text-align: left; }

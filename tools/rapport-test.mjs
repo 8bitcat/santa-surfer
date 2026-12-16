@@ -70,6 +70,18 @@ if (await pb.count() && await pb.isVisible()) {
 await p.waitForFunction(() => window.__ss.G.mode === 'end' && !document.getElementById('results').hidden, null, { timeout: 120000 });
 await p.waitForTimeout(1800);
 await p.screenshot({ path: out + `resultat-${tag}.png` });
+check(await p.locator('#resExtra .resup').count() > 0 || await p.evaluate(() => window.__ss.G.results.place === 1), 'resultat: uppgraderingen föreslås när man inte vann');
+// erbjudandet (p2): låtsas vinna i tredje speltillfället
+await p.evaluate(() => { const S = window.__ss; S.save.offer = null; S.save.kop = {}; S.G.results = { ...S.G.results, fin: true, place: 1, n: 6, stars: 3, extraShown: false, offer: S.fx.maybeStartOffer(true) }; S.fx.showResults(); });
+await p.waitForTimeout(800);
+await p.screenshot({ path: out + `erbjudande-${tag}.png` });
+check(await p.locator('#resExtra .offer [data-buy="starter"]').count() === 1, 'erbjudande: startpaketet med köpknapp på resultatet');
+await p.click('#btnMenu'); await p.waitForTimeout(900);
+check(!(await p.locator('#offerTag').isHidden()), 'erbjudande: nedräkning på Butik');
+await p.screenshot({ path: out + `meny-erbjudande-${tag}.png` });
+await p.evaluate(() => document.querySelector('.side-btn[data-panel="shop"]').click()); await p.waitForTimeout(700);
+await p.screenshot({ path: out + `butik-erbjudande-${tag}.png` });
+check(await p.evaluate(() => document.querySelector('#panelBody .offer [data-timer]') !== null), 'butik: erbjudandet överst med nedräkning');
 const hm = await p.evaluate(() => window.__h.slice());
 console.log('händelser:', hm.join(' '));
 console.log(`${ok.length} gröna, ${bad.length} röda`);
