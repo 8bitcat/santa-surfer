@@ -75,13 +75,14 @@ check(await p.locator('#resExtra .resup').count() > 0 || await p.evaluate(() => 
 await p.evaluate(() => { const S = window.__ss; S.save.offer = null; S.save.kop = {}; S.G.results = { ...S.G.results, fin: true, place: 1, n: 6, stars: 3, extraShown: false, offer: S.fx.maybeStartOffer(true) }; S.fx.showResults(); });
 await p.waitForTimeout(800);
 await p.screenshot({ path: out + `erbjudande-${tag}.png` });
-check(await p.locator('#resExtra .offer [data-buy="starter"]').count() === 1, 'erbjudande: startpaketet med köpknapp på resultatet');
+const firstSessions = who === 'ny';   // nya spelaren är i första speltillfället: inget erbjudande än (p2)
+check((await p.locator('#resExtra .offer [data-buy="starter"]').count() === 1) !== firstSessions, firstSessions ? 'erbjudande: visas inte i första speltillfället' : 'erbjudande: startpaketet med köpknapp på resultatet');
 await p.click('#btnMenu'); await p.waitForTimeout(900);
-check(!(await p.locator('#offerTag').isHidden()), 'erbjudande: nedräkning på Butik');
+check(!(await p.locator('#offerTag').isHidden()) !== firstSessions, 'erbjudande: nedräkning på Butik (bara när det gäller)');
 await p.screenshot({ path: out + `meny-erbjudande-${tag}.png` });
 await p.evaluate(() => document.querySelector('.side-btn[data-panel="shop"]').click()); await p.waitForTimeout(700);
 await p.screenshot({ path: out + `butik-erbjudande-${tag}.png` });
-check(await p.evaluate(() => document.querySelector('#panelBody .offer [data-timer]') !== null), 'butik: erbjudandet överst med nedräkning');
+check(await p.evaluate(() => document.querySelector('#panelBody .offer [data-timer]') !== null) !== firstSessions, 'butik: erbjudandet överst (nedräkning bara när det gäller)');
 const hm = await p.evaluate(() => window.__h.slice());
 console.log('händelser:', hm.join(' '));
 console.log(`${ok.length} gröna, ${bad.length} röda`);

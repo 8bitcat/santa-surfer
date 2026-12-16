@@ -1,5 +1,17 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+## 2026-12-16 – Rapportens förslag byggs (Kontrolltornet start-1797458498670, session santa-surfer-b3)
+
+- **Omgång 1 = självuppdatering 0.7.0** «Paus, ny startskärm och kort väg efter loppet» (p1, u1, u2, u3, u4, p2):
+  mätning av butik och köp (butik_oppnad + varifrån, erbjudande_visat, kop:<produkt>, kop_pris:<cent>); ⚙️ «Meny» alltid synlig,
+  text under ikonerna, 3+3 sidoknappar (Rivaler blev flik i Tomtar, Verkstan flik i Butik), ◀ ▶ i banbandet, sviten som märke på Gåva,
+  tryck på himlen startar inte loppet; ⏸ paus (Fortsätt, Börja om, Lämna loppet, ljud) och självpaus i bakgrunden; resultatet föreslår
+  uppgraderingen och köper den direkt, vinnaren ser vad Dubbla mynt hade gett, Meny är en knapp; butiken med startpaketet först.
+- **Erbjudandet (p2), rekommenderat val:** startpaketet ($1.99, redan ute) visas en gång efter första vinsten från tredje speltillfället
+  (start, eller tillbaka efter 30 min), med 72 timmars nedräkning på resultatet, i butiken och på Butik. Inget pris ändrat, inget nytt köp.
+- **Släpps för hand, inte med slapp.mjs** (HANDOVER: ios-linux-filerna och candy-bilderna tillhör en annan session). Bara spelets filer committas.
+- Prov: `tools/rapport-test.mjs` (sv/en, 390/430, ny/bana7) alla gröna, `guide-test.mjs` sv och de ALLT GRÖNT.
+
 ## 2026-12-16 – UX-kontroll och försäljningsanalys (Kontrolltornet start-1797446202710, session santa-surfer-30)
 
 - **Bara granskning, ingen kod ändrad.** Artefakt med flikarna UX och Försäljning: https://claude.ai/artifact/FFUVUUhNFqKEybhu4ppDva (privat).
@@ -124,3 +136,5 @@ Provspelning (Playwright, `tools/e-test.mjs` sv och en, alla kontroller ✓):
 - 2026-12-13 17:50 – Artefakten 3JF78CaRi8EbMiDwAmUZT9 fanns inte längre (borttagen eller annat konto). Ny artefakt med spelet 0.4.1 och AI-ljuden: https://claude.ai/artifact/2B9eV6XstsoWT8xm2fpLBg (privat).
 - 2026-12-13 14:53 – 1.0 inskickad med hemmabygge 2 (0.4.1 inbakat) i stället för Codemagic-bygge 1, så att granskaren ser det nya spelet direkt. Ingen granskningsfilm (inte krav).
 - **2026-12-16 – Ljudet på iPhone (superprio):** f430bc2 (godta status 0 från Capacitors filserver) släppt som självuppdatering **0.6.1** «Ljudet spelas nu på iPhone». Pages och sha256 kontrollerade (9b561f87…). Ingen annan ljudhämtning finns (bara `load()` i js/audio.js). Nytt prov `tools/ljud0-test.mjs` låtsas vara filservern: 71/71 ljudfiler avkodas, 0/71 med den gamla raden. guide-test och w3 är gröna. e-test har ett gammalt fel om världsknappen sedan värld 3 (fanns före rättningen). Släppet gjordes för hand, inte med slapp.mjs: dess `git add -A` hade tagit med en annan sessions ocommittade ios-linux-ändringar och candy-bilder. Nästa App Store-bygge får rättningen inbakad automatiskt.
+
+- **2026-12-16 kväll – Rapporten utökad till fem flikar** (Carl: rapporten ska vara grunden för alla spel): Spelmoment (17 moment som guiden), Animationer (filmat bild för bild med pausad klocka, 10 rätt, 9 fel, 7 saknas, 9 nya animationer) och Utbyggnad (9 förslag). Ingen kodändring. Störst: ingen «DU»-markering, 28 s utan händelse på bana 1, krascher utan rörelse och hinder som flyger in i kameran, de andra tomtarna som dyker upp vid mållinjen (finishBots). Tornet: https://kingensdator.taildec823.ts.net/rapport/santa-surfer/#spelmoment
