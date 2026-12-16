@@ -182,6 +182,34 @@ export function makeTrack(L, o = {}) {
     else { objs.push({ k: 'gift', gold: true, s: p, dx: clamp(d, -6, 6), air: 0.4, v: 10 }); p += 3; }
     p += 13 + r() * 20 - Math.min(L, 8);
   }
+  // m8 (rapporten 16 dec): bana 1 hade 28 s utan hopp, hinder eller paket. På Tomtelands bana 1–3 händer något
+  // ungefär var 6:e sekund (≈ 90 m i bana 1:s fart): ett litet hopp med paket i luften, en rad paket mitt i banan
+  // eller (från bana 2) en renflock, så att första loppen visar allt spelet kan.
+  if (!norr && !pep && !dh && !gp && !alp && L <= 3) {
+    const evS = () => objs.filter((o) => o.k !== 'gift' || o.row0).map((o) => o.s).concat(objs.filter((o) => o.k === 'gift').map((o) => o.s)).sort((a, b) => a - b);
+    const GAP = 95, kinds8 = L >= 2 ? ['ramp', 'row', 'ren', 'ramp', 'row'] : ['ramp', 'row', 'ramp', 'row'];
+    let cur = 60, k8 = 0;
+    for (let guard = 0; guard < 40 && cur < len - 90; guard++) {
+      const nx = evS().find((x) => x > cur + 4) ?? len;
+      if (nx - cur <= GAP) { cur = nx; continue; }
+      const at = cur + 62 + r() * 16;
+      if (inBusy(at) || cross.some((c) => Math.abs(c.s - at) < 40) || drops.some((d) => at > d.s - 20 && at < d.s + d.len + 20)) { cur = at; continue; }
+      const kind = kinds8[k8++ % kinds8.length], d0 = (r() * 2 - 1) * 2.5;
+      if (kind === 'ramp') {
+        const small = L === 1 || r() < 0.5, rp = { k: 'ramp', s: at + 8, dx: clamp(d0, -3, 3), w: 4.6, len: small ? 5 : 7, back: 3, h: (small ? 1.6 : 2.6) + L * 0.07, big: false };
+        ramps.push(rp); objs.push(rp);
+        for (let j = 0; j < 4; j++) objs.push({ k: 'gift', s: rp.s + 7 + j * 4.5, dx: rp.dx, air: 2 + Math.sin((j + 0.5) / 4 * Math.PI) * (small ? 1.1 : 2.2), v: 1 });
+        busy.push([at - 4, at + 40]); cur = at + 40;
+      } else if (kind === 'row') {
+        const n = 6, ph = r() * 6;
+        for (let j = 0; j < n; j++) objs.push({ k: 'gift', s: at + j * 3.2, dx: clamp(d0 + 2 * Math.sin(j * 0.8 + ph), -5, 5), air: 0, v: 1, row0: j === 0 });
+        cur = at + n * 3.2;
+      } else {
+        const n = 3; objs.push({ k: 'mover', kind: 'ren', s: at, n, gap: 2.6, ds: [-1.1, 1.3, -1.8], span: 8.5, ph: r() * 40 });
+        busy.push([at - 5, at + 10]); cur = at + 10;
+      }
+    }
+  }
   // mer is på senare banor: långa blanka sträckor (inte i puckelpisten)
   if (!alp) for (let k = 0; k < Math.min(Math.floor(L / 3), 6) + (norr ? 3 : pep ? -3 : 0); k++) { const s0 = 120 + r() * (len - 220); if (!moguls.some((m) => s0 < m.s1 && s0 + 80 > m.s0)) ice.push({ s0, s1: s0 + 40 + 40 * r() }); }
   ice.sort((a, b) => a.s0 - b.s0);
