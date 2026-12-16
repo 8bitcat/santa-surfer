@@ -1,6 +1,6 @@
 {
-  "version": "0.7.0",
-  "title": "Paus, ny startskärm och kort väg efter loppet",
-  "zip": "app-paket/santasurfer-0.7.0.zip",
-  "sha256": "7682c49c5a57e37d90cb2f7450eba173bbf53ea36976ff65f740f53b4b58748c"
+  "version": "0.8.0",
+  "title": "Kraschar, målgång, tips under loppet och störtlopp från bana 2",
+  "zip": "app-paket/santasurfer-0.8.0.zip",
+  "sha256": "086118912908224ae33b88cb81e10cbca16ab1635ebc5f5a01a0c35b170eda91"
 }

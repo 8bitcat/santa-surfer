@@ -11,6 +11,23 @@
   (start, eller tillbaka efter 30 min), med 72 timmars nedräkning på resultatet, i butiken och på Butik. Inget pris ändrat, inget nytt köp.
 - **Släpps för hand, inte med slapp.mjs** (HANDOVER: ios-linux-filerna och candy-bilderna tillhör en annan session). Bara spelets filer committas.
 - Prov: `tools/rapport-test.mjs` (sv/en, 390/430, ny/bana7) alla gröna, `guide-test.mjs` sv och de ALLT GRÖNT.
+- **Omgång 2 = självuppdatering 0.8.0** «Kraschar, målgång, tips under loppet och störtlopp från bana 2» (m1, m3–m10, m12, m14, m16,
+  a1, a2, a5–a9, s1). a3 (namnskyltarna) och m11/m15 (= a1+a2, a7) byggdes inte som egna saker.
+  - Hinder far framåt och åt sidan. Tomten far av släden vid krasch, och en misslyckad landning snurrar färdigt. Den tacklade snurrar ett varv.
+  - Sköldbubbla och magnetdrag.
+  - Målgången: datortomtarna räknas klart i en kopia och åker vidare synligt. Kameran svänger fram, tomten sträcker upp armarna och kastar hatten.
+  - En lapp åt gången, «TRYCK!» vid stapeln, DU-pil de första fem loppen och tipsen när spelaren kan använda dem.
+  - «Farten tar slut! Tryck för att sparka» med högst 15 sparkar.
+  - Resultatet: mynten räknas upp, och ny tomtenivå visas i en egen ruta med stjärnregn.
+- **Rekommenderade val i omgång 2:**
+  - Sparken ger +0,9 m/s under 4,5 m/s, högst 15 per lopp, så att den hjälper ur stopp utan att bli ett sätt att åka.
+  - Dag 2-notisen om störtloppet går under «påminnelser», som är på från början. «Dagliga» är avstängda från början.
+  - Resultatet för datortomtarna räknas fortfarande i förväg (rättvist), bara visningen är ny.
+- Prov 0.8.0:
+  - `tools/batch2-test.mjs` sv 390 och en 430: 14/14 gröna.
+  - `rapport-test.mjs` sv 390 bana7, sv 390 ny och en 430 ny: 53/53.
+  - `guide-test.mjs` sv: ALLT GRÖNT.
+  - Störtloppet startar från bana 2, och notisplanen innehåller dag 2-notisen.
 
 ## 2026-12-16 – UX-kontroll och försäljningsanalys (Kontrolltornet start-1797446202710, session santa-surfer-30)
 
