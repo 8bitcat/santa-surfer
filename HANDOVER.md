@@ -1,5 +1,10 @@
 # Överlämning – Santa Surfer
 
+> **⚠ Kör inte `tools/slapp.mjs` just nu (16 dec, ljudfix-sessionen).** Mappen har ocommittade ändringar från en annan
+> session: `ios-linux/macho-sdk.py`, `ios-linux/mall/Info.plist`, `ios-linux/paketera.sh` och 12 bilder i
+> `app/store/event/candy/`. `slapp.mjs` kör `git add -A` och skulle ta med dem i släppcommiten. Rör inte filerna.
+> Ägaren committar dem först. Ljudfixen 0.6.1 «Ljudet spelas nu på iPhone» släpptes därför för hand (1a93fd3, BESLUT.md).
+
 Varje session som arbetat i mappen har ett eget avsnitt. Skriv bara i ditt eget.
 
 ## AI-ljud (santa-surfer-9b, 2026-12-15, Kontrolltornet start-1797341241550) – avslutad
