@@ -15,7 +15,7 @@ const LN = () => plugins().LocalNotifications || null;
 const PN = () => plugins().PushNotifications || null;
 export const notifyApp = () => !!LN();
 const H = 3600000, DAY = 24 * H;
-const IDS = { daily: 301, streak: 302, upgrade: 303, back3: 304, back7: 305, back14: 306, play: 307, play2: 308 };
+const IDS = { daily: 301, streak: 302, upgrade: 303, back3: 304, back7: 305, back14: 306, play: 307, play2: 308, dh2: 309 };
 let onOpen = () => {};
 const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
 
@@ -59,6 +59,8 @@ export function plan(now = Date.now()) {
     out.push({ id: IDS.back3, prio: 4, t: at(3, 17), body: b3, data: { open: o || 'play' } });
     out.push({ id: IDS.back7, prio: 4, t: at(7, 17), body: b7, data: { open: o || 'daily' } });
     out.push({ id: IDS.back14, prio: 5, t: at(14, 17), body: t('nBack14'), data: { open: 'menu' } });
+    // s1: dag 2 – dagens störtlopp (öppet från bana 2) är skälet att komma tillbaka
+    if ((save.days || 1) <= 1 && save.level >= 2) out.push({ id: IDS.dh2, prio: 0.5, t: at(1, usualHour()), body: t('nDh2'), data: { open: 'downhill' } });
   }
   for (const n of out) { n.t = allowed(n.t); n.title = 'Santa Surfer'; }
   const perDay = new Map(), keep = [];

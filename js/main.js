@@ -110,8 +110,8 @@ function addTower(r, lvl) {
   r.drop = null;
 }
 
-const DH_FROM = 4;                                       // Dagens störtlopp öppnas när man når den här banan
-const dhLevel = () => Math.max(4, Math.min(save.level, 24));
+const DH_FROM = 2;                                       // Dagens störtlopp öppnas när man når den här banan (s1: från bana 2, var 4)
+const dhLevel = () => Math.max(2, Math.min(save.level, 24));
 const dhOpts = () => ({ dh: true, seed: dhSeed(), len: 1400 + Math.min(save.level, 20) * 60 });
 // Grand Snow Prix: 20 åkare på en startfålla (fyra i bredd), brant bana, farten jämnas ut efter placering
 const GP_N = 20, GP_FROM = 3, GP_CU = 1.3;                    // GP_CU: alla åker fortare än vanligt
@@ -1050,7 +1050,7 @@ const PANELS = {
   downhill: {
     title: () => t('dhT'),
     html() {
-      if (save.level < DH_FROM) return `<div class="dhbox"><div class="big">🔒</div><p>${t('dhLock')}</p></div><button class="btn blue" id="dhOk">${t('ok')}</button>`;
+      if (save.level < DH_FROM) return `<div class="dhbox"><div class="big">🔒</div><p>${t('dhLock').replace(/\d+/, DH_FROM)}</p></div><button class="btn blue" id="dhOk">${t('ok')}</button>`;
       const d = dhToday(), oldT = G.T;
       if (!G.dh) G.T = makeTrack(dhLevel(), dhOpts());                         // bara för att räkna tiderna
       const p = dhPar(); G.T = oldT;
@@ -1594,6 +1594,7 @@ function openFromNotice(d = {}) {
   else if (d.open === 'friends') openPanel('friends');
   else if (d.open === 'aurora') openPanel('aurora');
   else if (d.open === 'candy') openPanel('candy');
+  else if (d.open === 'downhill') openPanel('downhill');
   else if (d.open === 'event' && eventState()) openPanel('event');
   else if (d.open === 'play' && !streakState().today) openPanel('streak');
 }
