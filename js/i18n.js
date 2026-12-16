@@ -2,6 +2,7 @@
 import da from './lang/da.js'; import de from './lang/de.js'; import es from './lang/es.js'; import fi from './lang/fi.js'; import fr from './lang/fr.js';
 import it from './lang/it.js'; import nb from './lang/nb.js'; import nl from './lang/nl.js'; import pl from './lang/pl.js'; import pt from './lang/pt.js';
 import cs from './lang/cs.js'; import tr from './lang/tr.js'; import id from './lang/id.js';
+import RAPPORT from './lang/rapport.js';
 const D = {
   sv: {
     sub: 'Släde · snö · lopp', level: 'Bana {n}', play: 'Tryck igen vid kanten för ett perfekt hopp!', perfect: 'Perfekt hopp!', early: 'För tidigt!', playBtn: 'KÖR!', friends: 'Tävla med vänner',
@@ -210,6 +211,8 @@ const D = {
 };
 // de 13 andra språken (1.2): en fil per språk i js/lang/, översatta från en-ordboken ovan. Saknas en nyckel där visas engelskan.
 Object.assign(D, { da, de, es, fi, fr, it, nb, nl, pl, pt, cs, tr, id });
+// 0.7: rapportens nya texter (js/lang/rapport.js) läggs ovanpå varje språk
+for (const [k, o] of Object.entries(RAPPORT)) if (D[k]) Object.assign(D[k], o);
 // språket: ?lang=xx, annars enhetens språk (no/nn → nb), annars engelska
 const pick = (x) => { x = String(x || '').toLowerCase(); const k = /^(no|nn|nb)/.test(x) ? 'nb' : x.slice(0, 2); return D[k] ? k : ''; };
 export const LANG = pick((location.search.match(/[?&]lang=([a-z-]+)/i) || [])[1]) || pick(navigator.language) || (navigator.languages || []).map(pick).find(Boolean) || 'en';

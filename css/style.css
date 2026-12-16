@@ -411,3 +411,63 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .santa, .up, .map > *, .packs > * { min-width: 0; }
 .santa b { font-size: 14px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 .santa small { text-align: center; overflow-wrap: anywhere; }
+
+/* ---------- 0.7, rapporten 16 dec (u1): toppraden får plats, text under ikonerna, 3 + 3 sidoknappar bredvid loggan,
+   ◀ ▶ i banbandet och engångssakerna med namn ---------- */
+.mtop { gap: 6px; }
+.pill { min-width: 0; font-size: 20px; padding: 4px 5px 4px 9px; }
+.plv { padding: 4px 7px 6px; font-size: 16px; }
+.plv .xpbar { width: 38px; }
+.mtop-r { gap: 6px; margin-left: auto; }
+.ice-btn { width: 54px; height: 56px; grid-template-rows: 1fr auto; padding: 3px 0 4px; font-size: 22px; line-height: 1; }
+.ice-btn span { line-height: 1.05; }
+.ice-btn small { font-family: var(--disp); font-size: 11px; color: var(--ink); letter-spacing: .2px; white-space: nowrap; max-width: 52px; overflow: hidden; text-overflow: ellipsis; }
+.streaktag { position: absolute; left: -9px; bottom: -8px; font-style: normal; font-family: var(--disp); font-size: 12px; line-height: 1; padding: 2px 5px 3px 3px; border-radius: 10px;
+  background: linear-gradient(#fff3d6, #ffd27a); color: #7a3300; border: 2px solid #f0a020; white-space: nowrap; }
+.streaktag b { font-weight: 400; margin-left: 1px; }
+.streaktag.cold { filter: grayscale(.7); }
+.mmid { position: relative; flex: 1; min-height: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 8px 0; gap: 4px; }
+.mmid .side, .mmid .side.r { position: static; display: grid; gap: 8px; align-content: start; }
+.mcenter { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.mcenter .logo { margin-top: 2px; }
+.mcenter .logo span { font-size: clamp(38px, 12vw, 64px); }
+.mcenter .logo .l2 { font-size: clamp(42px, 13vw, 70px); margin-left: 0; }
+.mcenter .wbar { width: 100%; }
+.mcenter .worldpill { max-width: 100%; font-size: 15px; padding: 6px 12px 5px; }
+.mcenter .evbanner { max-width: 100%; font-size: 13px; padding: 4px 10px; }
+.santahole { flex: 1; width: 100%; pointer-events: none; }
+.side-btn { width: 66px; }
+.side-btn .locktxt { font-size: 10px; font-weight: 800; color: var(--ink2); line-height: 1.1; }
+.offertag { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); font-style: normal; font-family: var(--disp); font-size: 11px; line-height: 1; white-space: nowrap;
+  padding: 2px 6px 3px; border-radius: 8px; background: var(--red); color: #fff; border: 2px solid #fff; }
+/* banbandet: pilarna sitter i det röda bandet */
+.lvlbar { grid-template-columns: 1fr; position: relative; }
+.lvlbar .arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 38px; height: 40px; border-radius: 12px; font-size: 16px;
+  background: rgba(255,255,255,.95); border: 2px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.18); color: var(--red-d); }
+.lvlbar .arrow:active { transform: translateY(calc(-50% + 2px)); }
+#lvlPrev { left: 6px; } #lvlNext { right: 6px; }
+.lvlbar .arrow[disabled] { opacity: .35; }
+.lvlribbon { padding: 4px 50px; min-height: 56px; }
+.lvlribbon .maptap { font-size: 10.5px; opacity: .85; }
+#menu.w2 .lvlbar .arrow { color: #17346e; } #menu.w3 .lvlbar .arrow { color: #7a3f14; }
+/* engångssakerna med namn */
+#boosts { gap: 6px; margin: 0; }
+.bchip { flex: 1; max-width: 120px; justify-content: center; padding: 4px 6px 5px; font-size: 13px; gap: 3px; }
+.bchip span { font-size: 17px; }
+.bchip .bn { font-family: var(--disp); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bchip b { background: var(--ink2); color: #fff; border-radius: 8px; padding: 0 5px; font-weight: 400; font-size: 12px; }
+/* flikar överst i Tomtar/Rivaler och Butik/Verkstan */
+.ptabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ptabs button { position: relative; font-family: var(--disp); font-size: 15px; padding: 8px 4px; border-radius: 14px; border: 3px solid var(--iceb); background: #fff; color: var(--ink); }
+.ptabs button.on { background: linear-gradient(#ffe27a, var(--gold)); border-color: #fff; box-shadow: 0 3px 0 var(--gold-d); }
+.ptabs .badge { top: -9px; right: -6px; }
+@media (max-height: 700px) and (orientation: portrait) {
+  .mcenter .logo span { font-size: 36px; } .mcenter .logo .l2 { font-size: 40px; }
+  .side-btn { padding: 4px 0 3px; } .side-btn span { font-size: 22px; }
+  .mmid .side, .mmid .side.r { gap: 6px; }
+}
+.perk.streakrow { width: 100%; text-align: left; color: var(--ink); border-color: #f0a020; background: linear-gradient(90deg, #fff8e6, #ffe9b8); }
+.perk.streakrow .go2 { font-family: var(--disp); font-size: 26px; color: #c86a00; }
+.bchip small { white-space: nowrap; font-family: var(--disp); font-size: 12px; }
+.bchip { flex: 0 1 auto; max-width: none; }
+.bchip .bn { overflow: visible; }

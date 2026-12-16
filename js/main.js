@@ -107,6 +107,7 @@ function addTower(r, lvl) {
   r.drop = null;
 }
 
+const DH_FROM = 4;                                       // Dagens störtlopp öppnas när man når den här banan
 const dhLevel = () => Math.max(4, Math.min(save.level, 24));
 const dhOpts = () => ({ dh: true, seed: dhSeed(), len: 1400 + Math.min(save.level, 20) * 60 });
 // Grand Snow Prix: 20 åkare på en startfålla (fyra i bredd), brant bana, farten jämnas ut efter placering
@@ -202,7 +203,7 @@ $('btnTackle').addEventListener('pointerdown', (e) => { e.preventDefault(); e.st
 const joy = $('joy'), knob = $('knob');
 canvas.addEventListener('pointerdown', (e) => {
   AU.unlock();
-  if (G.mode === 'menu') { if (!panel) startSolo(); return; }
+  if (G.mode === 'menu') return;                        // u1: ett tryck på himlen startade loppet av misstag
   if (G.mode === 'drop') { timingTap(); return; }
   if (G.mode !== 'run') return;
   inp.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -593,7 +594,7 @@ function toMenu(L, wl, wn = 2) {
   hideResults(); if (L == null) setupSel(); else if (wl) setupLevel(wDiff(wn, wl), { ['w' + wn]: wl }); else setupLevel(L); G.mode = 'menu'; showMenu(true);
 }
 function startDownhill() {
-  if (save.level < 4 || G.online) { AU.sfx.no(); return; }
+  if (save.level < DH_FROM || G.online) { AU.sfx.no(); return; }
   closePanelQuiet(); hideResults(); dhToday(); setupLevel(dhLevel(), { dh: true }); G.mode = 'menu'; startSolo();
 }
 function closePanelQuiet() { panel = null; $('panel').hidden = true; }
@@ -657,7 +658,7 @@ function renderMenu() {
   });
   $('dailyBadge').hidden = !dailyState().ready;
   // engångssakerna: tryck för att ta med (eller köpa en om man inte har någon)
-  $('boosts').innerHTML = Object.entries(BOOSTS).map(([k, b]) => { const n = save.boost[k]; return `<button class="bchip ${n && save.armed[k] ? 'on' : ''}" data-b="${k}"><span>${b.icon}</span>${n ? `<b>${n}</b>` : `<small><i class="coin"></i> ${fmt(boostCost(k))}</small>`}</button>`; }).join('');
+  $('boosts').innerHTML = Object.entries(BOOSTS).map(([k, b]) => { const n = save.boost[k]; return `<button class="bchip ${n && save.armed[k] ? 'on' : ''}" data-b="${k}"><span>${b.icon}</span><i class="bn">${t('bsShort')?.[k] || t('bs')[k]}</i>${n ? `<b>${n}</b>` : `<small><i class="coin"></i> ${fmt(boostCost(k))}</small>`}</button>`; }).join('');
   $('boosts').querySelectorAll('.bchip').forEach((b) => b.onclick = (e) => {
     e.stopPropagation(); const k = b.dataset.b;
     if (save.boost[k]) { save.armed[k] = !save.armed[k]; persist(); AU.sfx.click(); if (save.armed[k]) toast(`${BOOSTS[k].icon} ${t('bs')[k]}: ${t('bsD')[k]}`); }
@@ -667,9 +668,11 @@ function renderMenu() {
   });
   $('plvN').textContent = save.plv; $('xpFill').style.width = Math.min(100, save.xp / xpNeed(save.plv) * 100) + '%';
   $('btnGp').classList.toggle('lockd', save.level < GP_FROM); $('gpBadge').hidden = save.level < GP_FROM || save.gp.races > 0;
-  $('btnDh').classList.toggle('lockd', save.level < 4); $('dhBadge').hidden = save.level < 4 || dhToday().runs > 0;
+  $('btnDh').classList.toggle('lockd', save.level < DH_FROM); $('dhBadge').hidden = save.level < DH_FROM || dhToday().runs > 0;
+  $('gpLockT').hidden = save.level >= GP_FROM; $('gpLockT').textContent = '🔒 ' + t('level', { n: GP_FROM });
+  $('dhLockT').hidden = save.level >= DH_FROM; $('dhLockT').textContent = '🔒 ' + t('level', { n: DH_FROM });
   $('rivalBadge').hidden = !CAST.some((c) => rival(c.id).beat >= BEAT_TO_UNLOCK && !rival(c.id).seen);
-  { const ss = streakState(); $('btnStreak').hidden = save.races < 1; $('streakN').textContent = ss.n; $('btnStreak').classList.toggle('cold', !ss.today); }
+  { const ss = streakState(); $('btnStreak').hidden = save.races < 1 || ss.n < 1; $('streakN').textContent = ss.n; $('btnStreak').classList.toggle('cold', !ss.today); }
   $('shopBadge').hidden = !!save.kop.starter || !canBuy();
   $('friendsBadge').hidden = !friendsOnline().length;
 }
@@ -705,7 +708,7 @@ $('lvlRibbon').onclick = () => openPanel('map');
 $('btnCoins').onclick = () => openPanel('shop', 'mynt');
 $('btnDaily').onclick = () => openPanel('daily');
 $('btnSettings').onclick = () => openPanel('settings');
-$('btnStreak').onclick = () => openPanel('streak');
+$('btnStreak').onclick = (e) => { e.stopPropagation(); openPanel('streak'); };
 $('btnLvl').onclick = () => { AU.sfx.click(); toast(`⭐ ${t('plv', { n: save.plv })} · ${t('xpOf', { x: fmt(save.xp), n: fmt(xpNeed(save.plv)) })}`); };
 document.querySelectorAll('.side-btn').forEach((b) => b.onclick = () => openPanel(b.dataset.panel, 'meny'));
 
@@ -739,8 +742,17 @@ function renderPanel() {
   if (!panel) return;
   const body = $('panelBody'), f = PANELS[panel];
   $('panelTitle').textContent = f.title();
-  const keep = body.scrollTop; body.innerHTML = f.html(); body.scrollTop = keep;
+  const keep = body.scrollTop; body.innerHTML = ptabsHtml(panel) + f.html(); body.scrollTop = keep;
   f.bind?.(body);
+  on(body, '[data-ptab]', (el) => { const k = el.dataset.ptab; if (k === panel) return; AU.sfx.click(); if (k === 'shop') { st8('butik_oppnad'); st8('butik_fran:verkstan'); } panel = k; body.scrollTop = 0; renderPanel(); });
+}
+// u1: Rivalerna är en flik i Tomtar och Verkstan en flik i Butik (3 + 3 sidoknappar i stället för 4 + 4)
+const PTABS = { santas: ['santas', 'rivals'], rivals: ['santas', 'rivals'], shop: ['shop', 'workshop'], workshop: ['shop', 'workshop'] };
+const PTAB_L = { santas: () => '🎅 ' + t('tabSantas'), rivals: () => '😈 ' + t('rivalsT'), shop: () => '🛍️ ' + t('tabShop'), workshop: () => '✨ ' + t('workshopT') };
+function ptabsHtml(name) {
+  const tabs = PTABS[name]; if (!tabs) return '';
+  const badge = (k) => k === 'rivals' && CAST.some((c) => rival(c.id).beat >= BEAT_TO_UNLOCK && !rival(c.id).seen) ? '<i class="badge">!</i>' : '';
+  return `<div class="ptabs">${tabs.map((k) => `<button data-ptab="${k}" class="${k === name ? 'on' : ''}">${PTAB_L[k]()}${badge(k)}</button>`).join('')}</div>`;
 }
 const on = (root, sel, fn) => root.querySelectorAll(sel).forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); fn(el, e); }));
 
@@ -871,13 +883,15 @@ const PANELS = {
         const cls = d < cur || (!s.ready && d === cur) ? 'done' : d === cur && s.ready ? 'now' : '';
         return `<div class="day ${cls} ${d === 7 ? 'd7' : ''}"><span>${t('dayN', { d })}</span><span class="ic">${d === 7 ? '🎄' : d >= 5 ? '💰' : '🎁'}</span><b><i class="coin"></i> ${fmt(dailyPreview(d))}</b></div>`;
       }).join('');
-      return `<p style="text-align:center">${t('dailyD')}</p><div class="days">${days}</div>` +
+      const ss = streakState(), sk = save.races > 0 ? `<button class="perk streakrow" id="toStreak"><span class="ic">🔥</span><span><b>${t('streakDays', { n: ss.n })}</b><small>${ss.today ? t('streakToday') : t('streakTodo')}</small></span><span class="go2">›</span></button>` : '';
+      return `<p style="text-align:center">${t('dailyD')}</p><div class="days">${days}</div>${sk}` +
         (s.ready ? `<button class="btn green" id="btnClaim">${t('claim', { c: fmt(s.coins) })}</button>` : `<p style="text-align:center">✓ ${t('dailyDone')}</p><button class="btn blue" id="btnDailyOk">${t('ok')}</button>`);
     },
     bind(b) {
       const c = b.querySelector('#btnClaim');
       if (c) c.onclick = () => { const n = claimDaily(); if (n > 0) st8('gava_oppnad'); AU.sfx.gold(); toast(`+${fmt(n)} ${t('coins')}`); renderPanel(); renderMenu(); setTimeout(() => { if (panel === 'daily') closePanel(); }, 1100); };
       const o = b.querySelector('#btnDailyOk'); if (o) o.onclick = closePanel;
+      const sk = b.querySelector('#toStreak'); if (sk) sk.onclick = () => openPanel('streak');
     },
   },
   // svit: dagar i rad med minst ett lopp, och belöningarna vid milstolparna
@@ -911,7 +925,7 @@ const PANELS = {
   downhill: {
     title: () => t('dhT'),
     html() {
-      if (save.level < 4) return `<div class="dhbox"><div class="big">🔒</div><p>${t('dhLock')}</p></div><button class="btn blue" id="dhOk">${t('ok')}</button>`;
+      if (save.level < DH_FROM) return `<div class="dhbox"><div class="big">🔒</div><p>${t('dhLock')}</p></div><button class="btn blue" id="dhOk">${t('ok')}</button>`;
       const d = dhToday(), oldT = G.T;
       if (!G.dh) G.T = makeTrack(dhLevel(), dhOpts());                         // bara för att räkna tiderna
       const p = dhPar(); G.T = oldT;
