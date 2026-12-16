@@ -325,14 +325,19 @@ export function buildWorld(T, scene, opts = {}) {
   // ---------- uppdatering per bildruta ----------
   const e = new THREE.Euler(), one = new THREE.Vector3(), tv = new THREE.Vector3();
   // rt = loppets tid (samma klocka som fysiken använder för tåget och djuren), fx = rökpuffar
-  function update(dt, t, s, rt = t, fx = null) {
+  // mag (a5): { p: åkarens läge, r: magnetens räckvidd } – paket inom räckhåll glider in mot tomten
+  function update(dt, t, s, rt = t, fx = null, mag = null) {
     bt.offset.y = -t * 1.5;
     for (let i = 0; i < giftBase.length; i++) {
       const b = giftBase[i]; const d = b.o.s - s; if (d < -15 || d > 220) { if (!b.parked) { mm.makeScale(0, 0, 0); boxM.setMatrixAt(i, mm); ribM.setMatrixAt(i, mm); b.parked = true; } continue; }
       b.parked = false;
-      let k = b.scale, y = b.p.y + Math.sin(t * 3 + i) * 0.12;
+      let k = b.scale, y = b.p.y + Math.sin(t * 3 + i) * 0.12, x = b.p.x, z = b.p.z;
       if (b.gone) { b.gone += dt; k *= Math.max(0, 1 - b.gone * 3); y += b.gone * 6; }
-      e.set(0.15, t * 1.8 + i, 0.1); q.setFromEuler(e); one.set(b.p.x, y, b.p.z); sc.setScalar(k); mm.compose(one, q, sc);
+      if (mag && !b.gone && d > -2 && d < 9) {
+        const dd = Math.hypot(b.p.x - mag.p.x, b.p.z - mag.p.z), reach = mag.r + 3.5;
+        if (dd < reach) { const f = (1 - dd / reach) ** 0.7 * 0.85; x += (mag.p.x - x) * f; z += (mag.p.z - z) * f; y += (mag.p.y + 0.8 - y) * f; }
+      }
+      e.set(0.15, t * 1.8 + i, 0.1); q.setFromEuler(e); one.set(x, y, z); sc.setScalar(k); mm.compose(one, q, sc);
       boxM.setMatrixAt(i, mm); ribM.setMatrixAt(i, mm);
     }
     boxM.instanceMatrix.needsUpdate = ribM.instanceMatrix.needsUpdate = true;
@@ -389,11 +394,15 @@ export function buildWorld(T, scene, opts = {}) {
     if (b) { if (!b.gone) { b.gone = 0.001; b.burst = PR.orbBurst(pep ? [0xffd36b, 0xff8ac8, 0xfff0c0, 0xffffff] : undefined); b.burst.group.position.copy(b.m.group.position); g.add(b.burst.group); } return; }
     const i = giftById.get(o.id); if (i !== undefined && !giftBase[i].gone) giftBase[i].gone = 0.001;
   }
-  function hitObst(o, dir = 1, j = 0) {
+  // a2 (rapporten 16 dec): ett påkört hinder flög bakåt mot kameran och täckte skärmen. Nu far det ut åt sidan (bort från
+  // åkaren) och framåt längs banan, fortare än åkaren (v = åkarens fart), så att det aldrig hamnar mellan kameran och tomten.
+  function hitObst(o, dir = 1, j = 0, v = 0) {
     if (o.k === 'mover') { const M = movers.find((x) => x.o === o); if (M?.parts?.[j]) M.parts[j].hop = 1; return; }
     const h = obst.get(o.id); if (!h) return;
     if (h.bar) { h.wob = 0.8; return; }
-    if (!h.fly) h.fly = { t: 0, v: new THREE.Vector3(dir * 5, 7, -6), spin: 6 };
+    if (h.fly) return;
+    const yaw = yawAt(T, o.s), fx = Math.sin(yaw), fz = -Math.cos(yaw), side = -dir, fw = v + 6;   // framåt längs banan, och åt höger = (-fz, fx)
+    h.fly = { t: 0, v: new THREE.Vector3(fx * fw - fz * side * 9, 6, fz * fw + fx * side * 9), spin: 7 * side };
   }
   function passGate(o) { const h = gates.get(o.id); if (h) h.m.rotation.x = -0.25; }
   // hur nära närmaste tåg är (för ljudet)
@@ -405,7 +414,7 @@ export function buildWorld(T, scene, opts = {}) {
   for (const [, h] of obst) h.home = h.m.position.clone();
   const reset2 = reset; function resetAll() { reset2(); for (const [, h] of obst) { h.m.position.copy(h.home); h.m.rotation.x = h.m.rotation.z = 0; } }
   function dispose() { scene.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-  return { group: g, update, takeGift, hitObst, passGate, trainNear, reset: resetAll, dispose, setBand, movers };
+  return { group: g, update, takeGift, hitObst, passGate, trainNear, reset: resetAll, dispose, setBand, movers, arch };
 }
 
 // polkagris som sticker ut från snövallen in över banan, med kroken nedåt i spetsen

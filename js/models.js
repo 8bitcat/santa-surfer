@@ -77,7 +77,7 @@ export function santa(suit = SUITS[0], tier = 5) {
   tip.add(M(new THREE.ConeGeometry(0.17, 0.42, 16), coat, 0, 0.18, 0));
   tip.add(M(new THREE.SphereGeometry(0.12, 14, 10), fur, 0, 0.4, 0));
   root.scale.setScalar(1.1);
-  return { root, pivot, body, sled, head, hat, arms, coat, flame, team };
+  return { root, pivot, body, sled, head, hat, arms, coat, flame, team, rider };
 }
 
 // ---------- natur och föremål ----------

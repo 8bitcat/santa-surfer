@@ -210,6 +210,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (G.paused) return;
   if (G.mode === 'drop') { timingTap(); return; }
   if (G.mode !== 'run') return;
+  kick();
   inp.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY };
   joy.style.left = e.clientX + 'px'; joy.style.top = e.clientY + 'px'; joy.hidden = false; knob.style.transform = 'translate(-50%,-50%)';
 });
@@ -240,24 +241,24 @@ function readInput() {
 const PERFECT = 0.8;                                   // från den här delen av nedfarten räknas trycket som perfekt
 const dropTime = (r) => 1.1 + r.tower.H / 45;
 function startDrop() {
-  G.mode = 'drop'; G.t = 0; G.tapped = false;
+  G.mode = 'drop'; G.t = 0; G.tapped = false; resetRaceFx();
   for (const r of G.riders) if (r.kind !== 'net') r.drop = { u: 0, t: 0, perfect: r.kind === 'bot' ? r.rnd() < r.skill * 0.75 : false };
   $('timing').hidden = false; AU.sfx.launch();
-  if (save.races < 3 && !G.online) { const tip = $('timingTip'); tip.textContent = t('timingTip'); tip.hidden = false; }
+  if (save.races < 3 && !G.online) { const tip = $('timingTip'); tip.textContent = t('timingTip') + ' 👉'; tip.hidden = false; }
 }
 function startSolo(again = null) {
   if (G.mode !== 'menu' || G.online || panel) return;
   G.boosts = again || useBoosts(); G.boostsTaken = [...G.boosts];
-  showMenu(false); startDrop(); AU.music?.('race');
-  if (G.rivalR) setTimeout(() => { if (G.mode === 'drop' || G.mode === 'run') flash(t('rival', { n: G.rivalR.name }), 1.6, 'boost'); }, 300);
+  showMenu(false); G.mode = 'intro'; G.introT = 0; AU.music?.('race');      // a9: 0,85 s åkning till tornet, sedan nedfarten
+  if (G.rivalR) setTimeout(() => { if (G.mode === 'intro' || G.mode === 'drop' || G.mode === 'run') flash(t('rival', { n: G.rivalR.name }), 1.6, 'boost'); }, 300);
   if (G.dh) AU.sfx.horn?.();
 }
 // engångssakerna (magnet, sköld, raketstart) läggs på när tomten lämnar hoppkanten
 function applyBoosts(R) {
   for (const k of G.boosts || []) {
     if (k === 'magnet') R.magnet = 2.2; else if (k === 'shield') R.shield = 1; else if (k === 'turbo') { R.boostT = 2.5; R.v += 4; }
-    setTimeout(() => flash(t('boostUsed', { i: BOOSTS[k].icon, n: t('bs')[k] }), 1.1, 'good'), 400 + 500 * (G.boosts.indexOf(k)));
   }
+  G.boostIc = [...(G.boosts || [])];                     // m4: visas som ikoner vid hastighetsmätaren (hud)
   if (G.boosts?.length) AU.sfx.chime?.();
   G.boosts = [];
 }
@@ -274,12 +275,13 @@ function updateDrops(dt) {
     d.t += dt; d.u = Math.min(1, (d.t / dropTime(r)) ** 2);
     if (d.u >= 1) {
       launch(r.R, d.perfect); r.drop = null;
-      if (r === G.me) { G.mode = 'run'; G.t = 0; $('timing').hidden = true; $('timing').className = ''; $('timingTip').hidden = true; if (!save.hints.steer) flash(t('steerHint'), 2.2); applyBoosts(r.R); G.passSign = new Map(); }
+      if (r === G.me) { G.mode = 'run'; G.t = 0; $('timing').hidden = true; $('timing').className = ''; $('timingTip').hidden = true; $('timingNow').hidden = true; G.steerTeach = save.hints.steer ? null : 'wait'; applyBoosts(r.R); G.passSign = new Map(); }
       if (r.rival) AU.say?.(voiceOf(r), 'start', { force: true });
     }
     else all = false;
   }
-  if (G.me.drop) $('timingFill').style.height = (G.me.drop.u * 100) + '%';
+  if (G.me.drop) { $('timingFill').style.height = (G.me.drop.u * 100) + '%'; const now = G.me.drop.u >= PERFECT && !G.tapped; $('timing').classList.toggle('now', now); $('timingNow').hidden = !now; }
+  else $('timingNow').hidden = true;
   return all;
 }
 function startCountdown(L, gp) {
@@ -295,12 +297,12 @@ function startGP() {
   if (G.rivalR) setTimeout(() => { if (G.mode === 'count') flash(t('rival', { n: G.rivalR.name }), 1.4, 'boost'); }, 200);
 }
 function startGrid() {
-  G.mode = 'run'; G.t = 0; G.passSign = new Map();
+  G.mode = 'run'; G.t = 0; G.passSign = new Map(); resetRaceFx();
   for (const r of G.riders) {
     if (remote(r)) continue; const R = r.R, hill = r === G.me ? save.up.hill : r.botUp?.hill || 0;
     R.t = 0; R.air = false; R.vy = 0; R.v = 14 + Math.min(10, hill * 0.5) + (r.kind === 'bot' ? r.rnd() * 2 * r.skill : 1);
   }
-  if (!save.hints.steer) flash(t('steerHint'), 2.2);
+  if (!save.hints.steer) { G.steerTeach = 'shown'; G.steerShownT = 0; teach('side', t('steerHint'), 3); }
   applyBoosts(G.me.R);
   if (G.rivalR) AU.say?.(voiceOf(G.rivalR), 'start', { force: true });
 }
@@ -324,9 +326,46 @@ function gpCatchUp() {
 }
 
 // ---------- effekter och text ----------
+// m4 (rapporten): fem lappar på två sekunder vid starthoppet. Nu en lapp åt gången i en kö; står flera på tur blir de
+// kortare, och en lapp som väntat för länge stryks. Nedräkningen (count) går alltid direkt.
+const FQ = []; let fBusy = false;
 function flash(text, dur = 1.1, cls = '') {
-  const d = document.createElement('div'); d.className = 'flash ' + cls; d.textContent = text; $('flashes').appendChild(d);
+  if (cls === 'count') return showFlash(text, dur, cls);
+  if (FQ.length >= 3) FQ.shift();
+  FQ.push({ text, dur, cls, at: performance.now() }); pumpFlash();
+}
+function pumpFlash() {
+  if (fBusy || !FQ.length) return;
+  const f = FQ.shift(); if (performance.now() - f.at > 2200) return pumpFlash();
+  const d = FQ.length ? Math.min(f.dur, 0.75) : f.dur;
+  fBusy = true; showFlash(f.text, d, f.cls); setTimeout(() => { fBusy = false; pumpFlash(); }, d * 820);
+}
+function showFlash(text, dur, cls) {
+  const box = $('flashes'); box.querySelectorAll('.flash:not(.count)').forEach((x) => { if (cls !== 'count') x.remove(); });
+  const d = document.createElement('div'); d.className = 'flash ' + cls; d.textContent = text; d.style.animationDuration = dur + 's'; box.appendChild(d);
   setTimeout(() => d.remove(), dur * 1000);
+}
+// m9/a4: paketen i en rad blir en summa som räknas upp, och flyger sedan som ett mynt till räknaren, som studsar till
+let gSum = null;
+function giftFloat(c, gold) {
+  const now = performance.now();
+  if (gSum && now - gSum.t < 700) { gSum.v += c; gSum.t = now; clearTimeout(gSum.to); gSum.el.textContent = '+' + Math.round(gSum.v); gSum.el.classList.remove('bump'); void gSum.el.offsetWidth; gSum.el.classList.add('bump'); if (gold) gSum.el.classList.add('gold'); }
+  else { const d = document.createElement('div'); d.className = 'floater sum' + (gold ? ' gold' : ''); d.textContent = '+' + Math.round(c); $('floaters').appendChild(d); gSum = { el: d, v: c, t: now }; }
+  const g = gSum; g.to = setTimeout(() => { flyCoin(g.el, $('hudCoins'), g.v >= 8 ? 2 : 1); g.el.remove(); if (gSum === g) gSum = null; }, 650);
+}
+function flyCoin(from, to, n = 1, after) {
+  const a = from?.getBoundingClientRect(), b = to?.getBoundingClientRect(); if (!a || !b || (!a.width && !a.height)) { after?.(); return; }
+  const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, dx = b.left + b.width / 2 - x0, dy = b.top + b.height / 2 - y0;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i'); c.className = 'coin coinfly'; c.style.left = x0 + 'px'; c.style.top = y0 + 'px'; document.body.appendChild(c);
+    const an = c.animate([{ transform: 'translate(-50%,-50%) scale(1.2)' }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.75)` }], { duration: 520, delay: i * 80, easing: 'cubic-bezier(.45,0,.85,.55)', fill: 'forwards' });
+    an.onfinish = () => { c.remove(); const chip = to.closest('.chip') || to; chip.classList.remove('bump'); void chip.offsetWidth; chip.classList.add('bump'); if (i === n - 1) after?.(); };
+  }
+}
+// m5/m6: tipsen kommer när spelaren kan göra det – en hand som drar åt sidan efter landningen, uppåt vid nästa hopp
+function teach(kind, text, dur) {
+  const el = $('teach'); el.className = kind; el.querySelector('p').textContent = text; el.hidden = false;
+  clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, dur * 1000);
 }
 function floater(text, cls = '') { const d = document.createElement('div'); d.className = 'floater ' + cls; d.textContent = text; $('floaters').appendChild(d); setTimeout(() => d.remove(), 900); }
 let giftCombo = 0, giftComboT = 0;
@@ -349,26 +388,26 @@ function onEvent(e, r) {
         if (o) { G.orbNew = o; flash(o.done ? '💎 ' + t(h3 ? 'heartsN' : 'orbsN', { n: o.n }) : t(h3 ? 'heartGot' : 'orbGot', { n: o.n }), 1.8, 'good'); st8(h3 ? (o.done ? 'hjartan_alla' : 'hjarta') : (o.done ? 'kulor_alla' : 'kula')); } else floater('🔮 +' + Math.round(e.c), 'gold');
         for (let i = 0; i < 30; i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, [0x3dffb0, 0xa45cff, 0x2ad4ff][i % 3], 6); break;
       }
-      giftCombo = giftComboT > 0 ? giftCombo + 1 : 0; giftComboT = 0.6; e.o.gold ? AU.sfx.gold() : AU.sfx.gift(giftCombo); floater('+' + Math.round(e.c), e.o.gold ? 'gold' : '');
+      giftCombo = giftComboT > 0 ? giftCombo + 1 : 0; giftComboT = 0.6; e.o.gold ? AU.sfx.gold() : AU.sfx.gift(giftCombo); giftFloat(e.c, e.o.gold);
       for (let i = 0; i < 8; i++) spray.emit(pos, { x: 0, y: 2, z: 0 }, e.o.gold ? 0xffc94a : 0xfff3b0, 4); break;
     case 'hit': {
-      G.world.hitObst(e.o, Math.sign(R.dx - (e.x ?? e.o.dx)) || 1, e.j || 0); AU.sfx.hit(); obstSound(e);
+      G.world.hitObst(e.o, Math.sign(R.dx - (e.x ?? e.o.dx)) || 1, e.j || 0, R.v); AU.sfx.hit(); obstSound(e);
       const k = e.train ? 'trainHit' : e.o.kind === 'alg' ? 'moose' : e.o.kind === 'ren' ? 'reindeer' : e.o.kind === 'isbjorn' ? 'bear' : e.o.kind === 'gris' ? 'pig' : 'crash';
       if (e.train) AU.sfx.train?.(); if (e.o.kind === 'ren' || e.o.kind === 'alg') AU.sfx.bell?.(); if (e.o.kind === 'isbjorn') AU.sfx.bear?.(); if (e.o.kind === 'gris') (AU.sfx.pig || AU.sfx.bump)?.();
       G.shake = e.train ? 1.1 : 0.5; flash(t(k), 0.9, 'bad'); for (let i = 0; i < (e.train ? 40 : 20); i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, 0xffffff, 6); break;
     }
-    case 'shield': AU.sfx.chime?.(); flash(t('shield'), 1.1, 'good'); for (let i = 0; i < 24; i++) spray.emit(pos, { x: 0, y: 2.5, z: 0 }, 0x7fd0ff, 5); if (e.o) G.world.hitObst(e.o, 1, 0); break;
+    case 'shield': AU.sfx.chime?.(); flash(t('shield'), 1.1, 'good'); for (let i = 0; i < 24; i++) spray.emit(pos, { x: 0, y: 2.5, z: 0 }, 0x7fd0ff, 5); if (e.o) G.world.hitObst(e.o, Math.sign(R.dx - (e.x ?? e.o.dx)) || 1, e.j || 0, R.v); popBubble(); break;
     case 'gateMiss': AU.sfx.no(); flash(t('gateMiss'), 0.9, 'bad'); break;
     case 'gate': G.world.passGate(e.o); AU.sfx.gift(Math.min(7, R.gates)); floater(t('gatePass', { c: Math.round(e.c) }), 'gold'); break;
     case 'dash': AU.sfx.tackle?.(); for (let i = 0; i < 12; i++) spray.emit(pos, { x: -e.dir * 4, y: 1.5, z: R.v * 0.15 }, 0xffffff, 3); break;
     case 'bump': AU.sfx.bump?.(); for (let i = 0; i < 4; i++) spray.emit(pos, { x: 0, y: 1.2, z: R.v * 0.1 }, 0xffffff, 2); break;
     case 'crash': AU.sfx.crash(); G.shake = 0.6; flash(t('crash'), 0.9, 'bad'); for (let i = 0; i < 25; i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, 0xffffff, 7); break;
     case 'boost': AU.sfx.boost(); flash(t('boost'), 0.7, 'boost'); break;
-    case 'takeoff': AU.sfx.jump(); if (!save.hints.flip) { flash(t('holdFlip'), 1.6); } break;
+    case 'takeoff': AU.sfx.jump(); G.jumps = (G.jumps || 0) + 1; if (!save.hints.flip && (G.jumps >= 2 || save.races > 0) && G.steerTeach !== 'shown') teach('up', t('holdFlip'), 1.8); break;
     case 'flip': { AU.sfx.flip(e.n); const k = e.n === 1 ? 'flip' : e.n === 2 ? 'flip2' : e.n === 3 ? 'flip3' : 'flipN'; flash(t(k, { n: e.n }) + '  +' + Math.round(e.c), 1.1, 'good'); save.hints.flip = 1; if (e.n >= 3) save.feat.flip3 = true; break; }
     case 'air': floater(t('airTime', { t: e.time.toFixed(1) }) + ' +' + Math.round(e.c)); break;
-    case 'land': AU.sfx.land(); for (let i = 0; i < 14; i++) spray.emit(pos, { x: 0, y: 1.5, z: 0 }, 0xffffff, 5); break;
-    case 'finish': AU.sfx.finish(); flash('🏁 ' + t('finish') + '!', 1.5, 'good'); for (let i = 0; i < 60; i++) spray.emit(pos, { x: 0, y: 5, z: 0 }, [0xd8283b, 0xffc94a, 0x2a8a4a, 0x2f6fd6][i % 4], 9); break;
+    case 'land': AU.sfx.land(); for (let i = 0; i < 14; i++) spray.emit(pos, { x: 0, y: 1.5, z: 0 }, 0xffffff, 5); if (G.steerTeach === 'wait') { G.steerTeach = 'shown'; G.steerShownT = 0; teach('side', t('steerHint'), 3); } break;
+    case 'finish': G.finT = G.t; AU.sfx.finish(); flash('🏁 ' + t('finish') + '!', 1.5, 'good'); for (let i = 0; i < 60; i++) spray.emit(pos, { x: 0, y: 5, z: 0 }, [0xd8283b, 0xffc94a, 0x2a8a4a, 0x2f6fd6][i % 4], 9); break;
   }
 }
 
@@ -393,7 +432,7 @@ function overtakes() {
 
 // ---------- modeller följer fysiken ----------
 const tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3();
-const onTower = (r) => !G.gp && !!r.tower && (r.drop || (G.mode === 'menu' || G.mode === 'count') || (G.mode === 'drop' && r.kind === 'net' && !r.net));
+const onTower = (r) => !G.gp && !!r.tower && (r.drop || (G.mode === 'menu' || G.mode === 'count' || G.mode === 'intro') || (G.mode === 'drop' && r.kind === 'net' && !r.net));
 function placeModels(dt) {
   for (const r of G.riders) {
     const R = r.R, m = r.m;
@@ -417,9 +456,10 @@ function placeModels(dt) {
     m.idle?.(G.t);
     m.pivot.rotation.x = -R.rot;
     m.pivot.rotation.z = R.crashT > 0 ? Math.sin(R.crashT * 25) * 0.25 : 0;
-    const armUp = R.air ? 1 : 0; for (const [i, a] of m.arms.entries()) a.rotation.z += (((i ? 1 : -1) * (0.35 + armUp * 1.6)) - a.rotation.z) * Math.min(1, dt * 8);
+    const armUp = R.air || (r === G.me && G.finT != null && G.mode === 'end' && R.finishT) ? 1 : 0; for (const [i, a] of m.arms.entries()) a.rotation.z += (((i ? 1 : -1) * (0.35 + armUp * 1.6)) - a.rotation.z) * Math.min(1, dt * 8);
     m.hat.rotation.x = Math.min(0.5, R.v * 0.012) + Math.sin(G.t * 9 + r.slot) * 0.05; m.flame.visible = R.boostT > 0; if (m.flame.visible) m.flame.scale.setScalar(0.8 + Math.random() * 0.5);
     if (dt && !R.air && R.v > 5 && (r === G.me || Math.random() < 0.3)) for (let i = 0; i < (R.v > 20 ? 2 : 1); i++) spray.emit(tmpV.copy(m.root.position).add(new THREE.Vector3(0, 0.15, 0.9)), { x: -R.vx * 0.3, y: 1.4, z: R.v * 0.18 }, 0xffffff, 1.6);
+    animModel(r, dt);
     const dr = Math.abs(R.drift || 0);
     if (dt && !R.air && dr > 0.18 && R.v > 8 && (r === G.me || Math.random() < 0.3)) for (let i = 0; i < Math.round(dr * 6); i++) spray.emit(tmpV.copy(m.root.position).add(new THREE.Vector3(Math.sign(R.drift) * -0.5, 0.2, 0.3)), { x: -Math.sign(R.drift) * (3 + dr * 6), y: 1.8 + dr * 2, z: R.v * 0.12 }, 0xffffff, 2.2);
   }
@@ -431,27 +471,45 @@ function camFollow(dt, snap) {
   const run = G.mode === 'run' || G.mode === 'end' || G.gp;
   const yaw = run ? yawAt(G.T, R.s + 6) : yawAt(G.T, 0);
   fwd.set(Math.sin(yaw), 0, -Math.cos(yaw));                    // framåt längs banan
-  const back = run ? 8.5 + Math.min(4, R.v * 0.06) : G.mode === 'drop' ? 7 : 6.5, up = run ? 4.2 : G.mode === 'drop' ? 3.4 : 2.6;
+  G.airZ = (G.airZ ?? 1) + (((run && R.air && R.airT > 0.8) ? 0.72 : 1) - (G.airZ ?? 1)) * Math.min(1, dt * 2.5);   // m10: närmare i långa hopp
+  const back = run ? (8.5 + Math.min(4, R.v * 0.06)) * G.airZ : G.mode === 'drop' ? 7 : 6.5, up = run ? 4.2 * (0.6 + 0.4 * G.airZ) : G.mode === 'drop' ? 3.4 : 2.6;
   const side = new THREE.Vector3(-fwd.z, 0, fwd.x);              // åt höger
-  if (run) {
+  const fin = G.mode === 'end' && G.finT != null && R.finishT && !G.gp;
+  const fb = fin ? ease((G.t - G.finT) / 1.2) : 0;
+  if (fin) {                                                       // a7: kameran glider ut framför-sidan och vänder sig mot tomten (räknas från tomten varje bildruta)
+    const a = -back + (7 + back) * fb; want.copy(F).addScaledVector(fwd, a).addScaledVector(side, 4.8 * ease(fb * 2.2)); want.y = F.y + up + (2.3 - up) * fb;
+    const lr = tmpW.copy(P(G.T, R.s + 12, R.dx * 0.5, 0)); lr.y = Math.max(R.y, hAt(G.T, R.s)) * 0.7 + hAt(G.T, R.s + 12) * 0.3 + 0.5;
+    look.copy(lr).lerp(tmpV.copy(F).setY(F.y + 0.9), fb);
+  } else if (run) {
     want.copy(F).addScaledVector(fwd, -back); want.y += up;
     look.copy(P(G.T, R.s + 12, R.dx * 0.5, 0)); look.y = Math.max(R.y, hAt(G.T, R.s)) * 0.7 + hAt(G.T, R.s + 12) * 0.3 + 0.5;
   } else {
     // på toppen och i nedfarten: snett framifrån-sidan, så att hela tornet och backen syns
     const H = r.tower.H, lip = r.tower.group.position;
     if (G.mode === 'drop') { want.copy(lip).addScaledVector(side, 7 + H * 0.35).addScaledVector(fwd, 4 + H * 0.2); want.y = lip.y + 3 + H * 0.45; look.copy(F); look.y -= 1; }
+    else if (G.mode === 'intro') { want.copy(F).addScaledVector(fwd, -12 - H * 0.2).addScaledVector(side, 2); want.y = F.y + 7 + H * 0.15; look.copy(lip).addScaledVector(fwd, 10); look.y = lip.y - 2; }   // a9: alla torn i bild
     else { want.copy(F).addScaledVector(fwd, -5.6).addScaledVector(side, 0.9); want.y = F.y + 5.2; look.copy(F).addScaledVector(fwd, 7).addScaledVector(side, -0.9); look.y = F.y - 3.4; }
   }
-  const k = snap ? 1 : 1 - Math.exp(-dt * 7), ky = snap ? 1 : 1 - Math.exp(-dt * (run ? (R.air ? 6 : 3.5) : 7));
+  const kr = fin ? 9 : G.mode === 'intro' ? 3.2 : 7;
+  let k = snap ? 1 : 1 - Math.exp(-dt * kr), ky = snap ? 1 : 1 - Math.exp(-dt * (fin ? 6 : run ? (R.air ? 6 : 3.5) : kr));
+  if (fin) { k += (1 - k) * fb; ky += (1 - ky) * fb; }            // ingen eftersläpning när kameran har svängt runt
   G.camPos.x += (want.x - G.camPos.x) * k; G.camPos.z += (want.z - G.camPos.z) * k; G.camPos.y += (want.y - G.camPos.y) * ky;
   // där backen blir brant in mot ett krön kan kameran hamna under marken bakom åkaren (då fylls nedre halvan med himmel)
-  if (run) G.camPos.y = Math.max(G.camPos.y, hAt(G.T, Math.max(0, R.s - back)) + 1.5);
-  G.camLook.lerp(look, snap ? 1 : 1 - Math.exp(-dt * 6));
+  if (fin) G.camPos.y = Math.max(G.camPos.y, hAt(G.T, Math.max(0, R.s - back + (7 + back) * fb)) + 1.3);
+  else if (run) G.camPos.y = Math.max(G.camPos.y, hAt(G.T, Math.max(0, R.s - back)) + 1.5);
+  { const kl = snap ? 1 : 1 - Math.exp(-dt * 6); G.camLook.lerp(look, fin ? kl + (1 - kl) * fb : kl); }
   camera.position.copy(G.camPos);
   if (G.shake > 0) { camera.position.x += (Math.random() - 0.5) * G.shake; camera.position.y += (Math.random() - 0.5) * G.shake; G.shake = Math.max(0, G.shake - dt * 1.5); }
   camera.lookAt(G.camLook);
   // med menyn uppe: flytta bilden uppåt så att tomten syns ovanför menyn
-  const off = G.mode === 'menu' && !$('menu').hidden ? innerHeight * 0.17 : 0; G.viewOff = (G.viewOff || 0) + (off - (G.viewOff || 0)) * (snap ? 1 : Math.min(1, dt * 5));
+  // m1: flytta bilden så att tomten hamnar mitt i hålet mellan knapparna (#santaHole), oavsett skärmhöjd
+  let off = 0;
+  if (G.mode === 'menu' && !$('menu').hidden) {
+    const hr = $('santaHole').getBoundingClientRect();
+    if (hr.height > 20) { camera.updateMatrixWorld(); tmpV.copy(F); tmpV.y += 1.0; tmpV.project(camera); const py = (1 - tmpV.y) / 2 * innerHeight; off = Math.max(0, Math.min(innerHeight * 0.42, (G.viewOff || 0) + py - (hr.top + hr.height * 0.62))); }
+    else off = innerHeight * 0.17;
+  }
+  G.viewOff = (G.viewOff || 0) + (off - (G.viewOff || 0)) * (snap ? 1 : Math.min(1, dt * 5));
   if (G.viewOff > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, G.viewOff, innerWidth, innerHeight); else camera.clearViewOffset();
   const fov = 62 + (run ? Math.min(20, R.v * 0.3) : 0); if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
   sun.position.set(F.x + 12, F.y + 30, F.z + 6); sun.target.position.copy(F);
@@ -460,18 +518,24 @@ function camFollow(dt, snap) {
 // ---------- rang och resultat ----------
 function ranked() {
   return [...G.riders].sort((a, b) => {
-    const pa = G.dh ? a.R.pen : 0, pb = G.dh ? b.R.pen : 0;
-    const fa = a.R.finishT ? a.R.finishT + pa : (a.res?.ft) || 0, fb = b.R.finishT ? b.R.finishT + pb : (b.res?.ft) || 0;
-    if (fa && fb) return fa - fb; if (fa) return -1; if (fb) return 1; return b.R.s - a.R.s;
+    const fa = ftOf(a), fb = ftOf(b);
+    if (fa && fb) return fa - fb; if (fa) return -1; if (fb) return 1; return sOf(b) - sOf(a);
   });
 }
-function finishBots() { // spela klart datortomtarna direkt, så att resultatet är rättvist
+function finishBots() { // räkna klart datortomtarna i en kopia (rättvist resultat); de syns åka vidare på riktigt (a7)
   const ev = [];
-  for (const r of G.riders) if (r.kind === 'bot') for (let i = 0; i < 60 * 300 && !r.R.finishT && r.R.done !== 'stop'; i++) { ev.length = 0; step(r.R, botInput(r.R, r.skill, r.rnd, r.slot * 0.45, r.cast || SANTA_P), 1 / 60, ev); }
+  for (const r of G.riders) if (r.kind === 'bot') {
+    if (r.R.finishT || r.R.done === 'stop') { r.res = { ft: r.R.finishT, s: r.R.s, pen: r.R.pen, fixed: true }; continue; }
+    const C = Object.assign({}, r.R, { taken: new Set(r.R.taken) }), rnd = mulberry(1 + r.slot * 7 + Math.round(r.R.s));
+    for (let i = 0; i < 60 * 300 && !C.finishT && C.done !== 'stop'; i++) { ev.length = 0; step(C, botInput(C, r.skill, rnd, r.slot * 0.45, r.cast || SANTA_P), 1 / 60, ev); }
+    r.res = { ft: C.finishT, s: C.s, pen: C.pen, fixed: true };
+  }
 }
+const ftOf = (x) => x.res?.fixed ? (x.res.ft ? x.res.ft + (G.dh ? x.res.pen : 0) : 0) : x.R.finishT ? x.R.finishT + (G.dh ? x.R.pen : 0) : (x.res?.ft || 0);
+const sOf = (x) => x.res?.fixed ? x.res.s : x.R.s;
 function endRace() {
   if (G.mode === 'end') return;
-  G.mode = 'end'; G.endT = 0;
+  G.mode = 'end'; G.endT = 0; G.lvMsgs = new Set();
   if (!G.online) finishBots();
   const R = G.me.R, L = G.L, fin = !!R.finishT, list = ranked(), place = list.indexOf(G.me) + 1, n = list.length;
   if (G.dh) return endDownhill(fin, place, n);
@@ -509,14 +573,14 @@ function endRace() {
   setTimeout(() => { if (save.races >= 1) askOnce(); if (happy) happyMoment(happy, save.days); }, 2600);
   G.results = { fin, place, n, earned, stars, msgs, offer: !G.online && maybeStartOffer(fin && place === 1 && n > 1) };
   if (G.online) G.online.send({ t: 'res', s: Math.round(R.s), ft: R.finishT || 0 });
-  setTimeout(showResults, fin ? 1400 : 900);
+  setTimeout(showResults, fin ? 1900 : 1100);
 }
 // rivalerna: slå dem (gå i mål före) BEAT_TO_UNLOCK gånger så kan man åka som dem
 function rivalsAfter(fin, list, msgs) {
   if (!fin) return; const myI = list.indexOf(G.me);
   for (const r of G.riders) if (r.cast && list.indexOf(r) > myI) {
     const rv = rival(r.cast.id); rv.beat++;
-    if (rv.beat === BEAT_TO_UNLOCK) { msgs.push(t('unlockedChar', { n: r.name })); G.newChar = true; }
+    if (rv.beat === BEAT_TO_UNLOCK) { const m = t('unlockedChar', { n: r.name }); msgs.push(m); G.lvMsgs?.add(m); G.newChar = true; }
   }
 }
 // efter varje lopp: händelsens dagliga uppdrag (Norrskensveckan) och uppdragen/prestationerna
@@ -529,7 +593,7 @@ function afterRace(fin, place, n, msgs) {
 function xpAfter(fin, place, n, msgs) {
   const R = G.me.R;
   const xp = Math.min(R.s, G.T.len) / 40 + (fin ? 25 : 0) + (fin ? Math.min(n - place, 6) * 8 : 0) + R.tackles * 6 + R.smart * 15 + R.flips + R.gates;
-  for (const u of addXp(xp)) { msgs.push(t('plvUp', { n: u.n, c: fmt(u.coins) }) + (u.boost ? ' ' + t('plvBoost', { i: BOOSTS[u.boost].icon }) : '')); AU.sfx.levelup?.(); }
+  for (const u of addXp(xp)) { const m = t('plvUp', { n: u.n, c: fmt(u.coins) }) + (u.boost ? ' ' + t('plvBoost', { i: BOOSTS[u.boost].icon }) : ''); msgs.push(m); G.lvMsgs?.add(m); AU.sfx.levelup?.(); }
   G.lastXp = Math.round(xp);
 }
 // dagens störtlopp: tid + straff, medalj mot dagens tider (räknas fram av en skicklig datoråkare på samma bana)
@@ -553,7 +617,7 @@ function endDownhill(fin, place, n) {
   rivalsAfter(fin, ranked(), msgs); xpAfter(fin, place, n, msgs); afterRace(fin, place, n, msgs);
   persist();
   G.results = { fin, place, n, earned, stars: medal, msgs, dh: true, tt };
-  setTimeout(showResults, fin ? 1400 : 900);
+  setTimeout(showResults, fin ? 1900 : 1100);
 }
 function endGP(fin, place, n) {
   const R = G.me.R, g = save.gp, msgs = [], L = G.L;
@@ -567,7 +631,7 @@ function endGP(fin, place, n) {
   persist();
   G.results = { fin, place, n, earned, stars: fin && place <= 3 ? 4 - place : 0, msgs, gp: true };
   if (G.online) G.online.send({ t: 'res', s: Math.round(R.s), ft: R.finishT || 0 });
-  setTimeout(showResults, fin ? 1400 : 900);
+  setTimeout(showResults, fin ? 1900 : 1100);
   if (fin && place === 1) setTimeout(() => happyMoment('gpwin', save.days), 2600);   // vunnit Grand Snow Prix: glatt ögonblick
 }
 // ---------- p2: startpaketet som erbjudande ----------
@@ -627,12 +691,14 @@ function showResults(quiet = false) {
   $('resSub').textContent = r.gp ? (r.fin ? t('gpRes', { t: R.finishT.toFixed(1) }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.dh ? (r.fin ? t('dhRes', { t: r.tt.toFixed(1), m: R.miss }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.fin ? `${G.wn ? t(`w${G.wn}Level`, { n: G.wl }) : t('level', { n: G.L })} · ${(R.finishT).toFixed(1)} s` : t('reached', { m: Math.round(R.s), len: G.T.len });
   $('resList').innerHTML = ranked().map((x, i) => {
     if (i >= (r.gp ? 8 : 3) && x !== G.me && x.kind !== 'net') return '';          // topp 3 (Grand Prix topp 8) + du och vännerna
-    const ft = x.R.finishT ? x.R.finishT + (G.dh ? x.R.pen : 0) : x.res?.ft; const sub = ft ? ft.toFixed(1) + ' s' : Math.round(Math.min(x.R.s, G.T.len)) + ' m';
+    const ft = ftOf(x); const sub = ft ? ft.toFixed(1) + ' s' : Math.round(Math.min(sOf(x), G.T.len)) + ' m';
     const c = riderColor(x);
     return `<li class="${x === G.me ? 'me' : ''}"><b>${i + 1}</b><span class="dot" style="background:${c}"></span><span class="nm">${esc(x === G.me ? (save.name || t('you')) : x.name)}</span><span>${sub}</span></li>`;
   }).join('');
-  $('resCoins').textContent = t('coinsEarned', { c: r.earned });
-  $('resMsgs').innerHTML = r.msgs.map((m) => `<div>${esc(m)}</div>`).join('');
+  const big = (m) => G.lvMsgs?.has(m);
+  $('resMsgs').innerHTML = r.msgs.filter(big).map((m) => `<div class="lvup">${'<i>★</i>'.repeat(8)}<b>${esc(m)}</b></div>`).join('') + r.msgs.filter((m) => !big(m)).map((m) => `<div>${esc(m)}</div>`).join('');
+  if (quiet && r.counted) $('resCoins').textContent = t('coinsEarned', { c: r.earned });
+  else { r.counted = true; countCoins(r.earned); }
   if (!quiet || !r.extraShown) { r.extraShown = true; renderResExtra(); }
   const host = !G.online || G.online.isHost();
   $('btnNext').hidden = !host || r.dh || r.gp || !(G.wn ? G.wl < WORLD[G.wn].n && (r.fin || G.wl < wsave(G.wn).level) : (r.fin || G.L < save.level)); $('btnAgain').hidden = !host; $('resWait').hidden = host;
@@ -643,6 +709,13 @@ function showResults(quiet = false) {
   if (r.place === 1 && r.fin) AU.sfx.cheer?.();
 }
 function hideResults() { $('results').hidden = true; }
+function countCoins(n) {                                        // a8: räknas upp från 0 och mynt flyger till räknaren
+  const el = $('resCoins'), t0 = performance.now(), D = Math.min(1100, 400 + n * 2);
+  el.textContent = t('coinsEarned', { c: 0 });
+  const tick = (now) => { const p = Math.min(1, (now - t0) / D), v = Math.round(n * (1 - (1 - p) ** 3)); el.textContent = t('coinsEarned', { c: v }); if (p < 1 && !$('results').hidden) requestAnimationFrame(tick); else { el.textContent = t('coinsEarned', { c: n }); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } };
+  requestAnimationFrame(tick);
+  if (n > 0) setTimeout(() => flyCoin($('resStars'), el, Math.min(5, 1 + Math.floor(n / 60))), 150);
+}
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function toMenu(L, wl, wn = 2) {
@@ -778,6 +851,7 @@ let panel = null;
 let mapW = 1;
 // from: varifrån rutan öppnades (mätningen av butiken: meny, mynt, lapp, tomte, resultat, erbjudande …)
 function openPanel(name, from = '') {
+  $('toast').hidden = true; clearTimeout(toastT);                  // m4: myntlappen ligger inte kvar över rutan
   if (name === 'aurora') { name = 'map'; mapW = 2; } else if (name === 'candy') { name = 'map'; mapW = 3; } else if (name === 'map') mapW = curW();
   if (name === 'map') markSeen(mapW);
   if (name === 'shop' && panel !== 'shop') { st8('butik_oppnad'); st8('butik_fran:' + (from || 'annat')); }
@@ -1298,6 +1372,8 @@ function shoveFx(win, lose) {
 function tackleFx(win, lose, dir) {
   const c = tackleWin(win.R), pos = P(G.T, lose.R.s, lose.R.dx, lose.R.y + 0.8);
   for (let i = 0; i < 26; i++) spray.emit(pos, { x: dir * 4, y: 3, z: 0 }, i % 3 ? 0xffffff : 0xffc94a, 5);
+  lose.anim = { ...(lose.anim || {}), spin: 0, spinDir: dir || 1 };            // a6: den tacklade snurrar ett varv i snön
+  if (lose === G.me && !G.online && !G.gp && !save.hints.tackle) { save.hints.tackle = 1; G.me.R.tackleCD = 0; setTimeout(() => { if (G.mode === 'run') teach('tackle', t('tackleHint'), 3); }, 350); }   // m6
   if (win === G.me) { AU.sfx.tackle?.(); G.shake = 0.6; flash(t('tackleWin', { c: Math.round(c) }), 1.0, 'good'); AU.say?.(voiceOf(lose), 'tackled', nearOpts(lose)); }
   else if (lose === G.me) { AU.sfx.hit(); G.shake = 0.8; flash(t('tackled'), 0.9, 'bad'); AU.say?.(voiceOf(win), 'tackle', { ...nearOpts(win), force: true }); }
   else if (nearMe(win, 25) && G.t - (G.lastTk || 0) > 0.4) { G.lastTk = G.t; AU.sfx.tackle?.(); AU.say?.(voiceOf(win), 'tackle', nearOpts(win)); }
@@ -1336,6 +1412,99 @@ $('pLeave').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseRace(); });
 
+// ---------- rapportens animationer (a1, a3, a5, a6, a7, a8) och tipsen under loppet (m3–m14) ----------
+const TAU2 = Math.PI * 2, ease = (p) => 1 - (1 - Math.min(1, Math.max(0, p))) ** 3;
+function animEvent(e, r) {
+  const a = (r.anim ||= {}), R = r.R;
+  if (e.t === 'crash') { if (Math.abs(r.visRot || 0) > 0.2) a.crashRot = { from: r.visRot, t: 0 }; a.fall = { t: 0, dur: Math.max(0.6, R.crashT || 0.9), side: Math.random() < 0.5 ? -1 : 1 }; }
+  else if (e.t === 'hit') a.fall = { t: 0, dur: Math.max(0.5, R.crashT || 0.7), side: Math.sign(R.dx - (e.x ?? e.o?.dx ?? R.dx)) || 1 };
+  else if (e.t === 'dash') a.dash = { t: 0, dir: e.dir || 1 };
+}
+function animModel(r, dt) {
+  const m = r.m, R = r.R, a = (r.anim ||= {});
+  if (m.rider) m.rider.userData.p0 ||= m.rider.position.clone();
+  if (m.hat) m.hat.userData.p0 ||= m.hat.position.clone();
+  r.visRot = R.rot;
+  // a1: en misslyckad landning snurrar färdigt i stället för att hoppa rättvänd
+  if (a.crashRot) { const c = a.crashRot; c.t += dt; const to = Math.sign(c.from) * Math.ceil(Math.abs(c.from) / TAU2 - 0.02) * TAU2; m.pivot.rotation.x = -(c.from + (to - c.from) * ease(c.t / 0.3)); if (c.t >= 0.3) a.crashRot = null; }
+  // a1: tomten far av släden i en båge, rullar i snön och hoppar tillbaka
+  if (a.fall && m.rider) {
+    const f = a.fall; f.t += dt; const p = Math.min(1, f.t / f.dur), p0 = m.rider.userData.p0;
+    m.rider.position.set(p0.x + f.side * 1.5 * Math.sin(Math.PI * p), p0.y + 0.75 * Math.sin(Math.PI * Math.min(1, p * 1.6)) * (p < 0.62 ? 1 : 0) + (p >= 0.62 ? 0.35 * Math.sin(Math.PI * (p - 0.62) / 0.38) : 0), p0.z + 0.5 * Math.sin(Math.PI * p));
+    m.rider.rotation.set(0, 0, -f.side * TAU2 * ease(p / 0.7)); a.dirty = true;
+    if (p >= 1) a.fall = null;
+  } else if (a.dirty && m.rider) { m.rider.position.copy(m.rider.userData.p0); m.rider.rotation.set(0, 0, 0); a.dirty = false; }
+  // a6: den tacklade snurrar ett varv, den som tacklar lutar in och knuffar med armen
+  if (a.spin != null) { a.spin += dt / 0.8; m.root.rotation.y += a.spinDir * TAU2 * ease(a.spin); if (a.spin >= 1) a.spin = null; }
+  if (a.dash) { const d = a.dash; d.t += dt; const k = Math.sin(Math.PI * Math.min(1, d.t / 0.45)); m.root.rotation.z -= d.dir * 0.38 * k; const arm = m.arms?.[d.dir > 0 ? 1 : 0]; if (arm) arm.rotation.z = d.dir * (0.35 + 1.25 * k); if (d.t >= 0.45) a.dash = null; }
+  if (r !== G.me) return;
+  // a8: sparken när farten tar slut
+  if (G.kickT > 0 && m.rider && !a.fall) { G.kickT -= dt; const k = Math.sin(Math.PI * (1 - Math.max(0, G.kickT) / 0.35)); m.rider.rotation.x = -0.4 * k; m.rider.position.y = m.rider.userData.p0.y + 0.12 * k; for (const arm of m.arms || []) { arm.userData.rx ??= arm.rotation.x; arm.rotation.x = arm.userData.rx + 0.9 * k; } a.dirty = true; }
+  else for (const arm of m.arms || []) if (arm.userData.rx != null) arm.rotation.x += (arm.userData.rx - arm.rotation.x) * Math.min(1, dt * 8);
+  // a7: hatten åker upp i luften i mål
+  if (m.hat) { const p0 = m.hat.userData.p0, ft = G.finT != null && G.mode === 'end' && R.finishT ? G.t - G.finT - 0.25 : -1;
+    if (ft > 0 && ft < 1.3) { const p = ft / 1.3; m.hat.position.set(p0.x, p0.y + 2.6 * Math.sin(Math.PI * p), p0.z + 0.4 * Math.sin(Math.PI * p)); m.hat.rotation.x += p * TAU2 * 2; }
+    else m.hat.position.copy(p0); }
+}
+// m14: spark när farten är nästan slut (högst 15 per lopp)
+function kick() {
+  const R = G.me.R; if (G.mode !== 'run' || R.air || R.done || R.v >= 4.5 || (G.kicks || 0) >= 15 || R.s < 20) return;
+  R.v += 0.9; G.kicks = (G.kicks || 0) + 1; G.kickT = 0.35; AU.sfx.bump?.(); st8(G.kicks === 1 ? 'spark' : 'spark_igen');
+  for (let i = 0; i < 6; i++) spray.emit(P(G.T, R.s, R.dx, R.y + 0.2), { x: (Math.random() - 0.5) * 2, y: 1.2, z: 2 }, 0xffffff, 2);
+}
+function resetRaceFx() { G.kicks = 0; G.kickT = 0; G.jumps = 0; G.finT = null; G.boostIc = []; G.icKey = ''; FQ.length = 0; $('slowWarn').hidden = true; $('flipN').hidden = true; $('teach').hidden = true; $('boostIc').innerHTML = ''; for (const r of G.riders) r.anim = {}; }
+// a5: sköldbubblan
+function popBubble() { if (G.bubble?.visible) G.bubPop = 0; }
+function youTag() {                                                  // m7: «DU ▼» över den egna tomten de första loppen
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), txt = String(t('you')).toUpperCase();
+  x.font = '900 52px system-ui, sans-serif'; const w = Math.min(240, x.measureText(txt).width + 40);
+  x.fillStyle = '#ffc94a'; x.strokeStyle = '#6b3f12'; x.lineWidth = 6; x.beginPath(); x.roundRect((256 - w) / 2, 6, w, 64, 26); x.fill(); x.stroke();
+  x.beginPath(); x.moveTo(104, 68); x.lineTo(152, 68); x.lineTo(128, 112); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = '#3a1d08'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 40);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false })); s.scale.set(0.16, 0.08, 1); s.renderOrder = 12; return s;
+}
+const segA = new THREE.Vector3(), segB = new THREE.Vector3();
+function raceFx(dt) {
+  const me = G.me; if (!me) return; const R = me.R, m = me.m, live = G.mode === 'run' || G.mode === 'drop' || G.mode === 'intro' || G.mode === 'end';
+  // sköldbubblan
+  if (!G.bubble) { G.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.55, 24, 16), new THREE.MeshBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.2, depthWrite: false })); G.bubble.renderOrder = 5; scene.add(G.bubble); }
+  const B = G.bubble;
+  if (G.bubPop != null) { G.bubPop += dt / 0.35; B.visible = G.bubPop < 1; B.scale.setScalar(1 + G.bubPop * 0.7); B.material.opacity = 0.35 * (1 - G.bubPop); if (G.bubPop >= 1) G.bubPop = null; }
+  else { B.visible = G.mode === 'run' && R.shield > 0; if (B.visible) { B.scale.setScalar(1 + Math.sin(G.t * 5) * 0.03); B.material.opacity = 0.18 + Math.sin(G.t * 3) * 0.04; } }
+  if (B.visible) { B.position.copy(m.root.position); B.position.y += 1.0; }
+  // m7: pilen och ringen
+  if (!G.youTag) { G.youTag = youTag(); G.youRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.45, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.55, depthWrite: false })); }
+  if (G.youTag.parent !== m.root) { m.root.add(G.youTag); m.root.add(G.youRing); G.youRing.position.y = 0.06; }
+  const fresh = (save.races || 0) < 5 && !G.gp;
+  G.youTag.visible = live && fresh && G.mode !== 'end' && !(G.finT != null); G.youTag.position.y = (m.tagY ?? 2.6) + 0.45 + Math.sin(G.t * 4) * 0.08;
+  G.youRing.visible = G.mode === 'run' && !fresh && G.riders.length > 1;
+  // m7: rivaler som skymmer den egna tomten blir genomskinliga
+  segA.copy(camera.position); segB.copy(m.root.position); segB.y += 1; const d = segB.sub(segA), L2 = d.lengthSq();
+  for (const r of G.riders) {
+    if (r === me) continue; let want = 1;
+    if (G.mode === 'run' || G.mode === 'end') { tmpV.copy(r.m.root.position).sub(segA); tmpV.y -= 1; const u = tmpV.dot(d) / L2; if (u > 0.05 && u < 0.97) { tmpW.copy(d).multiplyScalar(u); if (tmpV.distanceTo(tmpW) < 1.7) want = 0.3; } }
+    const o = r.op ?? 1; if (Math.abs(want - o) < 0.01) continue; const nv = o + (want - o) * Math.min(1, dt * 10); r.op = Math.abs(want - nv) < 0.01 ? want : nv;
+    if (!r.mats) { r.mats = []; r.m.root.traverse((x) => { if (x.isMesh && x.material && !x.userData.fc) { x.material = x.material.clone(); x.userData.fc = 1; r.mats.push(x.material); } }); }
+    for (const mt of r.mats) { mt.transparent = r.op < 1; mt.opacity = r.op; mt.depthWrite = r.op >= 1; }
+  }
+  // a7: kameran åker inte igenom målbågen
+  const arch = G.world?.arch; if (arch) { const ay = yawAt(G.T, G.T.len); tmpV.copy(camera.position).sub(arch.position); const along = tmpV.x * Math.sin(ay) - tmpV.z * Math.cos(ay); arch.visible = !(Math.abs(along) < 3.5 && Math.hypot(tmpV.x, tmpV.z) < 16); }
+}
+// HUD under loppet: engångssakerna som ikoner vid mätaren (m4), voltsiffran (m10), farten tar slut (m14), styrtipset (m5)
+function hud2(dt) {
+  const R = G.me.R;
+  const ic = (G.boostIc || []).map((k) => [k, k === 'magnet' ? R.magnet > 0 : k === 'shield' ? R.shield > 0 : R.boostT > 0 && G.t < 3]);
+  const key = ic.map(([k, on]) => k + (on ? 1 : 0)).join(',');
+  if (key !== G.icKey) { G.icKey = key; $('boostIc').innerHTML = ic.map(([k, on]) => `<span class="${on ? '' : 'off'}">${BOOSTS[k].icon}</span>`).join(''); }
+  const n = R.air ? Math.floor(Math.abs(R.rot) / TAU2 + 0.12) : 0; const fn = $('flipN');
+  if (n >= 1) { const s = n + '×'; if (fn.textContent !== s) { fn.textContent = s; fn.classList.remove('bump'); void fn.offsetWidth; fn.classList.add('bump'); } fn.hidden = false; } else fn.hidden = true;
+  const slow = !R.air && !R.done && R.s > 30 && R.v * 3.6 < 15 && G.t > 2;
+  $('slowWarn').hidden = !slow; if (slow) $('slowWarn').textContent = (G.kicks || 0) < 15 ? t('slowWarn') : t('slowOut'); $('gauge').classList.toggle('low', slow);
+  if (G.steerTeach === 'wait' && G.t > 2.5) { G.steerTeach = 'shown'; G.steerShownT = 0; teach('side', t('steerHint'), 3); }
+  if (G.steerTeach === 'shown') { G.steerShownT += dt; const k = inp.keys; if (Math.abs(inp.steer) > 0.4 || k.has('ArrowLeft') || k.has('ArrowRight') || k.has('KeyA') || k.has('KeyD')) { G.steerTeach = 'done'; save.hints.steer = 1; $('teach').hidden = true; } }
+}
+
 // ---------- huvudloopen ----------
 let last = performance.now(), netT = 0;
 const SNABB = Math.min(8, +(new URLSearchParams(location.search).get('snabb') || 1)) || 1;   // provspelningen: ?snabb=6 spolar fysiken
@@ -1348,6 +1517,7 @@ function frame(now) {
     if (n !== G.lastCount && n >= 0) { G.lastCount = n; if (n > 0) { flash(String(n), 0.8, 'count'); AU.sfx.count(false); } }
     if (G.count <= 0) { flash(t('go'), 0.8, 'count'); AU.sfx.count(true); if (G.gp) startGrid(); else startDrop(); }
   }
+  if (G.mode === 'intro') { G.introT += dt; if (G.introT >= 0.85) startDrop(); }
   if (G.mode === 'drop' || G.mode === 'run') updateDrops(dt);   // datortomtar med högre torn kan fortfarande vara i nedfarten
   if (G.mode === 'run' || G.mode === 'end') {
     G.acc += dt; const ev = [], allR = G.riders.filter((x) => !x.drop).map((x) => x.R);
@@ -1371,7 +1541,7 @@ function frame(now) {
           const gap = G.me.R.s - r.R.s, k = gap > 8 ? Math.min(1.8, (gap - 8) * 0.03) : gap < -25 ? Math.max(-1.0, (gap + 25) * 0.025) : 0;
           r.R.v = Math.max(0, r.R.v + k * STEP);
         }
-        for (const e of ev) onEvent(e, r);
+        for (const e of ev) { animEvent(e, r); onEvent(e, r); }
       }
       riderContacts();
     }
@@ -1383,11 +1553,11 @@ function frame(now) {
     }
     if (G.gp) gpCatchUp();
     if (G.mode === 'run' && G.me.R.done) endRace();
-    if (G.mode === 'run') hud();
+    if (G.mode === 'run') { hud(); hud2(dt); }
     AU.wind(G.me.R.v, G.me.R.air);
     AU.drift?.(G.me.R.air ? 0 : Math.min(1, Math.abs(G.me.R.drift) * 1.6 * Math.min(1, G.me.R.v / 15)));
     { const gl = save.up.trail || 0; AU.sparkle?.(G.mode === 'run' && gl > 0 ? Math.min(0.6, 0.15 + gl * 0.02) : 0); AU.airglide?.(G.me.R.air && gl > 0 ? Math.min(1, 0.3 + gl * 0.03) : 0); }
-    { const d = G.world.trainNear?.() ?? 999; AU.chug?.(d < 120 ? Math.max(0, 1 - d / 120) : 0); if (d < 90 && !G.trainWarned) { G.trainWarned = true; flash(t('trainWarn'), 1.2, 'bad'); AU.sfx.train?.(); } else if (d > 150) G.trainWarned = false; }
+    { const d = G.world.trainNear?.() ?? 999; AU.chug?.(d < 120 ? Math.max(0, 1 - d / 120) : 0); if (d < 160 && !G.trainWarned) { G.trainWarned = true; flash(t('trainJump'), 1.8, 'bad'); AU.sfx.train?.(); } else if (d > 230) G.trainWarned = false; }
     if (G.online && (netT += dt) > 0.1) {
       netT = 0; const R = G.me.R; G.online.send({ t: 'p', s: +R.s.toFixed(2), dx: +R.dx.toFixed(2), y: +R.y.toFixed(2), rot: +R.rot.toFixed(2), v: +R.v.toFixed(1), air: R.air ? 1 : 0, ft: R.finishT || 0 });
       // Grand Snow Prix i rum: värden styr datoråkarna och skickar deras lägen till de andra
@@ -1401,7 +1571,8 @@ function frame(now) {
   if (G.mode === 'run') { const cd = Math.max(0, G.me.R.tackleCD) / 1.4; $('tackleCD').style.transform = `scaleY(${cd})`; $('btnTackle').classList.toggle('cool', cd > 0); }
   placeModels(dt); updateTrail();
   camFollow(dt);
-  G.world.update(dt, G.t, G.me.R.s, G.mode === 'run' || G.mode === 'end' ? G.me.R.t : G.t, smoke);
+  G.world.update(dt, G.t, G.me.R.s, G.mode === 'run' || G.mode === 'end' ? G.me.R.t : G.t, smoke, G.mode === 'run' && G.me.R.magnet > 0 ? { p: G.me.m.root.position, r: G.me.R.magnet } : null);
+  raceFx(dt);
   snow(dt, camera, G.mode === 'run' ? G.me.R.v * 0.3 : 0); spray.update(dt);
   sky.sky.position.copy(camera.position); sky.far.position.set(camera.position.x, camera.position.y - 25, camera.position.z);
   renderer.render(scene, camera);
@@ -1519,4 +1690,4 @@ function showGuide() {
 }
 window.__ssGuide = showGuide;
 // provspelningen (tools/rapport-test.mjs) når några funktioner härifrån
-Object.assign(window.__ss, { fx: { showResults, renderMenu, openPanel, maybeStartOffer, toMenu } });
+Object.assign(window.__ss, { fx: { showResults, renderMenu, openPanel, maybeStartOffer, toMenu, animEvent, tackleFx, kick, flash, giftFloat } });

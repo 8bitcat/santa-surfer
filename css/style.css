@@ -503,3 +503,49 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .resdbl b { font-family: var(--disp); font-weight: 400; font-size: 17px; }
 .offer .timer { display: inline-block; font-family: var(--disp); font-size: 13px; background: var(--red); color: #fff; border-radius: 8px; padding: 1px 8px; margin-bottom: 4px; }
 .frame.res .offer { text-align: left; }
+
+/* ---------- batch 2 (rapporten): lappkö, tal med kant, mynt som flyger, tips, sköld, resultat ---------- */
+.floater { color: #fff3b0; text-shadow: 0 2px 0 var(--ink), 0 0 3px var(--ink), 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
+.floater.sum { font-size: 30px; animation: sumIn .25s ease-out forwards; }
+.floater.sum.gold { color: var(--gold); font-size: 34px; }
+.floater.sum.bump { animation: sumBump .18s ease-out; }
+@keyframes sumIn { from { transform: translate(-50%, 14px) scale(.6); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+@keyframes sumBump { 0% { transform: translate(-50%, 0) scale(1.25); } 100% { transform: translate(-50%, 0) scale(1); } }
+.coinfly { position: fixed; z-index: 40; pointer-events: none; width: 22px; height: 22px; }
+.chip.bump, #resCoins.bump, #flipN.bump { animation: chipBump .3s ease-out; }
+@keyframes chipBump { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+#boostIc { position: absolute; left: 116px; bottom: calc(env(safe-area-inset-bottom) + 22px); display: flex; gap: 4px; pointer-events: none; }
+#boostIc span { font-size: 22px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgba(18,48,110,.7); border: 2px solid #fff; transition: opacity .3s, transform .3s; }
+#boostIc span.off { opacity: .3; transform: scale(.8); filter: grayscale(1); }
+#flipN { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); font-family: var(--disp); font-size: 54px; color: var(--gold); text-shadow: 0 4px 0 var(--ink), 0 0 4px var(--ink); pointer-events: none; }
+#slowWarn { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 132px); transform: translateX(-50%); font-family: var(--disp); font-size: 21px; padding: 6px 16px 8px; border-radius: 16px; background: var(--red); border: 3px solid #fff; white-space: nowrap; animation: slowPulse .7s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes slowPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }
+#gauge.low .fg { stroke: #ff6b6b; } #gauge.low { animation: slowPulse2 .6s ease-in-out infinite alternate; }
+@keyframes slowPulse2 { to { transform: scale(1.08); } }
+#timing.now { border-color: #6ee77a; box-shadow: 0 0 0 4px rgba(110,231,120,.5); }
+#timingNow { position: fixed; right: 66px; top: 59%; z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 4px; animation: nowPulse .25s ease-in-out infinite alternate; }
+#timingNow b { font-family: var(--disp); font-size: 30px; color: #fff; background: var(--green); border: 3px solid #fff; border-radius: 14px; padding: 2px 12px 4px; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+#timingNow span { font-size: 34px; }
+@keyframes nowPulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+#teach { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); z-index: 6; pointer-events: none; text-align: center; }
+#teach p { font-family: var(--disp); font-size: 20px; margin: 6px 0 0; padding: 5px 14px 7px; border-radius: 14px; background: rgba(18,48,110,.78); border: 2px solid #fff; white-space: nowrap; }
+#teach .hand { display: inline-block; font-size: 46px; font-style: normal; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
+#teach.side .hand { animation: handSide 1.1s ease-in-out infinite; }
+#teach.up .hand { animation: handUp .9s ease-in-out infinite; }
+#teach.tackle { left: auto; right: 18px; top: auto; bottom: calc(env(safe-area-inset-bottom) + 124px); transform: none; text-align: right; }
+#teach.tackle .hand { transform: rotate(180deg); animation: handTap .6s ease-in-out infinite alternate; }
+#teach.tackle p { white-space: normal; max-width: 190px; }
+@keyframes handSide { 0%,100% { transform: translateX(-60px); } 50% { transform: translateX(60px); } }
+@keyframes handUp { 0% { transform: translateY(30px); opacity: .3; } 70% { transform: translateY(-30px); opacity: 1; } 100% { transform: translateY(-30px); opacity: 0; } }
+@keyframes handTap { from { transform: rotate(180deg) translateY(0); } to { transform: rotate(180deg) translateY(-10px); } }
+#resMsgs .lvup { position: relative; overflow: hidden; background: linear-gradient(#fff6d6, #ffe08a); border: 3px solid var(--gold-d, #c8901a); border-radius: 14px; padding: 10px 12px; margin: 6px 0; color: var(--ink); animation: popin .35s ease-out; }
+#resMsgs .lvup b { position: relative; z-index: 1; font-family: var(--disp); font-size: 18px; }
+#resMsgs .lvup i { position: absolute; top: -20px; font-style: normal; color: var(--gold); font-size: 16px; animation: starRain 1.6s linear infinite; }
+#resMsgs .lvup i:nth-child(1) { left: 6%; animation-delay: 0s; } #resMsgs .lvup i:nth-child(2) { left: 18%; animation-delay: .5s; }
+#resMsgs .lvup i:nth-child(3) { left: 30%; animation-delay: .2s; } #resMsgs .lvup i:nth-child(4) { left: 44%; animation-delay: .9s; }
+#resMsgs .lvup i:nth-child(5) { left: 57%; animation-delay: .35s; } #resMsgs .lvup i:nth-child(6) { left: 70%; animation-delay: 1.1s; }
+#resMsgs .lvup i:nth-child(7) { left: 82%; animation-delay: .65s; } #resMsgs .lvup i:nth-child(8) { left: 93%; animation-delay: 1.3s; }
+@keyframes starRain { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(90px) rotate(200deg); opacity: 0; } }
+/* m1: hålet mellan knapparna där tomten ska stå – sträcks ut så att kameran kan sikta på det */
+.mmid .mcenter { align-self: stretch; }
+#santaHole { flex: 1; width: 100%; min-height: 40px; pointer-events: none; }
