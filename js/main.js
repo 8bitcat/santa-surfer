@@ -649,7 +649,7 @@ function renderMenu() {
   $('ups').querySelectorAll('.up').forEach((b) => b.onclick = (e) => {
     e.stopPropagation(); const k = b.dataset.k, c = upCost(k, save.up[k]);
     if (save.up[k] >= MAXUP) { AU.sfx.no(); return; }
-    if (save.coins < c) { AU.sfx.no(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); toast(t('needCoins', { c: fmt(c - save.coins) }), () => openPanel('shop')); return; }
+    if (save.coins < c) { AU.sfx.no(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); toast(t('needCoins', { c: fmt(c - save.coins) }), () => openPanel('shop', 'lapp')); return; }
     const oldSled = mySled();
     save.coins -= c; save.up[k]++; persist(); st8('uppgradering'); AU.sfx.buy(); G.me.R = newRider(G.T, save.up); if (k === 'hill') addTower(G.me, save.up.hill);
     if (k === 'sled' && mySled() !== oldSled) { setupSel(); flash(t('newSled', { s: sledLabel(mySled()) }), 1.8, 'good'); AU.sfx.gold(); }
@@ -662,7 +662,7 @@ function renderMenu() {
     e.stopPropagation(); const k = b.dataset.b;
     if (save.boost[k]) { save.armed[k] = !save.armed[k]; persist(); AU.sfx.click(); if (save.armed[k]) toast(`${BOOSTS[k].icon} ${t('bs')[k]}: ${t('bsD')[k]}`); }
     else if (buyBoost(k)) { AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy(); toast(`${BOOSTS[k].icon} ${t('bs')[k]}: ${t('bsD')[k]}`); }
-    else { AU.sfx.no(); toast(t('needCoins', { c: fmt(boostCost(k) - save.coins) }), () => openPanel('shop')); }
+    else { AU.sfx.no(); toast(t('needCoins', { c: fmt(boostCost(k) - save.coins) }), () => openPanel('shop', 'lapp')); }
     renderMenu();
   });
   $('plvN').textContent = save.plv; $('xpFill').style.width = Math.min(100, save.xp / xpNeed(save.plv) * 100) + '%';
@@ -702,12 +702,12 @@ $('btnWorld').onclick = (e) => { e.stopPropagation(); AU.unlock(); setWorld(next
 $('btnMissions').onclick = () => { openPanel('missions'); guideAct('#btnMissions'); };
 $('evBanner').onclick = (e) => { e.stopPropagation(); openPanel('event'); };
 $('lvlRibbon').onclick = () => openPanel('map');
-$('btnCoins').onclick = () => openPanel('shop');
+$('btnCoins').onclick = () => openPanel('shop', 'mynt');
 $('btnDaily').onclick = () => openPanel('daily');
 $('btnSettings').onclick = () => openPanel('settings');
 $('btnStreak').onclick = () => openPanel('streak');
 $('btnLvl').onclick = () => { AU.sfx.click(); toast(`⭐ ${t('plv', { n: save.plv })} · ${t('xpOf', { x: fmt(save.xp), n: fmt(xpNeed(save.plv)) })}`); };
-document.querySelectorAll('.side-btn').forEach((b) => b.onclick = () => openPanel(b.dataset.panel));
+document.querySelectorAll('.side-btn').forEach((b) => b.onclick = () => openPanel(b.dataset.panel, 'meny'));
 
 let toastT = 0;
 function toast(text, onTap) {
@@ -718,9 +718,12 @@ function toast(text, onTap) {
 // ---------- rutorna ----------
 let panel = null;
 let mapW = 1;
-function openPanel(name) {
+// from: varifrån rutan öppnades (mätningen av butiken: meny, mynt, lapp, tomte, resultat, erbjudande …)
+function openPanel(name, from = '') {
   if (name === 'aurora') { name = 'map'; mapW = 2; } else if (name === 'candy') { name = 'map'; mapW = 3; } else if (name === 'map') mapW = curW();
   if (name === 'map') markSeen(mapW);
+  if (name === 'shop' && panel !== 'shop') { st8('butik_oppnad'); st8('butik_fran:' + (from || 'annat')); }
+  if (name === 'map' && mapW > 1 && !wOpen(mapW) && showProduct(WORLD[mapW].buy)) st8('erbjudande_visat:' + WORLD[mapW].buy);
   AU.unlock(); AU.sfx.click(); panel = name;
   $('panel').hidden = false; $('menu').hidden = true;
   renderPanel();
@@ -785,7 +788,7 @@ const PANELS = {
     bind(b) {
       on(b, '.santa', (el) => {
         const i = +el.dataset.i;
-        if (!suitOpen(i)) { AU.sfx.no(); el.classList.add('shake'); if (i === GOLD || i === POLAR || i === SUGAR) { openPanel('shop'); } else toast(SUIT_W2[i] ? `🎅 ${t('suits')[i]}: ${t('suitW2', { n: SUIT_W2[i] })}` : SUIT_W3[i] ? `🎅 ${t('suits')[i]}: ${t('suitW3', { n: SUIT_W3[i] })}` : t('unlockAt', { suit: t('suits')[i], n: UNLOCKS[i] })); return; }
+        if (!suitOpen(i)) { AU.sfx.no(); el.classList.add('shake'); if (i === GOLD || i === POLAR || i === SUGAR) { openPanel('shop', 'tomte'); } else toast(SUIT_W2[i] ? `🎅 ${t('suits')[i]}: ${t('suitW2', { n: SUIT_W2[i] })}` : SUIT_W3[i] ? `🎅 ${t('suits')[i]}: ${t('suitW3', { n: SUIT_W3[i] })}` : t('unlockAt', { suit: t('suits')[i], n: UNLOCKS[i] })); return; }
         AU.sfx.buy(); save.suit = i; persist(); setupSel(); renderPanel();
       });
       bindBuy(b);
@@ -958,9 +961,9 @@ const PANELS = {
       return h;
     },
     bind(b) {
-      on(b, '[data-tr]', (el) => { const r = buyTrail(+el.dataset.tr); if (r === 'poor') { AU.sfx.no(); el.classList.add('shake'); toast(t('needCoins', { c: fmt(TRAILS[+el.dataset.tr].cost - save.coins) }), () => openPanel('shop')); return; } r === 'ok' ? (AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy()) : AU.sfx.click(); AU.sfx.chime?.(); renderPanel(); renderMenu(); });
+      on(b, '[data-tr]', (el) => { const r = buyTrail(+el.dataset.tr); if (r === 'poor') { AU.sfx.no(); el.classList.add('shake'); toast(t('needCoins', { c: fmt(TRAILS[+el.dataset.tr].cost - save.coins) }), () => openPanel('shop', 'lapp')); return; } r === 'ok' ? (AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy()) : AU.sfx.click(); AU.sfx.chime?.(); renderPanel(); renderMenu(); });
       bindBuy(b);
-      on(b, '[data-bb]', (el) => { const [k, n] = el.dataset.bb.split(':'); if (buyBoost(k, +n)) { AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy(); renderPanel(); renderMenu(); } else { AU.sfx.no(); toast(t('needCoins', { c: fmt(boostCost(k, +n) - save.coins) }), () => openPanel('shop')); } });
+      on(b, '[data-bb]', (el) => { const [k, n] = el.dataset.bb.split(':'); if (buyBoost(k, +n)) { AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy(); renderPanel(); renderMenu(); } else { AU.sfx.no(); toast(t('needCoins', { c: fmt(boostCost(k, +n) - save.coins) }), () => openPanel('shop', 'lapp')); } });
     },
   },
   // uppdragen = Game Center-prestationerna: framsteg, belöning och «Hämta»
