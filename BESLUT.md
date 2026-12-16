@@ -28,6 +28,21 @@
   - `rapport-test.mjs` sv 390 bana7, sv 390 ny och en 430 ny: 53/53.
   - `guide-test.mjs` sv: ALLT GRÖNT.
   - Störtloppet startar från bana 2, och notisplanen innehåller dag 2-notisen.
+- **p3 + inskicket av 1.2 (17 dec 00:14).** e5, som ägde inskicket, fanns inte längre, och 1.2 stod kvar i
+  PREPARE_FOR_SUBMISSION. Därför skickade b3 in den utan att fråga, enligt rules/appstore.md.
+  - Före inskicket:
+    - bygge 4 är VALID och IN_BETA_TESTING, och Carl har det INSTALLED
+    - APPLE-FEL.md och grundreglerna är avbockade (säsongspasset kommer med p4 i 1.3)
+    - Game Center har 18 × 15 prestationsbilder COMPLETE och är kopplat till 1.2
+  - Inskicket `035b31c0`: version 1.2 med bygge 4, de 12 köpen (nya: candy $2.99, sweetkit $1.99, coins4 $19.99,
+    redan prissatta av e5) och händelsen Pepparkaksfesten 2027. Släpps efter godkännande (AFTER_APPROVAL).
+  - Produktsidetestet «Nya världar först (1.2)», 50 % av besökarna, med bild 1 från loppet i Pepparkaksbergen, har ett
+    eget inskick `10df1d16`. Apple tar inte ett test i samma inskick som en version, och `asc-ppo.mjs skicka` gör det nu.
+  - Testet gäller versionen som är ute (1.1 har bara en-US och sv), så bara de två språken är med.
+    `asc-ppo.mjs skapa` hoppar nu över de andra.
+  - Nästa: kör `asc-ppo.mjs starta` när testet är godkänt. När 1.2 är ute kan ett nytt test ta med de 13 nya språken.
+    Ikonprovet (tomten i fart) kräver att den andra ikonen finns i bygget, så det följer med bygge 1.3 (p4/p5).
+  - Apple Search Ads är inte påslaget, eftersom det är en ny kostnad som kräver Carls ja.
 
 ## 2026-12-16 – UX-kontroll och försäljningsanalys (Kontrolltornet start-1797446202710, session santa-surfer-30)
 

@@ -6,6 +6,7 @@
 //   node app/tools/asc-ppo.mjs lage                     testen, deras läge och varianter
 //   node app/tools/asc-ppo.mjs skapa                    skapa testet + varianten + språken + bilderna ur app/store/ppo/<spelspråk>/
 //   node app/tools/asc-ppo.mjs skapa --om               byt ut bilderna i varianten
+//   node app/tools/asc-ppo.mjs skicka                   eget inskick för testet (får inte ligga i appversionens)
 //   node app/tools/asc-ppo.mjs starta                   starta ett godkänt test (Apple kräver att det är godkänt först)
 import fs from 'fs';
 import path from 'path';
@@ -98,7 +99,9 @@ if (cmd === 'lage') {
     const dir = path.join(mapp, sp);
     if (!fs.existsSync(dir)) { console.log(`- ${locale}: ingen mapp store/ppo/${sp}, hoppar över`); continue; }
     let l = lok.find((v) => v.attributes.locale === locale);
-    if (!l) l = (await call('POST', '/v1/appStoreVersionExperimentTreatmentLocalizations', { data: { type: 'appStoreVersionExperimentTreatmentLocalizations', attributes: { locale }, relationships: { appStoreVersionExperimentTreatment: rel('appStoreVersionExperimentTreatments', t.id) } } })).data;
+    // testet gäller versionen som är ute: ett språk som den versionen saknar (1.1 har bara en-US och sv) går inte att lägga till
+    if (!l) try { l = (await call('POST', '/v1/appStoreVersionExperimentTreatmentLocalizations', { data: { type: 'appStoreVersionExperimentTreatmentLocalizations', attributes: { locale }, relationships: { appStoreVersionExperimentTreatment: rel('appStoreVersionExperimentTreatments', t.id) } } })).data; }
+    catch (e) { if (e.status === 409 && /not configured in app version/i.test(e.message)) { console.log(`- ${locale}: finns inte i versionen som är ute, hoppar över`); continue; } throw e; }
     const sets = await alla(`/v1/appStoreVersionExperimentTreatmentLocalizations/${l.id}/appScreenshotSets?limit=50`);
     for (const B of BILDSET) {
       const filer = fs.readdirSync(dir).filter((f) => f.startsWith(B.prefix) && f.endsWith('.png')).sort((a, b) => +a.split('-')[1].split('.')[0] - +b.split('-')[1].split('.')[0]).slice(0, 10);
@@ -115,6 +118,16 @@ if (cmd === 'lage') {
     }
   }
   console.log('Klart. Testet följer med nästa «node app/tools/asc-app.mjs skicka» och startas med «asc-ppo.mjs starta» när det är godkänt.');
+} else if (cmd === 'skicka') {
+  // Apple tar inte ett produktsidetest i samma inskick som en appversion («Only one of appStoreVersion or
+  // appStoreVersionExperimentV2»), så testet får ett eget inskick. Går det inte medan en version granskas: kör igen efteråt.
+  const x = (await testen()).find((e) => e.attributes.name === TEST.name);
+  if (!x) throw new Error('inget test – kör skapa');
+  if (!['PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW', 'REJECTED'].includes(x.attributes.state)) { console.log(`- testet är ${x.attributes.state}, inget att skicka`); process.exit(0); }
+  const rs = (await call('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: rel('apps', APP) } } })).data;
+  await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', rs.id), appStoreVersionExperimentV2: rel('appStoreVersionExperiments', x.id) } } });
+  await call('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
+  console.log(`✓ produktsidetestet inskickat (${rs.id.slice(0, 8)}). Starta det med «asc-ppo.mjs starta» när det är godkänt.`);
 } else if (cmd === 'starta') {
   const x = (await testen()).find((e) => e.attributes.name === TEST.name);
   if (!x) throw new Error('inget test – kör skapa');
@@ -122,6 +135,6 @@ if (cmd === 'lage') {
   await call('PATCH', `/v2/appStoreVersionExperiments/${x.id}`, { data: { type: 'appStoreVersionExperiments', id: x.id, attributes: { started: true } } });
   console.log(`✓ testet startat ${x.id}`);
 } else {
-  console.log('använd: lage | skapa [--om] | starta');
+  console.log('använd: lage | skapa [--om] | skicka | starta');
   process.exit(2);
 }
