@@ -1,0 +1,40 @@
+// Provspelning av s2 (spökåk): två lopp på bana 1 – det första sparar ditt bästa, det andra visar spöket.
+//   node tools/ghost-test.mjs [sv|en]      (servern: node tools/serve.mjs 8964)
+import { createRequire } from 'node:module';
+const require = createRequire('D:/GamesProjects/sifferkriget/tools/_npm/');
+const { chromium } = require('playwright');
+const lang = process.argv[2] || 'sv';
+const b = await chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
+const ok = [], bad = [], errs = []; const check = (c, m) => (c ? ok : bad).push(m);
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', 1); localStorage.clear(); localStorage.setItem('santasurfer.save', JSON.stringify({ level: 2, sel: 1, coins: 0, races: 6, hints: { guide: 1, steer: 1, flip: 1, tackle: 1 } })); } window.__h = []; let real; Object.defineProperty(window, 'stats8', { configurable: true, get: () => real, set: (v) => { real = { ...v, h: (n) => window.__h.push(n) }; } }); });
+await p.goto(`http://localhost:8964/?lang=${lang}&api=http://127.0.0.1:1`);
+await p.waitForSelector('#menu:not([hidden]), #panel:not([hidden])'); await p.waitForTimeout(1500);
+if (!(await p.locator('#panel').isHidden())) await p.click('#panelClose');
+const race = async (n) => {
+  await p.click('#btnPlay', { force: true });
+  await p.waitForFunction(() => window.__ss.G.mode === 'run', null, { timeout: 20000 });
+  await p.evaluate((n) => { const G = window.__ss.G; window.__push = setInterval(() => { const R = G.me.R; if (G.mode === 'run' && !R.air) R.v = Math.max(R.v, n === 1 ? 18 : 20); }, 50); }, n);
+  await p.waitForTimeout(3000);
+  await p.screenshot({ path: `D:/GamesProjects/santa-surfer/shots/g-lopp${n}.png` });
+  const vis = await p.evaluate(() => (window.__ss.G.ghosts || []).map((g) => g.m.root.visible));
+  await p.waitForFunction(() => window.__ss.G.mode === 'end', null, { timeout: 90000 });
+  await p.evaluate(() => clearInterval(window.__push));
+  await p.waitForFunction(() => !document.getElementById('results').hidden, null, { timeout: 10000 }); await p.waitForTimeout(1500);
+  await p.screenshot({ path: `D:/GamesProjects/santa-surfer/shots/g-res${n}.png` });
+  return { vis, msgs: await p.evaluate(() => document.getElementById('resMsgs').innerText), ft: await p.evaluate(() => window.__ss.G.me.R.finishT) };
+};
+const r1 = await race(1);
+const stored = await p.evaluate(() => JSON.parse(localStorage.getItem('santasurfer.spok') || '{}'));
+check(r1.vis.length === 0, 'lopp 1: inget spöke');
+check(stored.t1 && Math.abs(stored.t1.tid - r1.ft) < 0.05 && stored.t1.d.length > 50, `lopp 1: ditt bästa sparat (${stored.t1?.tid} s, ${stored.t1?.d.length} tecken)`);
+await p.click('#btnAgain'); await p.waitForTimeout(800);
+const r2 = await race(2);
+check(r2.vis.length === 1 && r2.vis[0], 'lopp 2: spöket syns');
+check(r2.ft < r1.ft ? /👻/.test(r2.msgs) : true, `lopp 2: ${r2.ft.toFixed(1)} s mot ${r1.ft.toFixed(1)} s, resultatet: ${r2.msgs.replace(/\n/g, ' | ').slice(0, 120)}`);
+const h = await p.evaluate(() => window.__h);
+check(h.includes('spok_visat'), 'mätning: spok_visat');
+for (const x of ok) console.log('✓', x); for (const x of bad) console.log('✗', x);
+console.log(`${ok.length} gröna, ${bad.length} röda`); if (errs.length) console.log('FEL:', errs.join(' | '));
+await b.close();

@@ -133,6 +133,31 @@ try {
   await api('/forsta-vinst', { hemlig: C.h });
   ok((await api('/brevlada', { hemlig: A.h })).j.saker?.length === 0, 'en gång: andra /forsta-vinst och en ovärvad spelare ger inget');
 
+  // ---------- spökåk (s2) ----------
+  console.log('\n— Spökåk');
+  const sd = '1,2,3,4,a,-b,c,d';
+  r = await api('/spok/spara', { hemlig: A.h, bana: 't7', tid: 40, data: sd });
+  ok(r.status === 200 && r.j.sparad === true && r.j.forbi === 0, 'A sparar sitt spöke på bana 7 (40 s)');
+  r = await api('/spok/spara', { hemlig: A.h, bana: 't7', tid: 45, data: sd });
+  ok(r.status === 200 && r.j.sparad === false && r.j.basta === 40, 'sämre tid sparas inte');
+  r = await api('/spok/spara', { hemlig: B.h, bana: 't7', tid: 42, data: sd });
+  ok(r.status === 200 && r.j.sparad && r.j.forbi === 0, 'B sparar 42 s (A är snabbare, ingen notis)');
+  r = await api('/spok/hamta', { hemlig: B.h, bana: 't7', min: 42 });
+  ok(r.j.spok?.kod === A.kod && r.j.spok.tid === 40 && r.j.spok.data === sd && r.j.antal === 1, `B hämtar vännen före sig: ${r.j.spok?.namn} ${r.j.spok?.tid} s`);
+  await nyToken(A);
+  r = await api('/spok/spara', { hemlig: B.h, bana: 't7', tid: 38, data: sd, vanta: true });
+  ok(r.status === 200 && r.j.forbi === 1 && (natt ? !r.j.push : r.j.push?.length === 1 && r.j.push[0].typ === 'spok' && appleSvarade(r.j.push)), `B slår A:s tid (38 s), notis till A: ${pushText(r.j.push)}`);
+  r = await api('/spok/spara', { hemlig: B.h, bana: 't7', tid: 37, data: sd, vanta: true });
+  ok(r.status === 200 && r.j.forbi === 0 && !r.j.push, 'B förbättrar igen: A redan passerad, ingen ny notis');
+  r = await api('/spok/hamta', { hemlig: A.h, bana: 't7', min: 40 });
+  ok(r.j.spok?.kod === B.kod && r.j.spok.tid === 37, 'A hämtar B (37 s)');
+  r = await api('/spok/hamta', { hemlig: C.h, bana: 't7' });
+  ok(r.j.spok?.kod === A.kod && r.j.antal === 1, 'C ser bara sina vänners spöken (A, inte B)');
+  ok((await api('/spok/hamta', { hemlig: A.h, bana: 'w2:3' })).j.spok === null, 'ingen vän på glaciärbana 3 → spok null');
+  ok((await api('/spok/spara', { hemlig: A.h, bana: 'x', tid: 40, data: sd })).status === 400, 'ogiltig bana → 400');
+  ok((await api('/spok/spara', { hemlig: A.h, bana: 't8', tid: 40, data: 'A<B' })).status === 400, 'ogiltigt spöke → 400');
+  ok((await api('/spok/spara', { hemlig: A.h, bana: 't8', tid: 2, data: sd })).status === 400, 'orimlig tid → 400');
+
   // ---------- ta bort vän ----------
   console.log('\n— Ta bort vän');
   r = await api('/van/ta-bort', { hemlig: A.h, kod: C.kod });

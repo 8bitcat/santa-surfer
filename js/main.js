@@ -22,6 +22,7 @@ import { save, persist, UNLOCKS, GOLD, suitOpen, coinMul, PRODUCTS, dailyState, 
 import { buy, restore, canBuy, priceText, startShop, showProduct } from './shop.js';
 import { startNotify, askOnce, friendPush, notifyApp } from './notify.js';
 import * as FR from './friends.js';
+import * as GH from './ghost.js';
 import { happyMoment } from './rate.js';
 import { startaAppuppdatering } from './appupdate.js';
 
@@ -102,7 +103,43 @@ function makeModel(suit, name, me, sled = 0, char = '') {
   if (!me && name) { m.tag = MD.nameTag(name); m.tag.position.y = m.tagY ?? 2.6; m.root.add(m.tag); }
   return m;
 }
-function clearRiders() { for (const r of G.riders) { scene.remove(r.m.root); if (r.tower) scene.remove(r.tower.group); } G.riders = []; G.me = null; }
+function clearRiders() { for (const r of G.riders) { scene.remove(r.m.root); if (r.tower) scene.remove(r.tower.group); } G.riders = []; G.me = null; clearGhosts(); }
+// ---------- s2: spökåk mot ditt bästa och mot vänner ----------
+const ghostKey = () => (G.dh || G.gp || G.online ? null : G.wn ? `w${G.wn}:${G.wl}` : `t${G.L}`);
+function clearGhosts() { for (const g of G.ghosts || []) scene.remove(g.m.root); G.ghosts = []; G.ghostF = null; G.ghostTok = (G.ghostTok || 0) + 1; }
+function addGhost(frames, tid, who, name, suit) {
+  if (!frames.length) return null;
+  const m = MD.santa(MD.SUITS[suit % MD.SUITS.length], who === 'me' ? mySled() : 3); scene.add(m.root); m.root.visible = false;
+  const g = GH.makeGhost(m, MD.nameTag('👻 ' + name, '#cfeaff'), frames, tid, who); G.ghosts.push(g); return g;
+}
+function setupGhosts() {
+  clearGhosts(); const key = ghostKey(); if (!key) return;
+  GH.recStart(); G.recKey = key;
+  if (save.ghostOff) return;
+  const own = GH.bestOf(key, G.T);
+  if (own) { addGhost(GH.decode(own.d), own.tid, 'me', t('ghostMe'), save.suit); st8('spok_visat'); }
+  const tok = G.ghostTok, T = G.T;
+  FR.spokHamta(key, own?.tid || 0).then((j) => {
+    if (!j?.spok || tok !== G.ghostTok || G.T !== T || !(G.mode === 'intro' || G.mode === 'drop' || G.mode === 'run')) return;
+    const fr = GH.decode(j.spok.data); if (Math.abs((fr[fr.length - 1]?.[0] || 0) - T.len) > 40) return;   // annan bana (ändrad sedan)
+    G.ghostF = addGhost(fr, j.spok.tid, 'van', j.spok.namn, 3 + (j.spok.kod.charCodeAt(0) % 4)); if (G.ghostF) { G.ghostF.name = j.spok.namn; st8('spok_van_visat'); }
+  }).catch(() => {});
+}
+function placeGhosts() {
+  for (const g of G.ghosts || []) {
+    const on = (G.mode === 'run' || G.mode === 'end') && !G.me.drop;
+    g.m.root.visible = on; if (!on) continue;
+    GH.placeGhost(g, G.T, G.me.R.t, yawAt);
+    if (g.m.root.position.distanceTo(camera.position) < 3.5) g.m.root.visible = false;
+  }
+}
+function ghostsAfter(fin, msgs) {                     // i mål: nytt bästa sparas (och skickas till vännerna)
+  const key = G.recKey, R = G.me.R; G.recKey = null; if (!fin || !key || key !== ghostKey()) return;
+  const tid = R.finishT, old = GH.keepBest(key, G.T, tid);
+  if (old > 0) { msgs.push(t('ghostBeat', { t: (old - tid).toFixed(1) })); st8('spok_slagen'); }
+  if (G.ghostF && tid < G.ghostF.tid) { msgs.push(t('ghostFriendBeat', { n: G.ghostF.name })); st8('spok_van_slagen'); }
+  if (old !== null) { const b = GH.bestOf(key, G.T); if (b) FR.spokSpara(key, b.tid, b.d).catch?.(() => {}); }
+}
 function addTower(r, lvl) {
   if (r.tower) scene.remove(r.tower.group);
   r.hill = lvl; r.tower = MD.startTower(towerH(lvl));
@@ -241,7 +278,7 @@ function readInput() {
 const PERFECT = 0.8;                                   // från den här delen av nedfarten räknas trycket som perfekt
 const dropTime = (r) => 1.1 + r.tower.H / 45;
 function startDrop() {
-  G.mode = 'drop'; G.t = 0; G.tapped = false; resetRaceFx();
+  G.mode = 'drop'; G.t = 0; G.tapped = false; resetRaceFx(); setupGhosts();
   for (const r of G.riders) if (r.kind !== 'net') r.drop = { u: 0, t: 0, perfect: r.kind === 'bot' ? r.rnd() < r.skill * 0.75 : false };
   $('timing').hidden = false; AU.sfx.launch();
   if (save.races < 3 && !G.online) { const tip = $('timingTip'); tip.textContent = t('timingTip') + ' 👉'; tip.hidden = false; }
@@ -565,7 +602,7 @@ function endRace() {
   if (!wasOpen3 && w3Open()) { msgs.push(t('w3Opened')); AU.sfx.unlock?.(); happy = happy || 'world'; st8('pepparkaka_oppnad'); }
   save.hints.steer = 1; save.races++; if (place === 1 && n > 1 && fin) save.wins++;
   const sk = streakRace(); if (sk.bonus) { msgs.push(t('streakMile', { n: sk.n, c: fmt(sk.bonus) })); happy = happy || 'streak'; } else if (sk.up && sk.n >= 2) msgs.push(t('streakUp', { n: sk.n }));
-  rivalsAfter(fin, list, msgs); xpAfter(fin, place, n, msgs); afterRace(fin, place, n, msgs);
+  rivalsAfter(fin, list, msgs); xpAfter(fin, place, n, msgs); afterRace(fin, place, n, msgs); ghostsAfter(fin, msgs);
   persist();
   if (happy === 'win' && save.wins === 1) FR.firstWin?.();          // värvningen: den som bjöd in får 500 mynt
   if (save.races === 1) st8('intro_klar');                          // första loppet åkt (styrtipset är avklarat)
@@ -1391,7 +1428,8 @@ function pauseRace() {
 }
 function renderPauseToggles() {
   const sw = (id, v, label) => `<div class="toggle"><span>${label}</span><button class="sw ${v ? 'on' : ''}" id="${id}" aria-pressed="${v}"></button></div>`;
-  const el = $('pToggles'); el.innerHTML = sw('pSound', !save.mute, '🔊 ' + t('sound')) + sw('pMusic', !save.musicOff, '🎵 ' + t('music'));
+  const el = $('pToggles'); el.innerHTML = sw('pSound', !save.mute, '🔊 ' + t('sound')) + sw('pMusic', !save.musicOff, '🎵 ' + t('music')) + (ghostKey() ? sw('pGhost', !save.ghostOff, '👻 ' + t('ghostToggle')) : '');
+  el.querySelector('#pGhost')?.addEventListener('click', () => { save.ghostOff = !save.ghostOff; persist(); for (const g of G.ghosts || []) g.m.root.visible = false; if (save.ghostOff) { for (const g of G.ghosts) scene.remove(g.m.root); G.ghosts = []; G.ghostF = null; } renderPauseToggles(); });
   el.querySelector('#pSound').onclick = () => { save.mute = !save.mute; AU.setMuted(save.mute); persist(); renderPauseToggles(); };
   el.querySelector('#pMusic').onclick = () => { save.musicOff = !save.musicOff; AU.setMusicMuted?.(save.musicOff); persist(); renderPauseToggles(); };
 }
@@ -1553,7 +1591,7 @@ function frame(now) {
     }
     if (G.gp) gpCatchUp();
     if (G.mode === 'run' && G.me.R.done) endRace();
-    if (G.mode === 'run') { hud(); hud2(dt); }
+    if (G.mode === 'run') { hud(); hud2(dt); if (G.recKey && !G.me.R.done) GH.recStep(G.T, G.me.R); }
     AU.wind(G.me.R.v, G.me.R.air);
     AU.drift?.(G.me.R.air ? 0 : Math.min(1, Math.abs(G.me.R.drift) * 1.6 * Math.min(1, G.me.R.v / 15)));
     { const gl = save.up.trail || 0; AU.sparkle?.(G.mode === 'run' && gl > 0 ? Math.min(0.6, 0.15 + gl * 0.02) : 0); AU.airglide?.(G.me.R.air && gl > 0 ? Math.min(1, 0.3 + gl * 0.03) : 0); }
@@ -1569,7 +1607,7 @@ function frame(now) {
   $('btnPause').hidden = !(G.mode === 'run' || G.mode === 'drop' || G.mode === 'count') || G.paused;
   if (G.paused) { AU.wind(0, false); AU.drift?.(0); AU.chug?.(0); AU.sparkle?.(0); AU.airglide?.(0); }
   if (G.mode === 'run') { const cd = Math.max(0, G.me.R.tackleCD) / 1.4; $('tackleCD').style.transform = `scaleY(${cd})`; $('btnTackle').classList.toggle('cool', cd > 0); }
-  placeModels(dt); updateTrail();
+  placeModels(dt); placeGhosts(); updateTrail();
   camFollow(dt);
   G.world.update(dt, G.t, G.me.R.s, G.mode === 'run' || G.mode === 'end' ? G.me.R.t : G.t, smoke, G.mode === 'run' && G.me.R.magnet > 0 ? { p: G.me.m.root.position, r: G.me.R.magnet } : null);
   raceFx(dt);
@@ -1595,6 +1633,11 @@ function openFromNotice(d = {}) {
   else if (d.open === 'aurora') openPanel('aurora');
   else if (d.open === 'candy') openPanel('candy');
   else if (d.open === 'downhill') openPanel('downhill');
+  else if (d.open === 'spok' && d.bana) {                          // s2: «X slog din tid på bana 7» – banan väljs, KÖR! tar revansch
+    const m = String(d.bana).match(/^t(\d+)$/), w = String(d.bana).match(/^w([23]):(\d+)$/);
+    if (m && +m[1] <= save.level) { save.sel = +m[1]; save.world = 1; persist(); toMenu(+m[1]); }
+    else if (w && wsave(+w[1]).level >= +w[2]) { const W = wsave(+w[1]); W.sel = +w[2]; save.world = +w[1]; persist(); toMenu(); }
+  }
   else if (d.open === 'event' && eventState()) openPanel('event');
   else if (d.open === 'play' && !streakState().today) openPanel('streak');
 }

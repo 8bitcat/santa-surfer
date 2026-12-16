@@ -53,6 +53,19 @@ Förtydliganden:
 - 400 vid ogiltigt `id`, saknad text eller `minDagar` utanför 0–365.
 - Finns inte (fanns i Knuffrakan): `/lopp` (vänstreak) → 404.
 
+## Spökåk (`/spok/*`, rapportens s2)
+
+Ett spöke = en inspelning av ett lopp (`js/ghost.js`: base36-delta, 4 tal per 0,1 s). Banan heter `t<nivå>` (värld 1)
+eller `w2:<nivå>` / `w3:<nivå>`. Störtlopp, Grand Prix och nätlopp har inga spöken.
+
+- `POST /spok/spara {hemlig, bana, tid, data}` – sparar bara om `tid` (sekunder, 5–900) är bättre än spelarens förra
+  på banan. `data` högst 30 000 tecken. Vänner som just blev omkörda får push `{typ:'spok', bana}` («Carl slog din tid
+  på Bana 3 👻 Ta tillbaka den!», data `{open:'spok', bana}`), högst en per par och dag (`sparr` typ `spok`) och aldrig
+  21–08. Svar `{sparad:true, forbi:<antal omkörda vänner>}`, eller `{sparad:false, basta}` om det gamla var bättre.
+- `POST /spok/hamta {hemlig, bana, min?}` – vännen som ligger närmast före `min` (din bästa tid), annars den snabbaste.
+  Svar `{spok:{kod, namn, tid, data} | null, antal}`.
+- 400 vid ogiltig bana, tid eller data. `/test/stada` tar också bort testspelarnas spöken.
+
 ## Relä för rummen (oförändrat, `js/net.js`)
 
 `wss://santasurfer.8bitcat.io/rum/ABCD?namn=Carl` (fyra versaler A–Z). En Durable Object per rumskod, högst 8 spelare

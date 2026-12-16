@@ -109,3 +109,6 @@ export const pushToken = (token, lang = 'sv') => api('/token', { token: token ||
 export const friend = (code) => V.friends.find((v) => v.kod === code);
 // länk som öppnar rummet (appen via ?rum=, annars webbspelet) och lägger till avsändaren som vän / värvar
 export const inviteLink = (room) => `https://8bitcat.github.io/santa-surfer/?${room ? 'rum=' + encodeURIComponent(cleanCode(room)) + '&' : ''}van=${V.code || ''}`;
+// s2: spökåk – ditt bästa lopp på en bana till servern, och den vän som ligger närmast före dig (eller snabbast)
+export const spokSpara = (bana, tid, data) => (V.code ? api('/spok/spara', { bana, tid, data }, 10000) : Promise.resolve(null));
+export const spokHamta = (bana, min = 0) => (V.code ? api('/spok/hamta', { bana, min }, 4000) : Promise.resolve(null));
