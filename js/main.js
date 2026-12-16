@@ -194,7 +194,7 @@ function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t2 =
 const inp = { steer: 0, flip: 0, keys: new Set(), ptr: null, tackle: 0 };
 // tackla: knappen nere till höger (eller Shift/E). Riktning: mot närmaste åkare bredvid, annars åt det håll man styr.
 function tacklePress() {
-  if (G.mode !== 'run' || G.gp || G.me.R.tackleCD > 0) return;
+  if (G.mode !== 'run' || G.paused || G.gp || G.me.R.tackleCD > 0) return;
   const R = G.me.R; let best = null, bd = 9;
   for (const o of G.riders) { if (o === G.me) continue; const d = Math.abs(o.R.s - R.s) + Math.abs(o.R.dx - R.dx) * 0.5; if (Math.abs(o.R.s - R.s) < 5 && Math.abs(o.R.dx - R.dx) < 7 && d < bd) { bd = d; best = o; } }
   inp.tackle = best ? (Math.sign(best.R.dx - R.dx) || 1) : (Math.sign(readInput().steer) || (R.dx > 0 ? -1 : 1));
@@ -204,6 +204,7 @@ const joy = $('joy'), knob = $('knob');
 canvas.addEventListener('pointerdown', (e) => {
   AU.unlock();
   if (G.mode === 'menu') return;                        // u1: ett tryck på himlen startade loppet av misstag
+  if (G.paused) return;
   if (G.mode === 'drop') { timingTap(); return; }
   if (G.mode !== 'run') return;
   inp.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -239,10 +240,11 @@ function startDrop() {
   G.mode = 'drop'; G.t = 0; G.tapped = false;
   for (const r of G.riders) if (r.kind !== 'net') r.drop = { u: 0, t: 0, perfect: r.kind === 'bot' ? r.rnd() < r.skill * 0.75 : false };
   $('timing').hidden = false; AU.sfx.launch();
+  if (save.races < 3 && !G.online) { const tip = $('timingTip'); tip.textContent = t('timingTip'); tip.hidden = false; }
 }
-function startSolo() {
+function startSolo(again = null) {
   if (G.mode !== 'menu' || G.online || panel) return;
-  G.boosts = useBoosts();
+  G.boosts = again || useBoosts(); G.boostsTaken = [...G.boosts];
   showMenu(false); startDrop(); AU.music?.('race');
   if (G.rivalR) setTimeout(() => { if (G.mode === 'drop' || G.mode === 'run') flash(t('rival', { n: G.rivalR.name }), 1.6, 'boost'); }, 300);
   if (G.dh) AU.sfx.horn?.();
@@ -257,7 +259,7 @@ function applyBoosts(R) {
   G.boosts = [];
 }
 function timingTap() {
-  if (G.tapped || !G.me.drop) return; G.tapped = true;
+  if (G.paused || G.tapped || !G.me.drop) return; G.tapped = true;
   const ok = G.me.drop.u >= PERFECT; G.me.drop.perfect = ok;
   $('timing').classList.add(ok ? 'hit' : 'miss');
   if (ok) { flash(t('perfect'), 1.0, 'good'); AU.sfx.flip(1); } else { flash(t('early'), 0.8, 'bad'); AU.sfx.no(); }
@@ -269,7 +271,7 @@ function updateDrops(dt) {
     d.t += dt; d.u = Math.min(1, (d.t / dropTime(r)) ** 2);
     if (d.u >= 1) {
       launch(r.R, d.perfect); r.drop = null;
-      if (r === G.me) { G.mode = 'run'; G.t = 0; $('timing').hidden = true; $('timing').className = ''; if (!save.hints.steer) flash(t('steerHint'), 2.2); applyBoosts(r.R); G.passSign = new Map(); }
+      if (r === G.me) { G.mode = 'run'; G.t = 0; $('timing').hidden = true; $('timing').className = ''; $('timingTip').hidden = true; if (!save.hints.steer) flash(t('steerHint'), 2.2); applyBoosts(r.R); G.passSign = new Map(); }
       if (r.rival) AU.say?.(voiceOf(r), 'start', { force: true });
     }
     else all = false;
@@ -1253,13 +1255,45 @@ function tackleFx(win, lose, dir) {
 }
 const smoke = (at, kind) => spray.emit(at, { x: 0, y: 3.2, z: 0 }, kind === 'smoke' ? 0xdfe6ee : 0xffffff, 1.2, -1.5);
 
+// ---------- paus (u2): ⏸ uppe till vänster, och själv när appen går i bakgrunden ----------
+// I ett rum med vänner fortsätter loppet (de andra åker vidare); där kan man bara lämna.
+function pauseRace() {
+  if (G.paused || !(G.mode === 'run' || G.mode === 'drop' || G.mode === 'count')) return;
+  if (!G.online) G.paused = true;
+  inp.ptr = null; inp.steer = 0; inp.flip = 0; joy.hidden = true;
+  $('pRestart').hidden = !!G.online; $('pResume').hidden = false;
+  renderPauseToggles(); $('pause').hidden = false; AU.sfx.click?.(); st8('paus');
+}
+function renderPauseToggles() {
+  const sw = (id, v, label) => `<div class="toggle"><span>${label}</span><button class="sw ${v ? 'on' : ''}" id="${id}" aria-pressed="${v}"></button></div>`;
+  const el = $('pToggles'); el.innerHTML = sw('pSound', !save.mute, '🔊 ' + t('sound')) + sw('pMusic', !save.musicOff, '🎵 ' + t('music'));
+  el.querySelector('#pSound').onclick = () => { save.mute = !save.mute; AU.setMuted(save.mute); persist(); renderPauseToggles(); };
+  el.querySelector('#pMusic').onclick = () => { save.musicOff = !save.musicOff; AU.setMusicMuted?.(save.musicOff); persist(); renderPauseToggles(); };
+}
+function resumeRace() { $('pause').hidden = true; G.paused = false; last = performance.now(); AU.sfx.click?.(); }
+$('btnPause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); AU.unlock(); pauseRace(); });
+$('pResume').onclick = resumeRace;
+$('pRestart').onclick = () => {
+  $('pause').hidden = true; G.paused = false; AU.sfx.click?.(); st8('paus_om');
+  $('timing').hidden = true; $('timing').className = ''; $('timingTip').hidden = true;
+  if (G.gp) return startGP();
+  const again = G.boostsTaken || []; if (G.dh) { closePanelQuiet(); hideResults(); setupLevel(dhLevel(), { dh: true }); G.mode = 'menu'; return startSolo(again); }
+  toMenu(G.L, G.wl, G.wn); startSolo(again);
+};
+$('pLeave').onclick = () => {
+  $('pause').hidden = true; G.paused = false; AU.sfx.click?.(); st8('lopp_lamnat');
+  $('timing').hidden = true; $('timing').className = ''; $('timingTip').hidden = true;
+  if (G.online) leaveRoom(); toMenu();
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseRace(); });
+
 // ---------- huvudloopen ----------
 let last = performance.now(), netT = 0;
 const SNABB = Math.min(8, +(new URLSearchParams(location.search).get('snabb') || 1)) || 1;   // provspelningen: ?snabb=6 spolar fysiken
 const STEP = 1 / 120;
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = Math.min(0.05, (now - last) / 1000) * SNABB; last = now; G.t += dt;
+  let dt = Math.min(0.05, (now - last) / 1000) * SNABB; last = now; if (G.paused) dt = 0; G.t += dt;
   if (G.mode === 'count') {
     G.count -= dt; const n = Math.ceil(G.count);
     if (n !== G.lastCount && n >= 0) { G.lastCount = n; if (n > 0) { flash(String(n), 0.8, 'count'); AU.sfx.count(false); } }
@@ -1312,7 +1346,9 @@ function frame(now) {
       if (G.gp && G.mode === 'end' && !$('results').hidden && (G.resT = (G.resT || 0) + 1) % 10 === 0) showResults(true);   // vännernas och fältets tider kommer in efter hand
     }
   } else { AU.wind(0, false); AU.drift?.(0); AU.chug?.(0); AU.sparkle?.(0); AU.airglide?.(0); }
-  $('btnTackle').hidden = G.mode !== 'run' || G.gp; if (!G.gp || G.mode !== 'run') $('cuTag').hidden = true;
+  $('btnTackle').hidden = G.mode !== 'run' || G.gp || G.paused; if (!G.gp || G.mode !== 'run') $('cuTag').hidden = true;
+  $('btnPause').hidden = !(G.mode === 'run' || G.mode === 'drop' || G.mode === 'count') || G.paused;
+  if (G.paused) { AU.wind(0, false); AU.drift?.(0); AU.chug?.(0); AU.sparkle?.(0); AU.airglide?.(0); }
   if (G.mode === 'run') { const cd = Math.max(0, G.me.R.tackleCD) / 1.4; $('tackleCD').style.transform = `scaleY(${cd})`; $('btnTackle').classList.toggle('cool', cd > 0); }
   placeModels(dt); updateTrail();
   camFollow(dt);

@@ -471,3 +471,18 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .bchip small { white-space: nowrap; font-family: var(--disp); font-size: 12px; }
 .bchip { flex: 0 1 auto; max-width: none; }
 .bchip .bn { overflow: visible; }
+
+/* u2: paus i loppet */
+#btnPause { position: fixed; left: 12px; top: calc(env(safe-area-inset-top) + 56px); z-index: 7; width: 46px; height: 46px; border-radius: 14px; font-size: 22px; line-height: 1;
+  background: linear-gradient(#fff, var(--ice2)); border: 3px solid var(--iceb); box-shadow: 0 4px 0 var(--blue-d); color: var(--ink); display: grid; place-items: center; }
+#btnPause:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--blue-d); }
+#pause { z-index: 30; }
+.pausef { gap: 12px; display: grid; }
+.pausef > .btn { width: 100%; }
+#pLeave { justify-self: center; min-width: 60%; }
+/* första loppen: vad man ska göra i starttornet, bredvid stapeln */
+#timingTip { position: fixed; right: 70px; top: 38%; max-width: 170px; z-index: 5; pointer-events: none; font-family: var(--disp); font-size: 18px; line-height: 1.15; text-align: right;
+  background: rgba(18,48,110,.82); border: 3px solid #fff; border-radius: 16px; padding: 8px 12px; letter-spacing: .3px; text-shadow: 0 2px 0 rgba(0,0,0,.25); animation: popin .25s; }
+#timingTip::after { content: ''; position: absolute; right: -12px; top: 50%; margin-top: -9px; border: 9px solid transparent; border-left-color: #fff; border-right: 0; }
+#menu .hint { display: none; }
+#pLeave { color: var(--ink); text-shadow: none; }
