@@ -184,6 +184,12 @@
   ikonen AppIcon-Fart för produktsidetestet (p3, `ALT_IKONER=AppIcon-Fart` till bygg.sh; paketera.sh rör bara accord när
   variabeln är satt), topplistan Dagens lavin kopplas med `asc-gamecenter.mjs koppla 1.3`, och nyheterna på 15 språk i
   `app/store/nytt-1.3.md`. Inskicket väntar tills 1.2 inte längre ligger i granskning (WAITING_FOR_REVIEW 17 dec 05:40).
+  - **Bygge 1.3 (5) VALID 17 dec 06:16** (job-000206, `ALT_IKONER=AppIcon-Fart`), IN_BETA_TESTING, Carl INSTALLED.
+    Ipa:n har CFBundleAlternateIcons AppIcon-Fart, URL-schemat santasurfer och Share/Filesystem.
+  - Nyheterna och granskningsnoterna för 1.3 ligger i `appstore*.md` och `sprak/*.md` (commit ab8a37f).
+  - **Rekommenderat val: `pass2` följer inte med 1.3** (`asc-app.mjs skicka --utan pass2`). Guldstegen för Vinterspelen
+    syns i spelet först 7 feb, så granskaren skulle inte hitta köpet. Det skickas för sig när säsongen börjar.
+  - Ikonprovet kan skapas först när 1.3 är ute (Apple kräver att den andra ikonen finns i versionen som är ute).
 
 ## 2026-12-16 – UX-kontroll och försäljningsanalys (Kontrolltornet start-1797446202710, session santa-surfer-30)
 

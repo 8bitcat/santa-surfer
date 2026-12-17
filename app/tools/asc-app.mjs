@@ -10,7 +10,7 @@
 //   node app/tools/asc-app.mjs bygge       koppla senaste bygget i ASC till versionen
 //   node app/tools/asc-app.mjs film <fil>  skärminspelning till App Review (krävs för nya appar, se APPSTORE-AUTOMATION.md)
 //   node app/tools/asc-app.mjs allt        info + version + bilder + granskning + pris (+ bygge om det finns)
-//   node app/tools/asc-app.mjs skicka      Add for Review (version + köpen i samma inskick) – körs BARA när Carl sagt till
+//   node app/tools/asc-app.mjs skicka [--utan pass2]   Add for Review (version + köpen i samma inskick; --utan håller köp utanför)
 //   node app/tools/asc-app.mjs nyversion --version 1.1   ny version när den förra är ute
 //   node app/tools/asc-app.mjs slapp       släpp en godkänd version – BARA när Carl sagt till
 import fs from 'fs';
@@ -288,7 +288,10 @@ async function skicka() {
   //    inAppPurchaseVersion). Det är så första köpen av en typ följer med en appversion via det officiella API:t
   //    (inAppPurchaseSubmissions ger FIRST_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION; lärt av tddworks/asc-cli PR #27).
   const iInskick = new Set(items.map((i) => i.relationships?.inAppPurchaseVersion?.data?.id).filter(Boolean));
+  // --utan a,b: köp som väntar (t.ex. pass2, Tomtepassets säsong 2, som syns i spelet först när säsongen börjar)
+  const ui = process.argv.indexOf('--utan'), UTAN = ui > 0 ? String(process.argv[ui + 1] || '').split(',').filter(Boolean) : [];
   for (const iap of await alla(`/v1/apps/${app.id}/inAppPurchasesV2?limit=200`)) {
+    if (UTAN.some((u) => iap.attributes.productId.endsWith('.' + u))) { console.log(`- ${iap.attributes.productId}: väntar (--utan)`); continue; }
     // nya köp (READY_TO_SUBMIT) och godkända köp med en ändrad version (t.ex. nya språk 2026-12-02: köpet står kvar
     // som APPROVED, den nya versionen är PREPARE_FOR_SUBMISSION) – men inte köp som redan granskas
     if (['WAITING_FOR_REVIEW', 'IN_REVIEW'].includes(iap.attributes.state)) continue;
