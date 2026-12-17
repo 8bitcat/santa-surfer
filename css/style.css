@@ -328,6 +328,15 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .rcard .st { font-size: 12px; font-weight: 700; color: var(--blue-d); }
 .rcard.locked { opacity: .6; filter: grayscale(.7); }
 .rcard.sel { border-color: #36b45a; background: linear-gradient(#fff, #e6f8ea); }
+/* s4 Renstallet */
+.stalltop { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 6px 2px 10px; font-weight: 800; color: var(--ink); font-size: 14px; }
+.stalltop b { font-family: var(--disp); font-weight: 400; font-size: 18px; color: #4f8a2a; }
+.rcard.ren { flex-wrap: wrap; }
+.rcard .rav { position: relative; }
+.rcard .renstar { position: absolute; right: -4px; top: -6px; font-size: 16px; font-style: normal; }
+.rcard .renlv { font-style: normal; color: #e0a400; letter-spacing: 1px; }
+.renbtns { display: flex; gap: 6px; width: 100%; justify-content: flex-end; }
+.renbtns .btn[disabled] { opacity: .5; filter: grayscale(.6); }
 .dhbox { text-align: center; }
 .dhbox .big { font-size: 46px; }
 .dhbox .medals { display: flex; justify-content: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }

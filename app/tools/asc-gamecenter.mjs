@@ -206,7 +206,7 @@ if (cmd === 'skapa') {
   for (const t of TOPPLISTOR) {
     let lb = harLb.find((x) => x.attributes.vendorIdentifier === t.id);
     const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC',
-      ...(t.dag ? { recurrenceStartDate: '2026-12-17T00:00:00Z', recurrenceDuration: 'P1D', recurrenceRule: 'FREQ=DAILY;INTERVAL=1' } : {}) };
+      ...(t.dag ? { recurrenceStartDate: '2026-12-18T00:00:00Z', recurrenceDuration: 'PT24H', recurrenceRule: 'FREQ=DAILY;INTERVAL=1' } : {}) };
     await steg(`topplista ${t.id}`, async () => {
       if (lb) { await call('PATCH', `/v1/gameCenterLeaderboards/${lb.id}`, { data: { type: 'gameCenterLeaderboards', id: lb.id, attributes: { referenceName: t.ref } } }); return `finns ${lb.id}`; }
       lb = (await call('POST', '/v1/gameCenterLeaderboards', { data: { type: 'gameCenterLeaderboards', attributes: { ...attrs, vendorIdentifier: t.id }, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id) } } })).data;

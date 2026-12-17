@@ -23,6 +23,7 @@ import { buy, restore, canBuy, priceText, startShop, showProduct } from './shop.
 import { startNotify, askOnce, friendPush, notifyApp } from './notify.js';
 import * as FR from './friends.js';
 import * as GH from './ghost.js';
+import * as ST from './stall.js';
 import { happyMoment } from './rate.js';
 import { startaAppuppdatering } from './appupdate.js';
 
@@ -140,6 +141,21 @@ function ghostsAfter(fin, msgs) {                     // i mål: nytt bästa spa
   if (G.ghostF && tid < G.ghostF.tid) { msgs.push(t('ghostFriendBeat', { n: G.ghostF.name })); st8('spok_van_slagen'); }
   if (old !== null) { const b = GH.bestOf(key, G.T); if (b) FR.spokSpara(key, b.tid, b.d).catch?.(() => {}); }
 }
+// ---------- s4 Renstallet ----------
+const renName = (id) => t('renNames')?.[id] || id;
+// några paket blir renlav: utspridda över banan, på marken (inte i luften), aldrig guld eller norrskenskulan
+function markLichen(T) {
+  const n = ST.lichenPer(T.len), cand = T.objs.filter((o) => o.k === 'gift' && !o.orb && !o.gold && !o.air && o.s > 80 && o.s < T.len - 40);
+  const r = mulberry((T.seed ^ 0x11c4e) >>> 0), pick = [], minGap = T.len / (n + 2);
+  for (let k = 0; k < n * 12 && pick.length < n && cand.length; k++) { const o = cand[(r() * cand.length) | 0]; if (!pick.some((x) => Math.abs(x.s - o.s) < minGap)) pick.push(o); }
+  for (const o of pick) { o.lichen = true; o.v = 0; }
+}
+// Stjärnan: ett varmt ljus framför släden och en stjärna i selen
+function renLight(m) {
+  const L = new THREE.PointLight(0xfff1c8, 7, 34, 1); L.position.set(0, 2.6, -7); m.root.add(L);
+  const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xffe27a })); st.position.set(0, 1.35, -1.15); m.root.add(st);
+  m.renStar = st;
+}
 function addTower(r, lvl) {
   if (r.tower) scene.remove(r.tower.group);
   r.hill = lvl; r.tower = MD.startTower(towerH(lvl));
@@ -170,10 +186,12 @@ function setupLevel(L, opts = {}) {
   clearRiders();
   G.dh = !!opts.dh; G.lav = !!opts.lav; G.gp = opts.gp != null; G.L = L; G.wn = G.dh || G.gp || G.lav ? 0 : opts.w3 ? 3 : opts.w2 ? 2 : 0; G.wl = G.wn ? (opts.w3 || opts.w2) | 0 : 0; G.orbNew = null; G.giftN = 0;
   G.T = G.lav ? makeTrack(LAV_L, lavOpts()) : G.dh ? makeTrack(L, dhOpts()) : G.gp ? makeTrack(L, gpOpts(opts.gp, L)) : G.wn ? placeOrb(makeTrack(wDiff(G.wn, G.wl), { ['w' + G.wn]: G.wl }), save.up) : makeTrack(L);
+  G.lichenRun = 0; if (!opts.online && save.level >= ST.STALL_FROM) markLichen(G.T);   // s4: renlav till stallet
   G.world = buildWorld(G.T, scene, { finishText: G.lav ? t('lavFinish') : t('finish') }); setSkyTheme(sky, G.T.theme, scene, { hemi, sun }); AU.setTheme?.(G.T.theme);
   const myChar = save.char && byId(save.char) && (rival(save.char).beat >= BEAT_TO_UNLOCK) ? save.char : '';
   const me = { kind: 'me', name: save.name || t('you'), suit: save.suit, char: myChar, R: newRider(G.T, save.up), slot: 0, sled: mySled() };
   me.m = makeModel(me.suit, null, true, me.sled, me.char); G.riders.push(me); G.me = me;
+  if (G.T.theme === 'norr' && save.level >= ST.STALL_FROM && ST.hasLight(save)) renLight(me.m);   // s4: Stjärnan lyser upp nattbanan
   G.rivalR = null;
   if (opts.online) {
     let k = 0;
@@ -300,6 +318,8 @@ function applyBoosts(R) {
   for (const k of G.boosts || []) {
     if (k === 'magnet') R.magnet = 2.2; else if (k === 'shield') R.shield = 1; else if (k === 'turbo') { R.boostT = 2.5; R.v += 4; }
   }
+  const tb = save.level >= ST.STALL_FROM ? ST.teamBonus(save) : 0;   // s4: renarna i spannet ger fart i starten
+  if (tb && R === G.me.R) { R.v += tb / 3.6; setTimeout(() => floater(`🦌 +${tb} km/h`, 'gold'), 250); }
   G.boostIc = [...(G.boosts || [])];                     // m4: visas som ikoner vid hastighetsmätaren (hud)
   if (G.boosts?.length) AU.sfx.chime?.();
   G.boosts = [];
@@ -424,7 +444,12 @@ function onEvent(e, r) {
   if (!me) { if (e.t === 'hit' && nearMe(r, 30)) obstSound(e); return; }
   const pos = P(G.T, R.s, R.dx, R.y + 0.6);
   switch (e.t) {
-    case 'gift': G.world.takeGift(e.o); G.giftN++;
+    case 'gift': G.world.takeGift(e.o);
+      if (e.o.lichen) {                                // s4: renlav till stallet
+        G.lichenRun++; floater('🌿 +1', 'gold'); (AU.sfx.chime || AU.sfx.gift)?.(0);
+        for (let i = 0; i < 14; i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, [0xb6e07a, 0xe8ffd0][i % 2], 4); break;
+      }
+      G.giftN++;
       if (e.o.orb) {                                   // norrskenskulan (en per glaciärbana)
         const h3 = G.wn === 3, o = G.wn ? takeOrb(G.wl, G.wn) : null; (h3 && AU.sfx.heart) ? AU.sfx.heart() : AU.sfx.orb ? AU.sfx.orb() : AU.sfx.gold(); G.shake = Math.max(G.shake, 0.3);
         if (o) { G.orbNew = o; flash(o.done ? '💎 ' + t(h3 ? 'heartsN' : 'orbsN', { n: o.n }) : t(h3 ? 'heartGot' : 'orbGot', { n: o.n }), 1.8, 'good'); st8(h3 ? (o.done ? 'hjartan_alla' : 'hjarta') : (o.done ? 'kulor_alla' : 'kula')); } else floater('🔮 +' + Math.round(e.c), 'gold');
@@ -631,6 +656,8 @@ function afterRace(fin, place, n, msgs) {
   const R = G.me.R;
   if (eventProgress({ w2race: G.wn === 2 && fin ? 1 : 0, w3race: G.wn === 3 && fin ? 1 : 0, flips: R.flips || 0, gifts: G.giftN || 0, win: fin && place === 1 && n > 1 ? 1 : 0, tackles: R.tackles || 0 })) msgs.push(t('evDone'));
   for (const m of checkMissions()) msgs.push(t('mDone', { m: t('m')[m.id] }));
+  if (G.lichenRun) { ST.stallOf(save).lichen += G.lichenRun; msgs.push(t('lichenGot', { n: G.lichenRun })); st8('renlav'); G.lichenRun = 0; }
+  for (const r of ST.claimRens(save)) { const m = t('renNew', { n: renName(r.id) }); msgs.push(m); G.lvMsgs?.add(m); st8('ren_ny'); }
 }
 // tomtenivå: xp för sträcka, mål, placering, tacklingar och volter
 function xpAfter(fin, place, n, msgs) {
@@ -909,6 +936,8 @@ function renderMenu() {
   $('btnDh').classList.toggle('lockd', save.level < DH_FROM); $('dhBadge').hidden = save.level < DH_FROM || dhToday().runs > 0;
   $('gpLockT').hidden = save.level >= GP_FROM; $('gpLockT').textContent = '🔒 ' + t('level', { n: GP_FROM });
   $('dhLockT').hidden = save.level >= DH_FROM; $('dhLockT').textContent = '🔒 ' + t('level', { n: DH_FROM });
+  $('btnStall').classList.toggle('lockd', save.level < ST.STALL_FROM); $('stallBadge').hidden = !ST.stallReady(save);
+  $('stallLockT').hidden = save.level >= ST.STALL_FROM; $('stallLockT').textContent = '🔒 ' + t('level', { n: ST.STALL_FROM });
   $('btnLav').classList.toggle('lockd', save.level < LAV_FROM); $('lavBadge').hidden = save.level < LAV_FROM || lavToday().runs > 0;
   $('lavLockT').hidden = save.level >= LAV_FROM; $('lavLockT').textContent = '🔒 ' + t('level', { n: LAV_FROM });
   $('rivalBadge').hidden = !CAST.some((c) => rival(c.id).beat >= BEAT_TO_UNLOCK && !rival(c.id).seen);
@@ -1171,6 +1200,33 @@ const PANELS = {
         <p><b>${d.best ? t('dhBest', { t: d.best.toFixed(1) + ' s' }) : t('dhNone')}</b></p></div><button class="btn green" id="dhGo">${t('dhGo')}</button>`;
     },
     bind(b) { const g = b.querySelector('#dhGo'); if (g) g.onclick = () => { AU.sfx.click(); startDownhill(); }; const o = b.querySelector('#dhOk'); if (o) o.onclick = closePanel; },
+  },
+  // s4 Renstallet: renarna, renlaven, spannet (högst tre) och vad de ger
+  stall: {
+    title: () => t('stallT'),
+    html() {
+      if (save.level < ST.STALL_FROM) return `<div class="dhbox"><div class="big">🔒</div><p>${t('stallLock', { n: ST.STALL_FROM })}</p></div><button class="btn blue" id="stallOk">${t('ok')}</button>`;
+      ST.claimRens(save); const s = ST.stallOf(save); s.seen = Object.keys(s.rens); persist();
+      let h = `<p style="text-align:center">${t('stallD')}</p><div class="stalltop"><span>🌿 <b id="lichenN">${s.lichen}</b> ${t('lichenWord')}</span><span>🦌 ${t('teamBonus', { v: ST.teamBonus(save), n: s.team.length, m: ST.TEAM_MAX })}</span></div><div class="rivals">`;
+      for (const r of ST.RENAR) {
+        const lv = s.rens[r.id] || 0, inT = s.team.includes(r.id), c = ST.feedCost(lv);
+        if (!lv) { h += `<div class="rcard locked"><span class="rav" style="--c:${hex(r.color)}">🦌</span><span class="grow"><b>???</b><small>${r.w2 ? t('renLockW2', { n: r.w2 }) : t('renLock', { n: r.level })}</small></span><span class="st">🔒</span></div>`; continue; }
+        h += `<div class="rcard ren ${inT ? 'sel' : ''}" data-ren="${r.id}"><span class="rav" style="--c:${hex(r.color)}">🦌${r.light ? '<i class="renstar">⭐</i>' : ''}</span><span class="grow"><b>${esc(renName(r.id))}</b><small><i class="renlv">${'★'.repeat(lv)}${'☆'.repeat(ST.REN_MAX - lv)}</i> +${lv} km/h${r.light ? ' · ' + t('starLight') : ''}</small></span>
+          <span class="renbtns"><button class="btn ${inT ? 'blue' : 'green'} small" data-team="${r.id}">${inT ? '✓ ' + t('inTeam') : t('toTeam')}</button>${lv < ST.REN_MAX ? `<button class="btn gold small" data-feed="${r.id}" ${s.lichen < c ? 'disabled' : ''}>${t('feed')} 🌿${c}</button>` : ''}</span></div>`;
+      }
+      return h + '</div>';
+    },
+    bind(b) {
+      const o = b.querySelector('#stallOk'); if (o) o.onclick = closePanel;
+      b.querySelectorAll('[data-team]').forEach((x) => x.onclick = () => {
+        if (!ST.toggleTeam(save, x.dataset.team)) { AU.sfx.no(); toast(t('teamFull', { m: ST.TEAM_MAX })); return; }
+        AU.sfx.click(); persist(); st8('ren_spann'); renderPanel(); renderMenu();
+      });
+      b.querySelectorAll('[data-feed]').forEach((x) => x.onclick = () => {
+        const id = x.dataset.feed; if (!ST.feed(save, id)) { AU.sfx.no(); toast(t('needLichen')); return; }
+        AU.sfx.buy(); persist(); st8('ren_matad'); toast(t('renFed', { n: renName(id), l: ST.stallOf(save).rens[id] })); renderPanel(); renderMenu();
+      });
+    },
   },
   // s3 Lavinen: dagens backe, dagens och alla tiders längsta, stjärnorna och Game Centers topplista
   lavin: {

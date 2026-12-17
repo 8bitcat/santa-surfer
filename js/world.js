@@ -208,7 +208,7 @@ export function buildWorld(T, scene, opts = {}) {
     for (const sd of [-1, 1]) { const sg = PR.signGeo ? new THREE.Mesh(PR.signGeo('mogul'), MD.MAT.vcol) : null; if (sg) { sg.position.copy(P(T, z.s0 - 6, sd * 9.2, baseY(T, z.s0 - 6, sd * 9.2))); sg.rotation.y = -yawAt(T, z.s0); g.add(sg); } }
   }
   // ---------- paket (instanser) ----------
-  const gifts = T.objs.filter((o) => o.k === 'gift' && !o.orb);
+  const gifts = T.objs.filter((o) => o.k === 'gift' && !o.orb && !o.lichen);
   const GCOL = [0xd8283b, 0x2a8a4a, 0x2f6fd6, 0x8a3fd0, 0xf08a1c, 0xe24c9a];
   const boxM = new THREE.InstancedMesh(MD.giftGeo(), new THREE.MeshStandardMaterial({ roughness: 0.5 }), gifts.length || 1);
   const ribM = new THREE.InstancedMesh(MD.ribbonGeo(), new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.3 }), gifts.length || 1);
@@ -227,6 +227,21 @@ export function buildWorld(T, scene, opts = {}) {
   for (const o of T.objs) if (o.k === 'gift' && o.orb) {
     const m = pep ? PR.heart() : PR.orb(), y = groundY(T, o.s, o.dx) + o.air + 0.75; m.group.position.copy(P(T, o.s, o.dx, y)); m.group.scale.setScalar(1.25); g.add(m.group);
     orbs.set(o.id, { o, m, y, gone: 0, burst: null });
+  }
+  // ---------- s4 renlav (gåvor med lichen: true, märkta i main.js): en grön tuva på en snöhög med en ljus ring ----------
+  const lichens = new Map();
+  if (T.objs.some((o) => o.lichen)) {
+    const lm = [0xa9c47c, 0xc8d99c, 0x8fae66].map((c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+    const snowM = new THREE.MeshLambertMaterial({ color: 0xfafcff }), ringM = new THREE.MeshBasicMaterial({ color: 0xd8ffb0, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+    const tuft = new THREE.IcosahedronGeometry(0.28, 0), mound = new THREE.SphereGeometry(0.55, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), ring = new THREE.RingGeometry(0.75, 0.95, 24);
+    for (const o of T.objs) if (o.k === 'gift' && o.lichen) {
+      const gr = new THREE.Group(), body = new THREE.Group(); gr.add(body);
+      body.add(new THREE.Mesh(mound, snowM));
+      for (let k = 0; k < 7; k++) { const a = k * 2.4, rr = k ? 0.26 : 0, m = new THREE.Mesh(tuft, lm[k % 3]); m.position.set(Math.cos(a) * rr, 0.42 + (k ? 0 : 0.12), Math.sin(a) * rr); m.scale.set(1, 1.3, 1); m.castShadow = true; body.add(m); }
+      const rg = new THREE.Mesh(ring, ringM); rg.rotation.x = -Math.PI / 2; rg.position.y = 0.05; gr.add(rg);
+      const y = groundY(T, o.s, o.dx); gr.position.copy(P(T, o.s, o.dx, y)); gr.scale.setScalar(1.7); g.add(gr);
+      lichens.set(o.id, { o, gr, body, rg, y, gone: 0 });
+    }
   }
   // ---------- hinder: allt från js/props.js, polkagrisarna som sticker ut från kanten byggs här ----------
   const geoCache = {};
@@ -350,6 +365,12 @@ export function buildWorld(T, scene, opts = {}) {
       // tagen: sväller lite och krymper sedan bort medan gnistorna flyger
       if (b.gone) { b.gone += dt; gr.scale.setScalar(1.25 * (b.gone < 0.1 ? 1 + b.gone * 3 : Math.max(0, 1.3 - (b.gone - 0.1) * 5.2))); }
     }
+    for (const [, b] of lichens) {
+      const d = b.o.s - s; b.gr.visible = d > -15 && d < 220 && b.gone < 0.35; if (!b.gr.visible) continue;
+      b.body.rotation.y = t * 1.6 + b.o.s; b.body.position.y = 0.15 + Math.abs(Math.sin(t * 3 + b.o.s)) * 0.22;
+      b.rg.scale.setScalar(1 + 0.15 * Math.sin(t * 4 + b.o.s));
+      if (b.gone) { b.gone += dt; b.gr.scale.setScalar(1.7 * Math.max(0, 1 - b.gone * 2.8)); b.gr.position.y = b.y + b.gone * 4; }
+    }
     for (const [, h] of obst) {
       if (h.fly) { h.fly.t += dt; const f = h.fly; h.m.position.addScaledVector(f.v, dt); f.v.y -= 14 * dt; h.m.rotation.x += f.spin * dt; h.m.rotation.z += f.spin * 0.6 * dt; if (f.t > 1.6) { h.m.visible = false; h.fly = null; } }
       if (h.wob > 0) { h.wob = Math.max(0, h.wob - dt); h.m.rotation.x = Math.sin(h.wob * 30) * h.wob * 0.25; }
@@ -390,6 +411,7 @@ export function buildWorld(T, scene, opts = {}) {
     if (lift) lift.update(dt, t);
   }
   function takeGift(o) {
+    const l = lichens.get(o.id); if (l) { if (!l.gone) l.gone = 0.001; return; }
     const b = orbs.get(o.id);
     if (b) { if (!b.gone) { b.gone = 0.001; b.burst = PR.orbBurst(pep ? [0xffd36b, 0xff8ac8, 0xfff0c0, 0xffffff] : undefined); b.burst.group.position.copy(b.m.group.position); g.add(b.burst.group); } return; }
     const i = giftById.get(o.id); if (i !== undefined && !giftBase[i].gone) giftBase[i].gone = 0.001;
@@ -409,6 +431,7 @@ export function buildWorld(T, scene, opts = {}) {
   const trainNear = () => movers.reduce((m, x) => Math.min(m, x.near ?? 999), 999);
   function reset() {
     for (const b of giftBase) b.gone = 0; for (const [, h] of obst) { h.fly = null; h.m.visible = true; }
+    for (const [, b] of lichens) { b.gone = 0; b.gr.scale.setScalar(1.7); b.gr.position.y = b.y; }
     for (const [, b] of orbs) { b.gone = 0; b.m.group.scale.setScalar(1.25); if (b.burst) { g.remove(b.burst.group); b.burst.dispose(); b.burst = null; } }
   }
   for (const [, h] of obst) h.home = h.m.position.clone();
