@@ -25,8 +25,13 @@ find "$APP/Frameworks" -name _CodeSignature -type d -prune -exec rm -rf {} +
 KAT="$UT/tmp/Assets.xcassets"
 cp -a "$REPO/app/ios/App/App/Assets.xcassets" "$KAT"
 cp -a "$HAR/mall/LaunchBackground.colorset" "$KAT/"
+# Valbara alternativa ikoner (produktsidetestets ikoner): ALT_IKONER="AppIcon-Fart …" = appiconset-namn i Assets.xcassets.
+# Tom (standard) = exakt samma accord-anrop som förut.
+ALT_IKONER="${ALT_IKONER:-}"
+ALT_ARG=()
+if [ -n "$ALT_IKONER" ]; then ALT_ARG=(--include-all-app-icons); for a in $ALT_IKONER; do ALT_ARG+=(--alternate-app-icon "$a"); done; echo "alternativa ikoner: $ALT_IKONER"; fi
 accord --compile "$APP" --platform iphoneos --minimum-deployment-target 15.0 \
-  --app-icon AppIcon --target-device iphone --target-device ipad \
+  --app-icon AppIcon "${ALT_ARG[@]}" --target-device iphone --target-device ipad \
   --output-partial-info-plist "$UT/tmp/partial.plist" "$KAT" > "$UT/tmp/accord-resultat.plist"
 ls -la "$APP" | grep -E 'Assets.car|AppIcon' || true
 
