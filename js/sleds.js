@@ -406,27 +406,33 @@ export const SKINS = {
   neon: { sv: 'Neonsläde', en: 'Neon sled', icon: '💠' },
   cane: { sv: 'Polkagrissläde', en: 'Candy cane sled', icon: '🍬' },
   rainbow: { sv: 'Regnbågssläde', en: 'Rainbow sled', icon: '🌈' },
+  stjarn: { sv: 'Stjärnsläden', en: 'Star sled', icon: '⭐', pass: true },   // p4: bara i Tomtepassets guldstege (nivå 15)
 };
-const MARK = 0x13a5e7, RAINBOW = [];
+const MARK = 0x13a5e7, RAINBOW = [], STAR = [];
+// läget i släden till fragmentskuggningen (bake tar bort uv), för ränder och gnistor
+const withPos = (m, key, frag) => { m.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkinP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkinP = position;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkinP;').replace('vec4 diffuseColor = vec4( diffuse, opacity );', frag);
+}; m.customProgramCacheKey = () => key; return m; };
 // slädarna som inte målas med s.sled: kroppens egen färg (träkälkens plankor och ram, guldslädens guld, isjetens skrov, norrskensslädens skrov, renspannets släde)
 const BODY = { 0: [0xc0834a, 0x8b4b2b], 6: 0xf7f5f0, 7: 0xffcf4f, 8: 0x1f2a44, 9: 0xfbfaf6 };
 function skinMat(k) {
   if (k === 'neon') return shine(0x29e6ff, 0.85);
   if (k === 'rainbow') { const m = new THREE.MeshStandardMaterial({ color: 0xff4f6a, emissive: 0xff4f6a, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.2 }); RAINBOW.push(m); if (RAINBOW.length > 6) RAINBOW.shift(); return m; }
-  if (k === 'cane') {                                   // röda och vita ränder, räknade ur läget (bake tar bort uv)
-    const m = gl(0xd9283c, { roughness: 0.35 });   // egen nyans: bake slår ihop lika material
-    m.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkinP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkinP = position;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkinP;')
-        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'float skinSt = step(0.5, fract((vSkinP.z * 0.8 + vSkinP.y * 0.6 + vSkinP.x * 0.3) * 3.2)); vec4 diffuseColor = vec4( mix(diffuse, vec3(0.97, 0.95, 0.92), skinSt), opacity );');
-    };
-    m.customProgramCacheKey = () => 'skin-cane';
-    return m;
+  if (k === 'cane') return withPos(gl(0xd9283c, { roughness: 0.35 }), 'skin-cane',   // röda och vita ränder; egen nyans: bake slår ihop lika material
+    'float skinSt = step(0.5, fract((vSkinP.z * 0.8 + vSkinP.y * 0.6 + vSkinP.x * 0.3) * 3.2)); vec4 diffuseColor = vec4( mix(diffuse, vec3(0.97, 0.95, 0.92), skinSt), opacity );');
+  if (k === 'stjarn') {                                 // guld med vita gnistor som glimmar (tickSkins)
+    const m = withPos(new THREE.MeshStandardMaterial({ color: 0xffcf4f, emissive: 0xffa21a, emissiveIntensity: 0.35, metalness: 0.55, roughness: 0.28 }), 'skin-stjarn',
+      'vec3 sgC = floor(vSkinP * 9.0); float sgH = fract(sin(dot(sgC, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float sgD = step(0.9, sgH) * step(length(fract(vSkinP * 9.0) - 0.5), 0.3); vec4 diffuseColor = vec4( mix(diffuse, vec3(1.0), sgD), opacity );');
+    STAR.push(m); if (STAR.length > 6) STAR.shift(); return m;
   }
   return null;
 }
 // regnbågsslädens färg vandrar runt färghjulet (anropas varje bildruta)
-export function tickSkins(t) { for (const m of RAINBOW) { m.color.setHSL((t * 0.12) % 1, 0.85, 0.55); m.emissive.setHSL((t * 0.12) % 1, 0.9, 0.35); } }
+export function tickSkins(t) {
+  for (const m of RAINBOW) { m.color.setHSL((t * 0.12) % 1, 0.85, 0.55); m.emissive.setHSL((t * 0.12) % 1, 0.9, 0.35); }
+  for (const m of STAR) m.emissiveIntensity = 0.3 + 0.22 * Math.sin(t * 3.1);
+}
 // Släden för nivå i (index i SLEDS). Ger { group, flame, team, seatY }; lågan är dold tills tomten boostar.
 export function sledModel(i, suit = {}) {
   const sk = SKINS[suit.skin] ? suit.skin : '';

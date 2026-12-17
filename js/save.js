@@ -43,6 +43,8 @@ const DEF = () => ({
   w3: { level: 1, sel: 1, stars: {}, best: {}, orbs: [], seen: false },   // Pepparkaksbergen (orbs = guldhjärtan)
   ach: {}, feat: {},                                     // uppdragen/prestationerna ('done' | 'claimed') och bedrifter (dhGold, flip3)
   ev: { day: '', p: 0, claimed: '', gift: '' },          // händelsen Norrskensveckan: dagens uppdrag och gåva
+  skin: '', skins: [],                                   // p5 slädutseendet som används, och utseenden man fått utan köp (Tomtepasset)
+  pass: { s: '', pts: 0, got: [], gotP: [] },           // p4 Tomtepasset: säsongen, poängen och hämtade nivåer (gratis/guld)
 });
 export const save = (() => {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* privat läge */ }
@@ -53,6 +55,8 @@ export const save = (() => {
   if (!Array.isArray(out.trails)) out.trails = [0];
   if (out.up.sling !== undefined) { out.up.hill = out.up.sling; delete out.up.sling; }   // äldre sparfil (slangbellan)
   if (!Array.isArray(out.tx)) out.tx = [];
+  if (!Array.isArray(out.skins)) out.skins = [];
+  out.pass = Object.assign(DEF().pass, s.pass || {}); for (const k of ['got', 'gotP']) if (!Array.isArray(out.pass[k])) out.pass[k] = [];
   return out;
 })();
 export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* privat läge */ } };
@@ -92,7 +96,11 @@ export const PRODUCTS = {
   skinneon: { once: true, usd: '$0.99', icon: '💠', fresh: true, skin: 'neon' },
   skincane: { once: true, usd: '$0.99', icon: '🍬', fresh: true, skin: 'cane' },
   skinrainbow: { once: true, usd: '$1.99', icon: '🌈', fresh: true, skin: 'rainbow' },
+  // p4 Tomtepasset: guldstegen för en säsong (js/pass.js SEASONS). Ett nytt köp per säsong, prisstegens $4.99.
+  pass1: { once: true, usd: '$4.99', icon: '🎅', fresh: true },
 };
+// p5/p4: utseendet är köpt eller fått i Tomtepasset
+export const skinOwned = (k) => !!(k && (save.kop['skin' + k] || save.skins.includes(k)));
 export const SWEET_TRAILS = [11, 12, 13];
 export const FROST_TRAILS = [8, 9, 10];
 export function grantProduct(k) {
@@ -160,9 +168,13 @@ export const TRAILS = [
   { id: 'strossel', cost: 50000, c: [0xff3b5c, 0x3fd27a, 0xffd13a, 0x3fb8ff, 0xffffff] },
   { id: 'karamell', cost: 90000, c: [0xffb45a, 0xffe2b0, 0xc8742a] },
   { id: 'sockerglitter', cost: 150000, c: [0xff9ccf, 0xffffff, 0xffd36b], stars: true },
+  // p4 Tomtepasset: bara i passets guldstege (går inte att köpa för mynt)
+  { id: 'tomteglitter', cost: 0, pass: true, c: [0xff2a3d, 0xffd34a, 0xffffff, 0x3fd27a], stars: true },
 ];
 export function buyTrail(i) {
-  const tr = TRAILS[i]; if (!tr || save.trails.includes(i)) { save.trail = i; persist(); return 'sel'; }
+  const tr = TRAILS[i]; if (!tr) return 'sel';
+  if (save.trails.includes(i)) { save.trail = i; persist(); return 'sel'; }
+  if (tr.pass) return 'pass';
   if (save.coins < tr.cost) return 'poor';
   save.coins -= tr.cost; save.trails.push(i); save.trail = i; persist(); return 'ok';
 }

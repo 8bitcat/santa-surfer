@@ -18,7 +18,8 @@ import { VERSION, WEB, APP_STORE_ID } from './config.js';
 import { save, persist, UNLOCKS, GOLD, suitOpen, coinMul, PRODUCTS, dailyState, dailyPreview, claimDaily, streakState, streakRace, STREAK_MILES, streakBonus,
   TRAILS, buyTrail, BOOSTS, boostCost, buyBoost, useBoosts, xpNeed, addXp, rival, dhSeed, dhToday, lavSeed, lavToday, jrSeed, jrToday, parkSeed, parkToday,
   SUIT_W2, POLAR, W2_N, W2_OPEN, w2Open, takeOrb, ORB_REWARD, MISSIONS, SUIT_W3, SUGAR, W3_N, w3Open, WORLD, wsave, wOpen, checkMissions, claimMission, missionsReady,
-  eventState, eventProgress, eventClaimTask, eventClaimGift, eventGiftC, EVENT_TASK_C } from './save.js';
+  eventState, eventProgress, eventClaimTask, eventClaimGift, eventGiftC, EVENT_TASK_C, skinOwned } from './save.js';
+import * as PS from './pass.js';
 import { buy, restore, canBuy, priceText, startShop, showProduct } from './shop.js';
 import { startNotify, askOnce, friendPush, notifyApp } from './notify.js';
 import * as FR from './friends.js';
@@ -103,7 +104,7 @@ const SANTA_P = { gifts: 1, ramps: 1, flips: 1, aggro: 0.4, block: 0 };
 
 const mySled = () => sledTier(save.up.sled);
 function makeModel(suit, name, me, sled = 0, char = '') {
-  const sk = me && save.skin && save.kop['skin' + save.skin] ? save.skin : '';   // p5: bara den egna släden, och bara om utseendet är köpt
+  const sk = me && skinOwned(save.skin) ? save.skin : '';   // p5: bara den egna släden, och bara om utseendet är köpt (eller fått i Tomtepasset)
   const m = (char && CH.rider ? CH.rider(char, sled) : null) || MD.santa(sk ? { ...MD.SUITS[suit % MD.SUITS.length], skin: sk } : MD.SUITS[suit % MD.SUITS.length], sled); scene.add(m.root);
   if (!me && name) { m.tag = MD.nameTag(name); m.tag.position.y = m.tagY ?? 2.6; m.root.add(m.tag); }
   return m;
@@ -690,6 +691,7 @@ function afterRace(fin, place, n, msgs) {
   if (G.lichenRun) { ST.stallOf(save).lichen += G.lichenRun; msgs.push(t('lichenGot', { n: G.lichenRun })); st8('renlav'); G.lichenRun = 0; }
   for (const r of ST.claimRens(save)) { const m = t('renNew', { n: renName(r.id) }); msgs.push(m); G.lvMsgs?.add(m); st8('ren_ny'); }
   ligaRace(fin, place, n, msgs);
+  passRace(fin, place, n, msgs);
 }
 // tomtenivå: xp för sträcka, mål, placering, tacklingar och volter
 function xpAfter(fin, place, n, msgs) {
@@ -813,8 +815,17 @@ function ligaRace(fin, place, n, msgs) {
   msgs.push(after < before ? t('ligaRankUp', { n: p, r: after }) : t('ligaPts', { n: p, r: after }));
   st8('liga_lopp'); FR.ligaSpara?.(L.wk, L.pts, L.div)?.catch?.(() => {});
 }
+// p4 Tomtepasset: poäng efter loppet (samma räkning som ligan) och en rad när en ny nivå nås
+function passRace(fin, place, n, msgs) {
+  if (G.online) return;
+  const R = G.me.R, p = LG.racePoints({ fin, place, n, flips: R.flips || 0, lav: G.lav ? Math.min(R.s, G.T.len) : 0, jr: G.jr ? G.jrN : 0, dh: G.dh ? G.dhMedal || 0 : 0, park: G.park ? R.trickPts : 0 });
+  const r = PS.passAdd(p); if (!r) return;
+  if (r.to > r.from) { const m = t('passUp', { l: r.to }); msgs.push(m); G.lvMsgs?.add(m); st8('pass_niva:' + r.to); }
+  else msgs.push(t('passPts', { n: p, l: r.to }));
+}
+const passReady = () => PS.passState()?.ready || 0;
 // Lägen (s6): dagens störtlopp, Lavinen och Julklappsrundan bakom en knapp. Pricken = ett öppet läge som inte är åkt i dag.
-const modesReady = () => (save.level >= LIGA_FROM && ligaTick(), ligaUnseen()) || (save.level >= DH_FROM && !dhToday().runs) || (save.level >= LAV_FROM && !lavToday().runs) || (save.level >= JR_FROM && !jrToday().runs) || (save.level >= PARK_FROM && !parkToday().runs);
+const modesReady = () => passReady() > 0 || (save.level >= LIGA_FROM && ligaTick(), ligaUnseen()) || (save.level >= DH_FROM && !dhToday().runs) || (save.level >= LAV_FROM && !lavToday().runs) || (save.level >= JR_FROM && !jrToday().runs) || (save.level >= PARK_FROM && !parkToday().runs);
 // ---------- s6 Julklappsrundan ----------
 function setupJr() {
   for (const p of G.jrP || []) scene.remove(p.m); G.jrP = [];
@@ -1265,11 +1276,13 @@ const PANELS = {
       h += `<h3>${t('coinsH')}</h3><div class="packs">` + ['coins1', 'coins2', 'coins3', 'coins4'].filter((k) => showProduct(k)).map((k) =>
         `<div class="pack">${P[k].tag ? `<span class="ribbon-mini">${t(P[k].tag)}</span>` : ''}<span class="ic">${P[k].icon}</span><b><i class="coin"></i> ${fmt(P[k].coins)}</b>${priceBtn(k)}</div>`).join('') + '</div>';
       const more = [['sweetkit', 'pSweet', 'pSweetD', 'candy'], ['frostkit', 'pFrost', 'pFrostD', 'aurora'], ['explorer', 'pExplorer', 'pExplorerD', '']].filter(([k]) => showProduct(k));
+      // p4 Tomtepasset: guldstegen under säsongen (knappen öppnar passet)
+      { const ps = PS.passState(); if (ps && !ps.gold && showProduct(ps.S.kop)) h += `<h3>🎅 ${t('passT')}</h3><div class="perk pass"><span class="ic">🎅</span><span><b>${t('passGold')}</b><small>${t('passGoldD', { c: fmt(PS.paidCoins()) })}</small></span><button class="btn gold small" id="toPass">${t('passShow')}</button></div>`; }
       // p5 Slädutseenden: köp, och välj bland dem man har
-      const skins = Object.keys(SKINS).filter((s) => showProduct('skin' + s));
+      const skins = Object.keys(SKINS).filter((s) => SKINS[s].pass ? skinOwned(s) : showProduct('skin' + s));
       if (skins.length) {
-        h += `<h3>🛷 ${t('skinsH')}</h3>` + skins.map((s) => { const k = 'skin' + s, own = save.kop[k], on = own && save.skin === s;
-          return `<div class="perk skin ${on ? 'on' : ''}"><span class="ic">${P[k].icon}</span><span><b>${t('skinN')[s]}</b><small>${t('skinD')[s]}</small></span>${own ? `<button class="btn ${on ? 'gold' : 'blue'} small" data-skin="${on ? '' : s}">${on ? '✓ ' + t('skinOn') : t('skinUse')}</button>` : priceBtn(k)}</div>`; }).join('');
+        h += `<h3>🛷 ${t('skinsH')}</h3>` + skins.map((s) => { const k = 'skin' + s, own = skinOwned(s), on = own && save.skin === s;
+          return `<div class="perk skin ${on ? 'on' : ''}"><span class="ic">${SKINS[s].icon}</span><span><b>${SKINS[s].pass ? t('passSled') : t('skinN')[s]}</b><small>${SKINS[s].pass ? t('passSledD') : t('skinD')[s]}</small></span>${own ? `<button class="btn ${on ? 'gold' : 'blue'} small" data-skin="${on ? '' : s}">${on ? '✓ ' + t('skinOn') : t('skinUse')}</button>` : priceBtn(k)}</div>`; }).join('');
       }
       h += `<h3>${t('foreverH')}</h3>` + more.map(([k, nm, d, cls]) => perk(k, nm, d, cls)).join('') + perk('allsuits', 'pAllsuits', 'pAllsuitsD');
       if (save.kop.double) h += `<div class="perk dbl"><span class="ic">×2</span><span><b>${t('pDouble')}</b><small>${t('pDoubleD')}</small></span>${priceBtn('double')}</div>`;
@@ -1279,6 +1292,7 @@ const PANELS = {
       return h;
     },
     bind(b) {
+      { const x = b.querySelector('#toPass'); if (x) x.onclick = () => { AU.sfx.click(); st8('pass_oppnad'); G.passScrolled = false; openPanel('pass', 'butik'); }; }
       on(b, '[data-skin]', (el) => { save.skin = el.dataset.skin; persist(); AU.sfx.click(); st8('slade_utseende:' + (save.skin || 'vanlig')); setupSel(); renderPanel(); });
       bindBuy(b); b.querySelector('#toWorkshop').onclick = () => { AU.sfx.click(); panel = 'workshop'; b.scrollTop = 0; renderPanel(); };
       if (b.querySelector('.offer')) st8(offerOn() ? 'erbjudande_visat:butik' : 'startpaket_visat');
@@ -1415,13 +1429,45 @@ const PANELS = {
       const card = (id, icon, name, desc, from, status, ready) => { const lk = save.level < from;
         return `<button class="rcard mode ${lk ? 'locked' : ''}" data-mode="${id}"><span class="rav" style="--c:#d6ebff">${icon}</span><span class="grow"><b>${name}</b><small>${lk ? t('lavLock', { n: from }) : desc}</small>${lk ? '' : `<small class="mst">${status}</small>`}</span><span class="st">${lk ? '🔒' : ready ? '<b class="mdot">!</b>' : '›'}</span></button>`; };
       const L = save.level >= LIGA_FROM ? ligaTick() : null, lr = L ? LG.rankOf(LG.group(L, ligaName())) : 0;
-      return `<div class="rivals">${card('liga', L ? LG.DIV_ICON[L.div] : '🏆', t('ligaT'), t('modeLigaD'), LIGA_FROM, L ? `${t('ligaDivs')[L.div]} · ${t('ligaRank', { r: lr, n: LG.SIZE })} · ${ligaLeft()}` : '', ligaUnseen())}
+      const ps = PS.passState();
+      return `<div class="rivals">${ps ? card('pass', '🎅', t('passT'), t('modePassD'), 1, `${t('passLv', { l: ps.lv, n: PS.TIERS })} · ${t('passLeft', { d: ps.left })}`, ps.ready > 0) : ''}${card('liga', L ? LG.DIV_ICON[L.div] : '🏆', t('ligaT'), t('modeLigaD'), LIGA_FROM, L ? `${t('ligaDivs')[L.div]} · ${t('ligaRank', { r: lr, n: LG.SIZE })} · ${ligaLeft()}` : '', ligaUnseen())}
         ${card('downhill', '⛷️', t('dhT'), t('modeDhD'), DH_FROM, d.best ? t('dhBest', { t: d.best.toFixed(1) + ' s' }) + (d.medal ? ' ' + ['', '🥉', '🥈', '🥇'][d.medal] : '') : t('dhNone'), !d.runs)}
         ${card('lavin', '🏔️', t('lavT'), t('modeLavD'), LAV_FROM, l.best ? t('lavBest', { m: fmt(l.best) }) : t('lavNone'), !l.runs)}
         ${card('jr', '🎁', t('jrT'), t('modeJrD'), JR_FROM, j.runs ? t('jrBestN', { n: j.best }) : t('jrNone'), !j.runs)}
         ${card('park', '🤸', t('parkT'), t('modeParkD'), PARK_FROM, pk.runs ? t('parkBestN', { p: fmt(pk.best) }) : t('parkNone'), !pk.runs)}</div>`;
     },
-    bind(b) { b.querySelectorAll('[data-mode]').forEach((x) => x.onclick = () => { AU.sfx.click(); if (x.dataset.mode === 'liga') { G.ligaScrolled = false; st8('liga_oppnad'); ligaFetch(); } openPanel(x.dataset.mode, 'lagen'); }); },
+    bind(b) { b.querySelectorAll('[data-mode]').forEach((x) => x.onclick = () => { AU.sfx.click(); if (x.dataset.mode === 'liga') { G.ligaScrolled = false; st8('liga_oppnad'); ligaFetch(); } if (x.dataset.mode === 'pass') { st8('pass_oppnad'); G.passScrolled = false; } openPanel(x.dataset.mode, 'lagen'); }); },
+  },
+  // p4 Tomtepasset: nivån, «Hämta alla», guldstegen att köpa och stegen med 25 nivåer (gratis | guld)
+  pass: {
+    title: () => t('passT'),
+    html() {
+      const ps = PS.passState();
+      if (!ps) return `<div class="dhbox"><div class="big">🎅</div><p>${t('passOff')}</p></div><button class="btn blue" id="passOk">${t('ok')}</button>`;
+      const lbl = (r) => r.c ? `<i class="coin"></i> ${fmt(r.c)}` : r.b ? `${(r.b === 'all' ? Object.keys(BOOSTS) : [r.b]).map((k) => BOOSTS[k].icon).join('')} ×${r.n}` : r.tr !== undefined ? `✨ ${t('passTrail')}` : r.skin ? `${SKINS[r.skin].icon} ${t('passSled')}` : '';
+      const big = (r) => r.tr !== undefined || r.skin || r.c >= 5000;
+      let h = `<div class="passhead"><span class="pic">🎅</span><span class="grow"><b>${t('passLv', { l: ps.lv, n: PS.TIERS })}</b><span class="pbar"><i style="width:${Math.round(ps.into / PS.STEP * 100)}%"></i></span><small>${ps.lv >= PS.TIERS ? t('passMax') : t('passNext', { p: PS.STEP - ps.into })} · ${t('passLeft', { d: ps.left })}</small></span></div>`;
+      if (ps.ready) h += `<button class="btn green" id="passClaim">${t('passClaim', { n: ps.ready })}</button>`;
+      if (!ps.gold) h += showProduct(ps.S.kop) ? `<div class="perk pass gold"><span class="ic">👑</span><span><b>${t('passGold')}</b><small>${t('passGoldD', { c: fmt(PS.paidCoins()) })}</small></span>${priceBtn(ps.S.kop)}</div>` : `<p class="passown">👑 ${t('passGoldSoon')}</p>`;
+      else h += `<p class="passown">👑 ${t('passGoldOwn')}</p>`;
+      h += `<div class="ptiers"><div class="prow phead"><b></b><span>${t('passFree')}</span><span>👑 ${t('passGoldCol')}</span></div>`;
+      for (let i = 1; i <= PS.TIERS; i++) {
+        const f = PS.free(i), g = PS.paid(i), on = i <= ps.lv, gf = ps.got.includes(i), gg = ps.gotP.includes(i);
+        h += `<div class="prow ${on ? 'on' : ''} ${i === ps.lv + 1 ? 'next' : ''}"><b>${i}</b><span class="${gf ? 'got' : ''} ${big(f) ? 'big' : ''}">${gf ? '✓ ' : ''}${lbl(f)}</span><span class="${ps.gold ? '' : 'lock'} ${gg ? 'got' : ''} ${big(g) ? 'big' : ''}">${gg ? '✓ ' : ps.gold ? '' : '🔒 '}${lbl(g)}</span></div>`;
+      }
+      return h + `</div><p class="passd">${t('passD')}</p>`;
+    },
+    bind(b) {
+      const o = b.querySelector('#passOk'); if (o) o.onclick = closePanel;
+      const c = b.querySelector('#passClaim'); if (c) c.onclick = () => {
+        const got = PS.passClaim(); if (!got.length) return;
+        AU.sfx.gold(); st8('pass_hamtat'); const coins = got.reduce((a, r) => a + (r.c || 0), 0);
+        if (got.some((r) => r.skin)) setupSel();
+        toast(coins ? t('passGot', { c: fmt(coins) }) : t('bought')); renderPanel(); renderMenu();
+      };
+      bindBuy(b);
+      const nx = b.querySelector('.prow.next'); if (nx && !G.passScrolled) { G.passScrolled = true; nx.scrollIntoView({ block: 'center' }); }
+    },
   },
   // s7 Veckoligan: gruppen om 20, zonerna och förra veckans resultat
   liga: {
@@ -1523,8 +1569,8 @@ const PANELS = {
     html() {
       const grad = (c) => c.length === 1 ? hex(c[0]) : `linear-gradient(90deg, ${c.map(hex).join(', ')})`;
       let h = `<h3>✨ ${t('trailsH')}</h3><p style="text-align:center"><small>${t('trailFx0')} · ✨ ${t('trail')} ${t('lvl', { n: (save.up.trail || 0) + 1 })}</small></p><div class="trails">`;
-      h += TRAILS.map((tr, i) => { const own = save.trails.includes(i), sel = save.trail === i;
-        return `<button class="trailc ${sel ? 'sel' : ''} ${!own && save.coins < tr.cost ? 'poor' : ''}" data-tr="${i}"><span class="swatch" style="background:${tr.stripe ? `repeating-linear-gradient(90deg, ${hex(tr.c[0])} 0 12px, ${hex(tr.c[1])} 12px 24px)` : grad(tr.c)}"></span><b>${t('tr')[tr.id]}</b><small>${sel ? '✓ ' + t('chosen') : own ? t('owned2') : `<i class="coin"></i> ${fmt(tr.cost)}`}</small></button>`; }).join('') + '</div>';
+      h += TRAILS.map((tr, i) => { const own = save.trails.includes(i), sel = save.trail === i; if (tr.pass && !own) return '';
+        return `<button class="trailc ${sel ? 'sel' : ''} ${!own && save.coins < tr.cost ? 'poor' : ''}" data-tr="${i}"><span class="swatch" style="background:${tr.stripe ? `repeating-linear-gradient(90deg, ${hex(tr.c[0])} 0 12px, ${hex(tr.c[1])} 12px 24px)` : grad(tr.c)}"></span><b>${t('tr')[tr.id] || t('passTrail')}</b><small>${sel ? '✓ ' + t('chosen') : own ? t('owned2') : `<i class="coin"></i> ${fmt(tr.cost)}`}</small></button>`; }).join('') + '</div>';
       if (showProduct('frostkit') && !save.kop.frostkit) h += `<div class="perk aurora"><span class="ic">❄️</span><span><b>${t('pFrost')}</b><small>${t('pFrostD')}</small></span>${priceBtn('frostkit')}</div>`;
       if (showProduct('sweetkit') && !save.kop.sweetkit) h += `<div class="perk candy"><span class="ic">🍬</span><span><b>${t('pSweet')}</b><small>${t('pSweetD')}</small></span>${priceBtn('sweetkit')}</div>`;
       h += `<h3>🎒 ${t('boostsH')}</h3>`;

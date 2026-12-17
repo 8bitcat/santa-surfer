@@ -75,6 +75,9 @@ const PRODUKTER = [
     'en-US': ['Candy Cane Sled', 'Red and white stripes on every sled level'], sv: ['Polkagrissläde', 'Röda och vita ränder på alla slädnivåer'] } },
   { sku: PFX + 'skinrainbow', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
     'en-US': ['Rainbow Sled', 'Your sled shifts through every colour'], sv: ['Regnbågssläde', 'Släden skiftar i alla regnbågens färger'] } },
+  // Tomtepasset säsong 1 (rapportens p4, app 1.3): guldstegen 18 dec–31 jan, $4.99 på trappan
+  { sku: PFX + 'pass1', typ: 'NON_CONSUMABLE', usd: 4.99, loc: {
+    'en-US': ['Santa Pass: Christmas', 'Gold track: Star Sled, trail, 34,460 coins'], sv: ['Tomtepasset: Julsäsongen', 'Guldstegen: Stjärnsläden, spår, 34 460 mynt'] } },
 ];
 // de övriga 13 språken: app/store/sprak/data/<locale>.json { kop: { <sku-slut>: [namn, beskrivning] } } (översatt 2026-12-15)
 {
