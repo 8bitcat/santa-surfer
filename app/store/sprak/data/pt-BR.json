@@ -47,6 +47,18 @@
     "coins4": [
       "Tesouro do Papai Noel",
       "80.000 moedas"
+    ],
+    "skinneon": [
+      "Trenó neon",
+      "Seu trenó brilha turquesa em todo nível"
+    ],
+    "skincane": [
+      "Trenó bengala doce",
+      "Listras vermelhas e brancas em todo nível"
+    ],
+    "skinrainbow": [
+      "Trenó arco-íris",
+      "Seu trenó muda de todas as cores"
     ]
   },
   "gc": {

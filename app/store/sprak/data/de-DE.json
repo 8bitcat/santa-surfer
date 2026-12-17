@@ -47,6 +47,18 @@
     "coins4": [
       "Schatz des Weihnachtsmanns",
       "80.000 Münzen"
+    ],
+    "skinneon": [
+      "Neonschlitten",
+      "Dein Schlitten leuchtet türkis"
+    ],
+    "skincane": [
+      "Zuckerstangen-Schlitten",
+      "Rot-weiße Streifen auf jeder Stufe"
+    ],
+    "skinrainbow": [
+      "Regenbogenschlitten",
+      "Dein Schlitten wechselt alle Farben"
     ]
   },
   "gc": {

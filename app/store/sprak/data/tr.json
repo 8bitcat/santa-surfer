@@ -47,6 +47,18 @@
     "coins4": [
       "Noel Baba'nın Hazinesi",
       "80.000 jetonluk bir hazine sandığı."
+    ],
+    "skinneon": [
+      "Neon Kızak",
+      "Kızağın her seviyede turkuaz parlar"
+    ],
+    "skincane": [
+      "Baston Şeker Kızak",
+      "Her seviyede kırmızı beyaz çizgiler"
+    ],
+    "skinrainbow": [
+      "Gökkuşağı Kızak",
+      "Kızağın tüm renklere bürünür"
     ]
   },
   "gc": {

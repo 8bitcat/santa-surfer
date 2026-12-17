@@ -47,6 +47,18 @@
     "coins4": [
       "Pukin aarrekammio",
       "Aarrearkku täynnä 80 000 kolikkoa."
+    ],
+    "skinneon": [
+      "Neonkelkka",
+      "Kelkka hohtaa turkoosina kaikilla tasoilla"
+    ],
+    "skincane": [
+      "Polkkakelkka",
+      "Punavalkoiset raidat kaikilla tasoilla"
+    ],
+    "skinrainbow": [
+      "Sateenkaarikelkka",
+      "Kelkka vaihtaa kaikkia värejä"
     ]
   },
   "gc": {

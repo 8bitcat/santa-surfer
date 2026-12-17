@@ -47,6 +47,18 @@
     "coins4": [
       "Julemandens skatkammer",
       "En skattekiste med 80.000 mønter."
+    ],
+    "skinneon": [
+      "Neonkælk",
+      "Kælken lyser turkis på alle niveauer"
+    ],
+    "skincane": [
+      "Polkagriskælk",
+      "Røde og hvide striber på alle niveauer"
+    ],
+    "skinrainbow": [
+      "Regnbuekælk",
+      "Kælken skifter mellem alle farver"
     ]
   },
   "gc": {

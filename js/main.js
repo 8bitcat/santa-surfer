@@ -9,7 +9,7 @@ import { placeOrb } from './orb.js';
 const CH = await import('./chars.js').catch((e) => { console.warn('chars.js', e); return {}; });
 import { finishBonus, placeBonus } from './rules.js';
 import { buildSky, buildWorld, setSkyTheme, snowfall, sprayer, P } from './world.js';
-import { SLEDS, sledTier, gallop } from './sleds.js';
+import { SLEDS, sledTier, gallop, SKINS, tickSkins } from './sleds.js';
 import * as MD from './models.js';
 import { t, LANG, LOCALE } from './i18n.js';
 import * as AU from './audio.js';
@@ -103,7 +103,8 @@ const SANTA_P = { gifts: 1, ramps: 1, flips: 1, aggro: 0.4, block: 0 };
 
 const mySled = () => sledTier(save.up.sled);
 function makeModel(suit, name, me, sled = 0, char = '') {
-  const m = (char && CH.rider ? CH.rider(char, sled) : null) || MD.santa(MD.SUITS[suit % MD.SUITS.length], sled); scene.add(m.root);
+  const sk = me && save.skin && save.kop['skin' + save.skin] ? save.skin : '';   // p5: bara den egna släden, och bara om utseendet är köpt
+  const m = (char && CH.rider ? CH.rider(char, sled) : null) || MD.santa(sk ? { ...MD.SUITS[suit % MD.SUITS.length], skin: sk } : MD.SUITS[suit % MD.SUITS.length], sled); scene.add(m.root);
   if (!me && name) { m.tag = MD.nameTag(name); m.tag.position.y = m.tagY ?? 2.6; m.root.add(m.tag); }
   return m;
 }
@@ -1264,6 +1265,12 @@ const PANELS = {
       h += `<h3>${t('coinsH')}</h3><div class="packs">` + ['coins1', 'coins2', 'coins3', 'coins4'].filter((k) => showProduct(k)).map((k) =>
         `<div class="pack">${P[k].tag ? `<span class="ribbon-mini">${t(P[k].tag)}</span>` : ''}<span class="ic">${P[k].icon}</span><b><i class="coin"></i> ${fmt(P[k].coins)}</b>${priceBtn(k)}</div>`).join('') + '</div>';
       const more = [['sweetkit', 'pSweet', 'pSweetD', 'candy'], ['frostkit', 'pFrost', 'pFrostD', 'aurora'], ['explorer', 'pExplorer', 'pExplorerD', '']].filter(([k]) => showProduct(k));
+      // p5 Slädutseenden: köp, och välj bland dem man har
+      const skins = Object.keys(SKINS).filter((s) => showProduct('skin' + s));
+      if (skins.length) {
+        h += `<h3>🛷 ${t('skinsH')}</h3>` + skins.map((s) => { const k = 'skin' + s, own = save.kop[k], on = own && save.skin === s;
+          return `<div class="perk skin ${on ? 'on' : ''}"><span class="ic">${P[k].icon}</span><span><b>${t('skinN')[s]}</b><small>${t('skinD')[s]}</small></span>${own ? `<button class="btn ${on ? 'gold' : 'blue'} small" data-skin="${on ? '' : s}">${on ? '✓ ' + t('skinOn') : t('skinUse')}</button>` : priceBtn(k)}</div>`; }).join('');
+      }
       h += `<h3>${t('foreverH')}</h3>` + more.map(([k, nm, d, cls]) => perk(k, nm, d, cls)).join('') + perk('allsuits', 'pAllsuits', 'pAllsuitsD');
       if (save.kop.double) h += `<div class="perk dbl"><span class="ic">×2</span><span><b>${t('pDouble')}</b><small>${t('pDoubleD')}</small></span>${priceBtn('double')}</div>`;
       h += `<p class="realmoney">💳 ${t('realMoney')}</p>`;
@@ -1272,6 +1279,7 @@ const PANELS = {
       return h;
     },
     bind(b) {
+      on(b, '[data-skin]', (el) => { save.skin = el.dataset.skin; persist(); AU.sfx.click(); st8('slade_utseende:' + (save.skin || 'vanlig')); setupSel(); renderPanel(); });
       bindBuy(b); b.querySelector('#toWorkshop').onclick = () => { AU.sfx.click(); panel = 'workshop'; b.scrollTop = 0; renderPanel(); };
       if (b.querySelector('.offer')) st8(offerOn() ? 'erbjudande_visat:butik' : 'startpaket_visat');
       const r = b.querySelector('#btnRestore'); if (r) r.onclick = async () => { const n = await restore(); toast(n === 'error' ? t('buyErr') : t('restored', { n: n | 0 })); afterBuy(); };
@@ -2012,6 +2020,7 @@ function frame(now) {
   raceFx(dt);
   snow(dt, camera, G.mode === 'run' ? G.me.R.v * 0.3 : 0); spray.update(dt);
   sky.sky.position.copy(camera.position); sky.far.position.set(camera.position.x, camera.position.y - 25, camera.position.z);
+  tickSkins(G.t);
   renderer.render(scene, camera);
   CLIP.frame(); CLIP.tick();                           // s9: direkt efter bilden, innan WebGL-duken töms
 }

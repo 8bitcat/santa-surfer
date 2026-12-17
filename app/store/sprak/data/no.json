@@ -47,6 +47,18 @@
     "coins4": [
       "Nissens skattkammer",
       "En skattkiste med 80 000 mynter."
+    ],
+    "skinneon": [
+      "Neonkjelke",
+      "Kjelken lyser turkis på alle nivåer"
+    ],
+    "skincane": [
+      "Polkagriskjelke",
+      "Røde og hvite striper på alle nivåer"
+    ],
+    "skinrainbow": [
+      "Regnbuekjelke",
+      "Kjelken skifter mellom alle farger"
     ]
   },
   "gc": {

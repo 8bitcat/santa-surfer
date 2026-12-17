@@ -47,6 +47,18 @@
     "coins4": [
       "Schat van de Kerstman",
       "Een schatkist met 80.000 munten."
+    ],
+    "skinneon": [
+      "Neonslee",
+      "Je slee gloeit turquoise op elk niveau"
+    ],
+    "skincane": [
+      "Zuurstokslee",
+      "Rood-witte strepen op elk niveau"
+    ],
+    "skinrainbow": [
+      "Regenboogslee",
+      "Je slee wisselt alle kleuren"
     ]
   },
   "gc": {

@@ -47,6 +47,18 @@
     "coins4": [
       "Tesoro de Papá Noel",
       "80.000 monedas"
+    ],
+    "skinneon": [
+      "Trineo neón",
+      "Tu trineo brilla turquesa en cada nivel"
+    ],
+    "skincane": [
+      "Trineo bastón de caramelo",
+      "Rayas rojas y blancas en cada nivel"
+    ],
+    "skinrainbow": [
+      "Trineo arcoíris",
+      "Tu trineo cambia de color sin parar"
     ]
   },
   "gc": {

@@ -88,6 +88,10 @@ export const PRODUCTS = {
   candy: { once: true, usd: '$2.99', coins: 10000, icon: '🍭', fresh: true },           // pepparkaksbergen direkt + 10 000 mynt + Sockerkungtomten
   sweetkit: { once: true, usd: '$1.99', icon: '🍬', fresh: true },                      // glitterspåren Strössel, Karamell och Sockerglitter
   coins4: { usd: '$19.99', coins: 80000, icon: '👑', tag: 'best', fresh: true },        // Tomtens skattkammare (prisstegens topp, G3)
+  // p5 Slädutseenden (1.3): målar om släden man har, oavsett nivå (sleds.js SKINS). Prisstegens $0.99 och $1.99.
+  skinneon: { once: true, usd: '$0.99', icon: '💠', fresh: true, skin: 'neon' },
+  skincane: { once: true, usd: '$0.99', icon: '🍬', fresh: true, skin: 'cane' },
+  skinrainbow: { once: true, usd: '$1.99', icon: '🌈', fresh: true, skin: 'rainbow' },
 };
 export const SWEET_TRAILS = [11, 12, 13];
 export const FROST_TRAILS = [8, 9, 10];
@@ -96,6 +100,7 @@ export function grantProduct(k) {
   if (p.once) { if (save.kop[k]) return false; save.kop[k] = true; }
   if (p.coins) save.coins += p.coins;
   if (k === 'starter') save.suit = GOLD;
+  if (p.skin) save.skin = p.skin;                        // p5: nyköpt utseende används direkt
   if (k === 'aurora') save.suit = POLAR;
   if (k === 'candy') save.suit = SUGAR;
   if (k === 'sweetkit') for (const i of SWEET_TRAILS) if (!save.trails.includes(i)) save.trails.push(i);

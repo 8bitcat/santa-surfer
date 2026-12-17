@@ -47,6 +47,18 @@
     "coins4": [
       "Tesoro di Babbo Natale",
       "80.000 monete"
+    ],
+    "skinneon": [
+      "Slitta neon",
+      "La slitta brilla turchese a ogni livello"
+    ],
+    "skincane": [
+      "Slitta bastoncino",
+      "Strisce rosse e bianche a ogni livello"
+    ],
+    "skinrainbow": [
+      "Slitta arcobaleno",
+      "La slitta cambia tutti i colori"
     ]
   },
   "gc": {

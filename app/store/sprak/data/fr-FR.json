@@ -47,6 +47,18 @@
     "coins4": [
       "Trésor du Père Noël",
       "80 000 pièces"
+    ],
+    "skinneon": [
+      "Luge néon",
+      "Ta luge brille en turquoise"
+    ],
+    "skincane": [
+      "Luge sucre d'orge",
+      "Rayures rouges et blanches à tout niveau"
+    ],
+    "skinrainbow": [
+      "Luge arc-en-ciel",
+      "Ta luge change de couleur sans cesse"
     ]
   },
   "gc": {

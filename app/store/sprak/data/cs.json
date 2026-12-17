@@ -47,6 +47,18 @@
     "coins4": [
       "Santův poklad",
       "Truhla s pokladem: 80 000 mincí."
+    ],
+    "skinneon": [
+      "Neonové saně",
+      "Saně září tyrkysově na každé úrovni"
+    ],
+    "skincane": [
+      "Lízátkové saně",
+      "Červenobílé pruhy na každé úrovni saní"
+    ],
+    "skinrainbow": [
+      "Duhové saně",
+      "Saně hrají všemi barvami duhy"
     ]
   },
   "gc": {

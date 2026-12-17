@@ -47,6 +47,18 @@
     "coins4": [
       "Skarb Mikołaja",
       "Skrzynia skarbów z 80 000 monet."
+    ],
+    "skinneon": [
+      "Neonowe sanki",
+      "Sanki świecą na turkusowo"
+    ],
+    "skincane": [
+      "Sanki laska cukrowa",
+      "Czerwono-białe paski na każdym poziomie"
+    ],
+    "skinrainbow": [
+      "Tęczowe sanki",
+      "Sanki mienią się wszystkimi kolorami"
     ]
   },
   "gc": {

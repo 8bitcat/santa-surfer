@@ -47,6 +47,18 @@
     "coins4": [
       "Harta Sinterklas",
       "Peti harta berisi 80.000 koin."
+    ],
+    "skinneon": [
+      "Kereta Neon",
+      "Keretamu menyala pirus di setiap level"
+    ],
+    "skincane": [
+      "Kereta Permen Tongkat",
+      "Garis merah putih di setiap level"
+    ],
+    "skinrainbow": [
+      "Kereta Pelangi",
+      "Keretamu berganti semua warna"
     ]
   },
   "gc": {

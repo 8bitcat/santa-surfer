@@ -68,6 +68,13 @@ const PRODUKTER = [
     'en-US': ['Candy Glitter', 'Sprinkles, Caramel and Sugar Sparkle trails'], sv: ['Godisglitter', 'Spåren Strössel, Karamell och Sockerglitter'] } },
   { sku: PFX + 'coins4', typ: 'CONSUMABLE', usd: 19.99, loc: {
     'en-US': ["Santa's Treasure", 'A treasure chest of 80,000 coins.'], sv: ['Tomtens skattkammare', 'En skattkista med 80 000 mynt.'] } },
+  // Slädutseenden (rapportens p5, app 1.3, 2026-12-17) – $0.99/$0.99/$1.99 på spelets befintliga trappa
+  { sku: PFX + 'skinneon', typ: 'NON_CONSUMABLE', usd: 0.99, loc: {
+    'en-US': ['Neon Sled', 'Your sled glows turquoise on every level'], sv: ['Neonsläde', 'Släden lyser turkos på alla slädnivåer'] } },
+  { sku: PFX + 'skincane', typ: 'NON_CONSUMABLE', usd: 0.99, loc: {
+    'en-US': ['Candy Cane Sled', 'Red and white stripes on every sled level'], sv: ['Polkagrissläde', 'Röda och vita ränder på alla slädnivåer'] } },
+  { sku: PFX + 'skinrainbow', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
+    'en-US': ['Rainbow Sled', 'Your sled shifts through every colour'], sv: ['Regnbågssläde', 'Släden skiftar i alla regnbågens färger'] } },
 ];
 // de övriga 13 språken: app/store/sprak/data/<locale>.json { kop: { <sku-slut>: [namn, beskrivning] } } (översatt 2026-12-15)
 {

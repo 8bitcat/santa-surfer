@@ -400,9 +400,41 @@ export function gallop(team, t, speed = 12) {
 }
 
 const BUILD = [wooden, pulka, snowracer, santaSleigh, bob, rocket, icejet, goldSleigh, aurora, reindeerSleigh];
+// p5 Slädutseenden (köp): samma släde som uppgraderingen ger, men kroppen målas om. Släden byggs med en märkfärg och
+// alla material med märkfärgen byts mot utseendets material innan den bakas ihop (gäller alla tio slädarna).
+export const SKINS = {
+  neon: { sv: 'Neonsläde', en: 'Neon sled', icon: '💠' },
+  cane: { sv: 'Polkagrissläde', en: 'Candy cane sled', icon: '🍬' },
+  rainbow: { sv: 'Regnbågssläde', en: 'Rainbow sled', icon: '🌈' },
+};
+const MARK = 0x13a5e7, RAINBOW = [];
+// slädarna som inte målas med s.sled: kroppens egen färg (träkälkens plankor och ram, guldslädens guld, isjetens skrov, norrskensslädens skrov, renspannets släde)
+const BODY = { 0: [0xc0834a, 0x8b4b2b], 6: 0xf7f5f0, 7: 0xffcf4f, 8: 0x1f2a44, 9: 0xfbfaf6 };
+function skinMat(k) {
+  if (k === 'neon') return shine(0x29e6ff, 0.85);
+  if (k === 'rainbow') { const m = new THREE.MeshStandardMaterial({ color: 0xff4f6a, emissive: 0xff4f6a, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.2 }); RAINBOW.push(m); if (RAINBOW.length > 6) RAINBOW.shift(); return m; }
+  if (k === 'cane') {                                   // röda och vita ränder, räknade ur läget (bake tar bort uv)
+    const m = gl(0xd9283c, { roughness: 0.35 });   // egen nyans: bake slår ihop lika material
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkinP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkinP = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkinP;')
+        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'float skinSt = step(0.5, fract((vSkinP.z * 0.8 + vSkinP.y * 0.6 + vSkinP.x * 0.3) * 3.2)); vec4 diffuseColor = vec4( mix(diffuse, vec3(0.97, 0.95, 0.92), skinSt), opacity );');
+    };
+    m.customProgramCacheKey = () => 'skin-cane';
+    return m;
+  }
+  return null;
+}
+// regnbågsslädens färg vandrar runt färghjulet (anropas varje bildruta)
+export function tickSkins(t) { for (const m of RAINBOW) { m.color.setHSL((t * 0.12) % 1, 0.85, 0.55); m.emissive.setHSL((t * 0.12) % 1, 0.9, 0.35); } }
 // Släden för nivå i (index i SLEDS). Ger { group, flame, team, seatY }; lågan är dold tills tomten boostar.
 export function sledModel(i, suit = {}) {
-  const S = BUILD[Math.max(0, Math.min(BUILD.length - 1, i | 0))](suit);
+  const sk = SKINS[suit.skin] ? suit.skin : '';
+  const S = BUILD[Math.max(0, Math.min(BUILD.length - 1, i | 0))](sk ? { ...suit, sled: MARK, metal: false } : suit);
+  if (sk) {
+    const mat = skinMat(sk), body = [MARK, ...[].concat(BODY[i | 0] || [])];
+    S.group.traverse((o) => { if (o.isMesh && !o.material.isMeshBasicMaterial && body.includes(o.material.color?.getHex())) o.material = mat; });
+  }
   bake(S.flame); S.flame.visible = false; S.flame.userData.keep = true; S.team = S.team || null; S.seatY = S.seatY ?? 0.55;
   bake(S.group);
   return S;
