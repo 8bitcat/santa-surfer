@@ -1544,7 +1544,7 @@ const PANELS = {
   rivals: {
     title: () => t('rivalsT'),
     html() {
-      const em = { mor: '🤶', nisse: '🧝', pepparkaka: '🍪', klumpen: '⛄', frost: '❄️', knackare: '💂', grums: '👹', krampus: '😈', isbjorn: '🐻‍❄️', uggla: '🦉', alva: '🧚', frostjatte: '🥶', marsipan: '🐷', polkagris: '🍬', sockerfe: '🧁', kakkung: '👑' };
+      const em = { mor: '🤶', nisse: '🧝', pepparkaka: '🍪', klumpen: '⛄', frost: '❄️', knackare: '💂', grums: '👹', krampus: '😈', isbjorn: '🐻‍❄️', uggla: '🦉', alva: '🧚', frostjatte: '🥶', marsipan: '🐷', polkagris: '🍬', sockerfe: '🧁', kakkung: '👑', rav: '🦊', jarv: '🦡', stenbock: '🐐', myskoxe: '🐂' };
       let h = `<p style="text-align:center">${t('rivalsD', { n: BEAT_TO_UNLOCK })}</p><div class="rivals">`;
       h += `<button class="rcard ${!save.char ? 'sel' : ''}" data-c=""><span class="rav" style="--c:#d8283b">🎅</span><span class="grow"><b>${t('santaSelf')}</b></span><span class="st">${!save.char ? '✓' : t('choose')}</span></button>`;
       for (const c of CAST) {

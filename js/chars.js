@@ -54,7 +54,15 @@ export const CHARS = [
   { id: 'sockerfe', name: { sv: 'Sockerfén', en: 'Sugar Fairy' }, coat: 0xff9ccf, trim: 0xfff0a8, sled: 0xff5aa0, scale: 0.82,
     line: { sv: 'Svävar som sockervadd', en: 'Floats like cotton candy' }, play: { weight: 0.7 } },
   { id: 'kakkung', name: { sv: 'Pepparkakskungen', en: 'Gingerbread King' }, coat: 0xb8692f, trim: 0xc81e3a, sled: 0xffc94a, scale: 1.2,
-    line: { sv: 'Bossen – stor, tung och elak', en: 'The boss – big, heavy and mean' }, play: { weight: 2.2 } },
+    line: { sv: 'Bossen – stor, tung och elak', en: 'The boss – big, heavy and mean' }, play: { weight: 2.2 } },  // Fjällvärlden (w: 4 i cast.js)
+  { id: 'rav', name: { sv: 'Räven Rask', en: 'Rask the Fox' }, coat: 0xf07a26, trim: 0xfbf6ee, sled: 0x2f6fd6, scale: 0.86,
+    line: { sv: 'Kvick och listig – tar innersvängen', en: 'Quick and cunning – takes the inside line' }, play: { weight: 0.8 } },
+  { id: 'jarv', name: { sv: 'Järven', en: 'The Wolverine' }, coat: 0x4a2f22, trim: 0xc9a06a, sled: 0xe0303f, scale: 0.95,
+    line: { sv: 'Liten men tuff – tacklar allt som rör sig', en: 'Small but tough – tackles anything that moves' }, play: { weight: 1.4 } },
+  { id: 'stenbock', name: { sv: 'Stenbocken', en: 'The Ibex' }, coat: 0x9a8268, trim: 0xffcf3d, sled: 0x2f86e6, scale: 0.95,
+    line: { sv: 'Hoppar högst och gör volter i varje hopp', en: 'Jumps highest and flips on every jump' }, play: { weight: 0.9 } },
+  { id: 'myskoxe', name: { sv: 'Myskoxen', en: 'The Musk Ox' }, coat: 0x3a2a20, trim: 0xe8dcc4, sled: 0xffc94a, scale: 1.2,
+    line: { sv: 'Bossen – enorm, lurvig och blockerar bakifrån', en: 'The boss – huge, shaggy, blocks from behind' }, play: { weight: 2.3 } },
 ];
 const BY = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 
@@ -950,7 +958,118 @@ function kakkung(g) {
   return { head, hat, arms, coat: kaka, idle(t) { head.rotation.y = Math.sin(t * 0.7) * 0.08; cg.rotation.x = Math.sin(t * 2.2) * 0.06; } };
 }
 
-const BUILD = { grums, pepparkaka, klumpen, nisse, krampus, frost, mor, knackare, isbjorn, uggla, alva, frostjatte, marsipan, polkagris, sockerfe, kakkung };
+// ---------- Fjällvärlden (s5 Vinterspelen): fjällets djur i sportkläder ----------
+// ögon i djurstil: svart pärla med glans
+function beads(h, x, y, z, r = 0.05) { const ink = gl(0x15151b, { roughness: 0.12 }), wh = gl(0xffffff, { roughness: 0.1 }); for (const sx of [-1, 1]) { h.add(M(sph(r, 10, 8), ink, sx * x, y, z, 1, 1.15, 0.6)); h.add(M(sph(r * 0.32, 6, 4), wh, sx * x + r * 0.35, y + r * 0.4, z - r * 0.5)); } }
+// skidglasögon: band runt huvudet och två glas (blå spegel)
+function goggles(h, y, z, r, c = 0x2a6fd6) {
+  const band = gl(0x22252e, { roughness: 0.6 }), lens = gl(c, { metalness: 0.6, roughness: 0.12, emissive: c, emissiveIntensity: 0.25 }), rim = gl(0xf2f4f8, { roughness: 0.4 });
+  h.add(M(tor(r, 0.03, 6, 24).rotateX(PI / 2), band, 0, y, 0.02));
+  h.add(M(cap(0.075, 0.2, 8).rotateZ(PI / 2), rim, 0, y, z, 1, 1, 0.55));
+  h.add(M(cap(0.06, 0.18, 8).rotateZ(PI / 2), lens, 0, y, z - 0.02, 1, 1, 0.5));
+}
+// nummerlapp på bröstet (vit med färgad kant)
+function bib(g, y, z, c) { const wh = gl(0xfbfaf6, { roughness: 0.6 }), cc = gl(c, { roughness: 0.6 }); g.add(M(new THREE.BoxGeometry(0.4, 0.3, 0.03), cc, 0, y, z)); g.add(M(new THREE.BoxGeometry(0.34, 0.24, 0.035), wh, 0, y, z - 0.005)); g.add(M(new THREE.BoxGeometry(0.06, 0.16, 0.04), cc, 0, y, z - 0.01)); }
+
+// ---------- 17 Räven Rask: orange fjällräv med vit bringa, svarta strumpor, yvig svans och glasögon i pannan ----------
+function rav(g) {
+  const or = furM(0xf07a26), orD = furM(0xc75a14), wh = furM(0xfbf6ee), blk = gl(0x23202a, { roughness: 0.6 }), nose = gl(0x18151c, { roughness: 0.15 });
+  g.add(M(shag(0.4, 0.02, 41, 2), or, 0, 0.98, 0.1, 0.95, 1.05, 0.95));
+  g.add(M(shag(0.26, 0.02, 42, 1), wh, 0, 1.06, -0.18, 1.0, 1.2, 0.6));
+  bib(g, 1.02, -0.32, 0x2f6fd6);
+  legPair(g, or, blk, { r: 0.1, len: 0.3, x: 0.17, fr: 0.11 });
+  const tail = grp(g, 0, 0.84, 0.48, 0.5);
+  tail.add(M(shag(0.2, 0.02, 43, 1), or, 0, 0.1, 0.2, 0.9, 0.9, 1.6)); tail.add(M(shag(0.13, 0.02, 44, 1), wh, 0, 0.22, 0.52, 1, 1, 1.2));
+  const arms = armPair(g, (a) => { a.add(M(cap(0.09, 0.3, 10), or, 0, -0.24, -0.04)); a.add(M(sph(0.1, 10, 8), blk, 0, -0.48, -0.06)); }, { x: 0.4, y: 1.18, spread: 0.36 });
+  const head = grp(g, 0, 1.6, 0.0);
+  head.add(M(shag(0.3, 0.018, 45, 2), or, 0, 0, 0, 1.05, 0.9, 1));
+  head.add(M(new THREE.ConeGeometry(0.17, 0.36, 12), or, 0, -0.08, -0.3, 1, 0.8, 1, -PI / 2));      // spetsig nos
+  head.add(M(sph(0.12, 12, 9), wh, 0, -0.14, -0.2, 1.3, 0.7, 1));
+  head.add(M(sph(0.045, 10, 8), nose, 0, -0.07, -0.48));
+  for (const sx of [-1, 1]) { head.add(M(sph(0.12, 10, 8), wh, sx * 0.2, -0.1, -0.08, 1, 0.8, 0.8)); const e = grp(head, sx * 0.17, 0.24, 0.02, 0, 0, -sx * 0.25); e.add(M(new THREE.ConeGeometry(0.1, 0.24, 4), or, 0, 0.1, 0)); e.add(M(new THREE.ConeGeometry(0.06, 0.16, 4), blk, 0, 0.16, -0.03)); }
+  beads(head, 0.12, 0.06, -0.24, 0.045);
+  head.add(M(smile(0.05, 0.012), nose, 0, -0.16, -0.36, 1, 1, 1, -0.4));
+  const hat = grp(head, 0, 0.2, 0.02);
+  goggles(hat, 0.0, -0.27, 0.27, 0xffa21a);
+  return { head, hat, arms, coat: or, idle(t) { head.rotation.z = Math.sin(t * 2) * 0.06; tail.rotation.y = Math.sin(t * 5) * 0.35; } };
+}
+// ---------- 18 Järven: kompakt mörkbrun med ljust band längs sidorna, hjälm och morska tänder ----------
+function jarv(g) {
+  const br = furM(0x4a2f22), brD = furM(0x2f1d15), tan = furM(0xc9a06a), helm = gl(0xe0303f, { roughness: 0.3, metalness: 0.2 }), wh = gl(0xffffff, { roughness: 0.2 }), nose = gl(0x111014, { roughness: 0.15 });
+  g.add(M(shag(0.48, 0.025, 51, 2), br, 0, 0.96, 0.12, 1.12, 0.95, 1.0));
+  for (const sx of [-1, 1]) g.add(M(cap(0.08, 0.6, 8).rotateX(PI / 2), tan, sx * 0.42, 1.0, 0.16, 1, 1, 1, 0, 0, sx * 0.25));
+  bib(g, 1.0, -0.36, 0xe0303f);
+  legPair(g, brD, brD, { r: 0.14, len: 0.28, x: 0.22, fr: 0.15 });
+  const tail = grp(g, 0, 0.8, 0.55, 0.8); tail.add(M(shag(0.12, 0.02, 52, 1), brD, 0, 0, 0.1, 0.9, 0.9, 1.5));
+  const arms = armPair(g, (a) => { a.add(M(cap(0.13, 0.28, 10), br, 0, -0.22, -0.04)); a.add(M(sph(0.14, 10, 8), brD, 0, -0.48, -0.08)); for (const cx of [-0.06, 0, 0.06]) a.add(M(new THREE.ConeGeometry(0.02, 0.08, 5), wh, cx, -0.6, -0.16, 1, 1, 1, -2.2)); }, { x: 0.52, y: 1.2, spread: 0.3 });
+  const head = grp(g, 0, 1.66, 0.02);
+  head.add(M(shag(0.3, 0.02, 53, 2), br, 0, 0, 0, 1.15, 0.9, 1));
+  head.add(M(sph(0.17, 12, 9), tan, 0, 0.06, -0.12, 1.5, 0.45, 0.9));                          // ljus panna
+  head.add(M(sph(0.14, 12, 9), brD, 0, -0.1, -0.26, 1.1, 0.8, 1));
+  head.add(M(sph(0.05, 10, 8), nose, 0, -0.06, -0.39, 1.3, 1, 1));
+  for (const sx of [-1, 1]) { head.add(M(sph(0.08, 10, 8), br, sx * 0.25, 0.18, 0.02, 1, 1, 0.6)); head.add(M(new THREE.BoxGeometry(0.035, 0.05, 0.02), wh, sx * 0.035, -0.2, -0.35)); head.add(M(cap(0.02, 0.09, 6).rotateZ(PI / 2), brD, sx * 0.12, 0.14, -0.27, 1, 1, 1, 0, 0, sx * 0.4)); }
+  beads(head, 0.12, 0.06, -0.27, 0.042);
+  const hat = grp(head, 0, 0.12, 0.02);
+  const h2 = grp(hat, 0, 0, 0, -0.1);
+  h2.add(M(sph(0.33, 18, 10, 0, PI * 2, 0, PI / 2), helm, 0, 0, 0.02, 1.05, 0.85, 1.05));
+  h2.add(M(new THREE.BoxGeometry(0.05, 0.05, 0.6), wh, 0, 0.27, 0.02));
+  goggles(h2, 0.03, -0.31, 0.33, 0x2a6fd6);
+  return { head, hat, arms, coat: br, idle(t) { head.rotation.y = Math.sin(t * 1.3) * 0.1; head.rotation.x = Math.max(0, Math.sin(t * 3)) ** 4 * -0.1; } };
+}
+// ---------- 19 Stenbocken: gråbrun stenbock med stora böjda horn, skägg och hoppdräkt ----------
+function stenbock(g) {
+  const fur = furM(0x9a8268), furL = furM(0xd9c8ae), furD = furM(0x5a4636), horn = gl(0x8a7a62, { roughness: 0.6, flatShading: true }), hoof = gl(0x2a2530, { roughness: 0.4 }), suit = gl(0x2f86e6, { roughness: 0.45 }), suitL = gl(0xffcf3d, { roughness: 0.45 });
+  g.add(M(sph(0.42, 18, 14), suit, 0, 0.98, 0.1, 0.95, 1.08, 0.95));
+  g.add(M(tor(0.4, 0.05, 6, 24).rotateX(PI / 2), suitL, 0, 1.05, 0.1, 1, 1, 1));
+  bib(g, 1.0, -0.32, 0x2f86e6);
+  legPair(g, suit, hoof, { r: 0.1, len: 0.34, x: 0.17, fr: 0.1 });
+  const arms = armPair(g, (a) => { a.add(M(cap(0.09, 0.32, 10), suit, 0, -0.24, -0.04)); a.add(M(sph(0.09, 10, 8), hoof, 0, -0.5, -0.06)); }, { x: 0.42, y: 1.2, spread: 0.34 });
+  const head = grp(g, 0, 1.66, -0.02);
+  head.add(M(shag(0.26, 0.016, 61, 2), fur, 0, 0, 0, 0.95, 1.05, 1.05));
+  head.add(M(sph(0.15, 12, 9), furL, 0, -0.12, -0.24, 1, 0.85, 1.2));
+  head.add(M(sph(0.04, 8, 6), hoof, 0, -0.08, -0.4, 1.4, 1, 1));
+  head.add(M(new THREE.ConeGeometry(0.07, 0.24, 8), furD, 0, -0.32, -0.2, 1, 1, 1, PI));        // skägg
+  for (const sx of [-1, 1]) {
+    head.add(M(sph(0.07, 10, 8), fur, sx * 0.24, 0.06, 0.02, 1.4, 0.6, 0.6, 0, 0, sx * 0.3));   // öron
+    const pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * PI * 1.05; pts.push([sx * (0.1 + Math.sin(a) * 0.05), 0.14 + Math.sin(a) * 0.34, 0.02 + (1 - Math.cos(a)) * 0.26]); }
+    head.add(M(tube(pts, 0.055, 24, 7), horn));
+    for (let i = 1; i < 9; i += 2) { const p = pts[i]; head.add(M(tor(0.058, 0.012, 4, 10), horn, p[0], p[1], p[2], 1, 1, 1, PI / 2 - i * 0.15)); }
+  }
+  beads(head, 0.11, 0.06, -0.22, 0.042);
+  head.add(M(smile(0.045, 0.011), hoof, 0, -0.17, -0.34, 1, 1, 1, -0.4));
+  const hat = grp(head, 0, 0.24, 0.02); goggles(hat, -0.12, -0.24, 0.25, 0x3dffb0);
+  return { head, hat, arms, coat: suit, idle(t) { head.rotation.x = Math.sin(t * 2.4) * 0.05; head.rotation.z = Math.sin(t * 1.2) * 0.05; } };
+}
+// ---------- 20 Myskoxen (bossen): enorm, lurvig och mörk med en kjol av långt hår och breda horn ----------
+function myskoxe(g) {
+  const fur = furM(0x3a2a20), furL = furM(0x6a5038), furW = furM(0xd8cbb4), horn = gl(0xe8dcc4, { roughness: 0.4 }), nose = gl(0x15121a, { roughness: 0.2 }), gold = gl(0xffc94a, { metalness: 0.65, roughness: 0.25 });
+  g.add(M(shag(0.58, 0.04, 71, 2), fur, 0, 1.0, 0.14, 1.12, 1.0, 1.05));
+  g.add(M(shag(0.36, 0.04, 72, 1), furL, 0, 1.42, 0.3, 1.4, 0.55, 1.1));                      // puckel
+  for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; g.add(M(new THREE.ConeGeometry(0.12, 0.42, 5), fur, Math.sin(a) * 0.52, 0.62, 0.14 + Math.cos(a) * 0.5, 1, 1, 1, PI)); }   // hårkjol
+  legPair(g, furW, null, { r: 0.14, len: 0.2, x: 0.24 });
+  const arms = armPair(g, (a) => { a.add(M(shag(0.16, 0.03, 73, 1), fur, 0, -0.26, -0.04, 1, 1.4, 1)); a.add(M(sph(0.12, 10, 8), furW, 0, -0.56, -0.08)); }, { x: 0.62, y: 1.24, spread: 0.3 });
+  // guldmedalj på bröstet
+  g.add(M(cyl(0.12, 0.12, 0.04, 16), gold, 0, 1.22, -0.48, 1, 1, 1, PI / 2 - 0.2));
+  const head = grp(g, 0, 1.78, -0.06);
+  head.add(M(shag(0.32, 0.03, 74, 2), fur, 0, 0, 0, 1.1, 1, 1.05));
+  head.add(M(sph(0.19, 12, 9), furL, 0, -0.14, -0.26, 1.1, 0.85, 1.1));
+  head.add(M(sph(0.12, 12, 9), furW, 0, -0.12, -0.38, 1.2, 0.7, 0.6));
+  for (const sx of [-1, 1]) {
+    head.add(M(sph(0.035, 8, 6), nose, sx * 0.06, -0.1, -0.44, 1, 1.3, 0.5));
+    // hornen: bred bas över pannan, böjer ner längs kinden och upp i spetsen
+    head.add(M(sph(0.16, 12, 9), horn, sx * 0.13, 0.22, -0.02, 1.2, 0.55, 1));
+    const pts = [[sx * 0.18, 0.22, 0], [sx * 0.36, 0.14, 0.02], [sx * 0.42, -0.08, -0.06], [sx * 0.38, -0.2, -0.16], [sx * 0.44, -0.12, -0.26]];
+    head.add(M(tube(pts, 0.065, 20, 8), horn));
+    head.add(M(cap(0.024, 0.1, 6).rotateZ(PI / 2), furW, sx * 0.13, 0.08, -0.29, 1, 1, 1, 0, 0, sx * 0.35));   // bryn
+  }
+  beads(head, 0.13, 0.03, -0.3, 0.045);
+  head.add(M(frown(0.07, 0.014), nose, 0, -0.24, -0.4, 1, 1, 1, 0.2));
+  const hat = grp(head, 0, 0.3, 0.0);
+  goggles(hat, -0.06, -0.3, 0.34, 0xffc94a);
+  return { head, hat, arms, coat: fur, idle(t) { head.rotation.y = Math.sin(t * 0.6) * 0.07; head.rotation.x = Math.sin(t * 1.8) * 0.03; } };
+}
+
+const BUILD = { grums, pepparkaka, klumpen, nisse, krampus, frost, mor, knackare, isbjorn, uggla, alva, frostjatte, marsipan, polkagris, sockerfe, kakkung, rav, jarv, stenbock, myskoxe };
 
 // En figur på släde nivå `tier` (index i SLEDS). Samma fält som santa(): { root, pivot, body, sled, head, hat, arms, coat, flame, team }
 // plus rider (kroppsgruppen), id, char (posten i CHARS), tagY (höjd för namnskylten) och idle(t) för små rörelser.

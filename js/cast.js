@@ -24,8 +24,13 @@ export const CAST = [
   { id: 'polkagris', w: 3, meet: 3, color: 0xe2223a, mass: 0.8, skill: 1.03, aggro: 0.45, gifts: 1.0, ramps: 1.8, flips: 1.6, launch: 1.04 },
   { id: 'sockerfe', w: 3, meet: 6, color: 0xff9ccf, mass: 0.7, skill: 1.05, aggro: 0.25, gifts: 1.3, ramps: 1.5, flips: 1.1, glide: 8 },
   { id: 'kakkung', w: 3, meet: 10, color: 0xb8692f, mass: 2.5, skill: 1.13, aggro: 0.95, block: 1, gifts: 0.8, ramps: 1.2, flips: 0.5, drag: 0.92 },
+  // Fjällvärlden (s5): fjällets djur i sportkläder
+  { id: 'rav', w: 4, meet: 1, color: 0xf07a26, mass: 0.8, skill: 1.05, aggro: 0.35, gifts: 1.3, ramps: 1.2, flips: 1.0, iceMul: 0.5 },
+  { id: 'jarv', w: 4, meet: 3, color: 0x4a2f22, mass: 1.45, skill: 1.06, aggro: 1, gifts: 0.9, ramps: 1.0, flips: 0.5 },
+  { id: 'stenbock', w: 4, meet: 6, color: 0x9a8268, mass: 0.95, skill: 1.08, aggro: 0.3, gifts: 1.0, ramps: 1.9, flips: 1.7, launch: 1.05, glide: 4 },
+  { id: 'myskoxe', w: 4, meet: 10, color: 0x3a2a20, mass: 2.6, skill: 1.15, aggro: 0.95, block: 1, gifts: 0.8, ramps: 1.0, flips: 0.3, drag: 0.92 },
 ];
-const W1 = CAST.filter((c) => !c.w), WX = { 2: CAST.filter((c) => c.w === 2), 3: CAST.filter((c) => c.w === 3) }, BOSS = { 2: 'frostjatte', 3: 'kakkung' };
+const W1 = CAST.filter((c) => !c.w), WX = { 2: CAST.filter((c) => c.w === 2), 3: CAST.filter((c) => c.w === 3), 4: CAST.filter((c) => c.w === 4) }, BOSS = { 2: 'frostjatte', 3: 'kakkung', 4: 'myskoxe' };
 export const byId = (id) => CAST.find((c) => c.id === id);
 export const BEAT_TO_UNLOCK = 3;                     // slå en rival så många gånger, så kan man åka som den
 

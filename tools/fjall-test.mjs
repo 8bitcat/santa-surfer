@@ -50,6 +50,8 @@ r = await p.evaluate(() => ({ w: window.__ss.G.wn, theme: window.__ss.G.T.theme,
 check(r.w === 4 && r.theme === 'fjall' && r.alp && r.cls && r.seen, `i Fjällvärlden: tema ${r.theme}, ${r.name}, sedd`);
 check(r.kinds.some((k) => k === 'snokanon' || k === 'flaggor') && r.orb, `hinder ${r.kinds.join(', ')} och en guldmedalj`);
 check(/🥇/.test(r.goal), `nästa mål: «${r.goal}»`);
+const riv = await p.evaluate(() => window.__ss.G.riders.filter((x) => x.cast).map((x) => x.cast.id + (x.rival ? '*' : '')));
+check(riv.some((x) => x.startsWith('rav')) && riv.every((x) => ['rav', 'jarv', 'stenbock', 'myskoxe', 'pepparkaka', 'klumpen', 'frost', 'knackare', 'grums', 'krampus', 'nisse'].includes(x.replace('*', ''))), `fjällbana 1: Räven Rask är med (${riv.join(', ')})`);
 await p.screenshot({ path: out + 'meny.png' });
 
 // 3. ett lopp: mål, guldmedaljen (styr mot den), nästa bana öppnas
