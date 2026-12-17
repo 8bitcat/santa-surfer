@@ -163,6 +163,28 @@
       hopp 9/9 och ghost 5/5
     - granskningsbilderna `app/store/iap/granskning-skin.jpg` och `granskning-pass.jpg` är uppladdade (COMPLETE)
 
+- **Omgång 8: s5 Fjällvärlden (Vinterspelen efter jul) som självuppdatering 0.14.0 (17 dec), köp och händelse i App Store Connect.**
+  - **Fjällvärlden** = värld 4: 15 alpina banor i klart vinterväder (slalomflaggor, snökanoner, linbana), en guldmedalj
+    per bana (alla 15 = 30 000 mynt och glitterspåret Medaljglans), tre nya tomtar (Slalom, Backhopp, Mästartomten) och
+    fyra rivaler: Räven Rask, Järven, Stenbocken och bossen Myskoxen. Inga röster till de nya rivalerna än.
+  - Öppnas efter pepparkaksbana 5 eller bana 20 i Tomteland, eller med **Fjällpaketet** (`fjall`, $2.99 som de andra
+    världspaketen: världen, 10 000 mynt och Mästartomten). Notisen «Ny värld öppen: Fjällvärlden!» går före de andra.
+  - **Vinterspelen** 7 feb–8 mars 2027 (sportlovet) i spelet: ett uppdrag och en gåva om dagen. Tomtepassets säsong 2
+    samma dagar, guldstegen = `pass2` ($4.99 som säsong 1: spåret Sportlov, Silversläden, 34 460 mynt).
+  - Rekommenderade val: inga varumärken (räven heter Räven Rask, inga olympiska ringar eller ord). Händelsen i App Store
+    heter «Vinterspelen 2027» (MAJOR_UPDATE, santasurfer://event), syns från 24 jan och är skapad som utkast med 15 språk
+    och bilder (COMPLETE). Den skickas till granskning när 1.3 skickas in.
+  - Köpen `fjall` och `pass2` är READY_TO_SUBMIT med granskningsbilder och följer med 1.3. I 1.2 syns de inte (köp utan
+    pris döljs), så låset visar bara vägen dit.
+  - Prov: `tools/fjall-test.mjs` 20/20. Hela provserien efter s5: pass 21/21, skin 12/12, rapport 55/55, guide och dela
+    grönt, w3 grönt, och liga, trick, jr, lavin, stall, hopp, ghost och batch2 utan röda.
+    - w3-testet hade blivit gammalt (tre kartflikar, Rivaler som egen knapp, guiden före 0.7.0, en bot som inte sparkar)
+      och följer nu spelet.
+- **Bygge 1.3 förbereds:** @capacitor/share + @capacitor/filesystem (filmen i s9 delas med iOS delningsruta), den andra
+  ikonen AppIcon-Fart för produktsidetestet (p3, `ALT_IKONER=AppIcon-Fart` till bygg.sh; paketera.sh rör bara accord när
+  variabeln är satt), topplistan Dagens lavin kopplas med `asc-gamecenter.mjs koppla 1.3`, och nyheterna på 15 språk i
+  `app/store/nytt-1.3.md`. Inskicket väntar tills 1.2 inte längre ligger i granskning (WAITING_FOR_REVIEW 17 dec 05:40).
+
 ## 2026-12-16 – UX-kontroll och försäljningsanalys (Kontrolltornet start-1797446202710, session santa-surfer-30)
 
 - **Bara granskning, ingen kod ändrad.** Artefakt med flikarna UX och Försäljning: https://claude.ai/artifact/FFUVUUhNFqKEybhu4ppDva (privat).
