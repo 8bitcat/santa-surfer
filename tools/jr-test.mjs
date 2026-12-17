@@ -20,7 +20,7 @@ check(side.every(Boolean), 'högerspalten: Grand Prix och Lägen syns, Störtlop
 check(await p.evaluate(() => !document.getElementById('btnLav') && !document.getElementById('btnDh')), 'de gamla knapparna är borta');
 await p.click('#btnModes'); await p.waitForTimeout(500);
 await p.screenshot({ path: out + 'lagen.png' });
-check(await p.evaluate(() => document.querySelectorAll('#panel [data-mode]').length === 3 && !document.querySelector('#panel [data-mode="jr"]').classList.contains('locked')), 'Lägen: tre kort och Julklappsrundan är öppen på bana 5');
+check(await p.evaluate(() => document.querySelectorAll('#panel [data-mode]').length === 4 && !document.querySelector('#panel [data-mode="jr"]').classList.contains('locked')), 'Lägen: fyra kort (Veckoligan först) och Julklappsrundan är öppen på bana 5');
 await p.click('#panel [data-mode="jr"]'); await p.waitForTimeout(500);
 await p.screenshot({ path: out + 'ruta.png' });
 await p.click('#jrGo');

@@ -569,3 +569,21 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 /* s3: fyra knappar till höger (Lavinen). På en riktig 6,1-tumstelefon (751 punkter utan notch och hemlinje) blir de lite lägre så att Vänner får plats */
 @media (max-height: 800px) and (orientation: portrait) { .side-btn { padding: 4px 0 3px; } .side-btn span { font-size: 22px; } .mmid .side, .mmid .side.r { gap: 6px; } .side-btn .locktxt { font-size: 9px; } }
 #santaHole { flex: 1; width: 100%; min-height: 40px; pointer-events: none; }
+/* s7 Veckoligan */
+.ligahead { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: linear-gradient(#fff, var(--ice)); border: 3px solid var(--iceb); color: var(--ink); margin-bottom: 8px; }
+.ligahead .ldiv { font-size: 34px; } .ligahead .grow { flex: 1; }
+.ligahead b { font-family: var(--disp); font-weight: 400; font-size: 20px; display: block; }
+.ligahead small { display: block; font-size: 12px; color: var(--ink2); }
+.ligahead .lpts { text-align: right; } .ligahead .lpts b { color: var(--gold-d); }
+.ligares { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; margin-bottom: 8px; border-radius: 16px; background: #fff6d6; border: 3px solid var(--gold); color: var(--ink); text-align: center; }
+.ligares.z-up { background: #e3f8e7; border-color: var(--green); } .ligares.z-down { background: #fde6e8; border-color: var(--red); }
+.ligares b { font-family: var(--disp); font-weight: 400; font-size: 19px; } .ligares small, .ligares span { font-size: 13px; color: var(--ink2); }
+.ligalist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.ligalist li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(255,255,255,.88); color: var(--ink); font-size: 14px; }
+.ligalist li > b { width: 22px; text-align: center; font-family: var(--disp); font-weight: 400; }
+.ligalist li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ligalist li .nm i { font-style: normal; color: var(--ink2); font-size: 12px; }
+.ligalist li.z-up { background: #e3f8e7; } .ligalist li.z-down { background: #fde6e8; }
+.ligalist li.me { background: #fff1b8; box-shadow: inset 0 0 0 2px var(--gold); font-weight: 700; }
+.ligalist li.sep { background: none; justify-content: center; font-size: 11px; font-weight: 700; padding: 2px; letter-spacing: .02em; }
+.ligalist li.sep.z-up { color: var(--green-d); } .ligalist li.sep.z-down { color: var(--red-d); }
+.ligad { font-size: 12px; text-align: center; color: #fff; opacity: .9; margin: 8px 4px; }

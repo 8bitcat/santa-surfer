@@ -158,6 +158,23 @@ try {
   ok((await api('/spok/spara', { hemlig: A.h, bana: 't8', tid: 40, data: 'A<B' })).status === 400, 'ogiltigt spöke → 400');
   ok((await api('/spok/spara', { hemlig: A.h, bana: 't8', tid: 2, data: sd })).status === 400, 'orimlig tid → 400');
 
+  // ---------- Veckoligan (s7) ----------
+  console.log('\n— Veckoligan');
+  r = await api('/liga/spara', { hemlig: A.h, vecka: '2026-W51', poang: 340, div: 1 });
+  ok(r.status === 200 && r.j.sparad === true && r.j.poang === 340, 'A sparar 340 poäng vecka 51');
+  r = await api('/liga/spara', { hemlig: A.h, vecka: '2026-W51', poang: 200, div: 1 });
+  ok(r.status === 200 && r.j.sparad === false && r.j.poang === 340, 'lägre poäng skriver inte över');
+  r = await api('/liga/spara', { hemlig: B.h, vecka: '2026-W51', poang: 90, div: 0 });
+  ok(r.status === 200 && r.j.sparad === true, 'B sparar 90 poäng');
+  r = await api('/liga/hamta', { hemlig: B.h, vecka: '2026-W51' });
+  ok(r.status === 200 && r.j.vanner?.length === 1 && r.j.vanner[0].kod === A.kod && r.j.vanner[0].poang === 340 && r.j.jag?.poang === 90, `B ser vännen A (${r.j.vanner?.[0]?.namn} ${r.j.vanner?.[0]?.poang}) och sig själv (90)`);
+  r = await api('/liga/hamta', { hemlig: C.h, vecka: '2026-W51' });
+  ok(r.j.vanner?.length === 1 && r.j.vanner[0].kod === A.kod && r.j.jag === null, 'C ser bara sina vänner (A, inte B)');
+  ok((await api('/liga/hamta', { hemlig: A.h, vecka: '2026-W50' })).j.vanner?.length === 0, 'annan vecka → inga vänner');
+  ok((await api('/liga/spara', { hemlig: A.h, vecka: '2026-51', poang: 5, div: 0 })).status === 400, 'ogiltig vecka → 400');
+  ok((await api('/liga/spara', { hemlig: A.h, vecka: '2026-W51', poang: -3, div: 0 })).status === 400, 'negativa poäng → 400');
+  ok((await api('/liga/spara', { hemlig: A.h, vecka: '2026-W51', poang: 5, div: 7 })).status === 400, 'ogiltig division → 400');
+
   // ---------- ta bort vän ----------
   console.log('\n— Ta bort vän');
   r = await api('/van/ta-bort', { hemlig: A.h, kod: C.kod });

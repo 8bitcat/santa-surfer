@@ -112,3 +112,6 @@ export const inviteLink = (room) => `https://8bitcat.github.io/santa-surfer/?${r
 // s2: spökåk – ditt bästa lopp på en bana till servern, och den vän som ligger närmast före dig (eller snabbast)
 export const spokSpara = (bana, tid, data) => (V.code ? api('/spok/spara', { bana, tid, data }, 10000) : Promise.resolve(null));
 export const spokHamta = (bana, min = 0) => (V.code ? api('/spok/hamta', { bana, min }, 4000) : Promise.resolve(null));
+// s7 Veckoligan: veckans poäng upp till servern, vännernas poäng ner (API.md «Veckoligan»)
+export const ligaSpara = (vecka, poang, div) => (V.code ? api('/liga/spara', { vecka, poang, div }, 6000) : Promise.resolve(null));
+export const ligaHamta = (vecka) => (V.code ? api('/liga/hamta', { vecka }, 5000) : Promise.resolve(null));

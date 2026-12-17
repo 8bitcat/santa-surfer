@@ -4,7 +4,7 @@
 //
 //   wss  /rum/ABCD?namn=Carl                               → en Durable Object «Rum» per rumskod (reläet, OFÖRÄNDRAT)
 //   POST /registrera, /token, /van/lagg-till, /van/ta-bort, /van/lista, /inne, /bjud, /present, /brevlada,
-//        /forsta-vinst                                     → Durable Objecten «Hub» (en enda, SQLite)
+//        /forsta-vinst, /spok/*, /liga/*                   → Durable Objecten «Hub» (en enda, SQLite)
 //   POST /test/stada {nyckel, koder:[kod]}                 → tar bort testspelare (bara med hemligheten TEST_NYCKEL)
 //   POST /admin/nyhet {nyckel, id, sv, en, minDagar, torr} → en nyhets-push till spelare som varit borta (ADMIN_NYCKEL)
 //   GET  /                                                 → {ok, tjanst} (för curl och övervakning)
@@ -52,6 +52,7 @@ const TEXT = {
 };
 // s2: banans namn i spöknotisen ur nyckeln (t7 = Tomteland bana 7, w2:3 = glaciärbana 3, w3:3 = pepparkaksbana 3)
 const SPOK_RE = /^(t\d{1,3}|w[23]:\d{1,2})$/, SPOK_MAX = 30000;
+const VECKA_RE = /^20\d\d-W(0[1-9]|[1-4]\d|5[0-3])$/, LIGA_MAX = 200000;   // s7 Veckoligan
 const banaNamn = (k) => { const m = k.match(/^w([23]):(\d+)$/); if (!m) return { sv: `bana ${k.slice(1)}`, en: `level ${k.slice(1)}` }; return m[1] === '2' ? { sv: `glaciärbana ${m[2]}`, en: `glacier level ${m[2]}` } : { sv: `pepparkaksbana ${m[2]}`, en: `gingerbread level ${m[2]}` }; };
 const text = (typ, lang, ...a) => (TEXT[typ][lang] || TEXT[typ].en)(...a);
 
@@ -94,7 +95,7 @@ async function skickaAlla(env, hub, lista) {
 }
 
 // ---------- Workern ----------
-const VAGAR = new Set(['/registrera', '/token', '/van/lagg-till', '/van/ta-bort', '/van/lista', '/inne', '/bjud', '/present', '/brevlada', '/forsta-vinst', '/spok/spara', '/spok/hamta']);
+const VAGAR = new Set(['/registrera', '/token', '/van/lagg-till', '/van/ta-bort', '/van/lista', '/inne', '/bjud', '/present', '/brevlada', '/forsta-vinst', '/spok/spara', '/spok/hamta', '/liga/spara', '/liga/hamta']);
 
 export default {
   async fetch(req, env, ctx) {
@@ -177,6 +178,7 @@ export class Hub extends DurableObject {
       CREATE TABLE IF NOT EXISTS bjudlogg (kod TEXT NOT NULL, t INTEGER NOT NULL, n INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS bjudlogg_kod ON bjudlogg (kod, t);
       CREATE TABLE IF NOT EXISTS spok (kod TEXT NOT NULL, bana TEXT NOT NULL, tid REAL NOT NULL, data TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (kod, bana));
+      CREATE TABLE IF NOT EXISTS liga (kod TEXT NOT NULL, vecka TEXT NOT NULL, poang INTEGER NOT NULL, div INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (kod, vecka));
     `);
   }
 
@@ -343,6 +345,28 @@ export class Hub extends DurableObject {
         return ok({ spok: { kod: val.kod, namn: val.namn, tid: val.tid, data }, antal: alla.length });
       }
 
+      case '/liga/spara': {
+        // s7 Veckoligan: spelarens poäng den här veckan (bara uppåt – en äldre, lägre siffra skriver inte över)
+        const vecka = String(d.vecka || ''), poang = Math.floor(Number(d.poang)), div = Math.floor(Number(d.div) || 0);
+        if (!VECKA_RE.test(vecka)) return fel('ogiltig vecka');
+        if (!Number.isFinite(poang) || poang < 0 || poang > LIGA_MAX) return fel('ogiltiga poäng');
+        if (div < 0 || div > 3) return fel('ogiltig division');
+        const gammal = this.rad('SELECT poang FROM liga WHERE kod = ? AND vecka = ?', mig, vecka);
+        if (gammal && gammal.poang >= poang) return ok({ sparad: false, poang: gammal.poang });
+        this.sql.exec('INSERT OR REPLACE INTO liga (kod, vecka, poang, div, t) VALUES (?, ?, ?, ?, ?)', mig, vecka, poang, div, nu);
+        if (Math.random() < 0.02) this.sql.exec('DELETE FROM liga WHERE t < ?', nu - 60 * 864e5);   // städa veckor äldre än 60 dagar
+        return ok({ sparad: true, poang });
+      }
+
+      case '/liga/hamta': {
+        // vännerna som har poäng veckan `vecka`, mest poäng först (klienten tar högst 8 till gruppen)
+        const vecka = String(d.vecka || '');
+        if (!VECKA_RE.test(vecka)) return fel('ogiltig vecka');
+        const vanner = this.rader('SELECT s.kod, p.namn, s.poang, s.div FROM liga s JOIN vanner f ON f.b = s.kod JOIN spelare p ON p.kod = s.kod WHERE f.a = ? AND s.vecka = ? AND s.poang > 0 ORDER BY s.poang DESC LIMIT 20', mig, vecka);
+        const jag = this.rad('SELECT poang, div FROM liga WHERE kod = ? AND vecka = ?', mig, vecka);
+        return ok({ vanner, jag: jag || null });
+      }
+
       case '/forsta-vinst': {
         // första vunna loppet: är spelaren värvad får värvaren 500 mynt (en gång, högst 10 belönade per värvare)
         if (jag.vinst) return ok();
@@ -393,7 +417,7 @@ export class Hub extends DurableObject {
     if (!koder.length) return { borttagna: 0 };
     const q = koder.map(() => '?').join(', ');
     const n = this.rad(`SELECT COUNT(*) AS n FROM spelare WHERE kod IN (${q})`, ...koder).n;
-    for (const tab of ['tokens', 'brevlada', 'bjudlogg', 'spok', 'spelare']) this.sql.exec(`DELETE FROM ${tab} WHERE kod IN (${q})`, ...koder);
+    for (const tab of ['tokens', 'brevlada', 'bjudlogg', 'spok', 'liga', 'spelare']) this.sql.exec(`DELETE FROM ${tab} WHERE kod IN (${q})`, ...koder);
     this.sql.exec(`DELETE FROM brevlada WHERE fran IN (${q})`, ...koder);
     this.sql.exec(`DELETE FROM vanner WHERE a IN (${q}) OR b IN (${q})`, ...koder, ...koder);
     this.sql.exec(`DELETE FROM sparr WHERE fran IN (${q}) OR till IN (${q})`, ...koder, ...koder);

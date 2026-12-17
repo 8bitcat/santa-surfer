@@ -24,6 +24,7 @@ import { startNotify, askOnce, friendPush, notifyApp } from './notify.js';
 import * as FR from './friends.js';
 import * as GH from './ghost.js';
 import * as ST from './stall.js';
+import * as LG from './liga.js';
 import { happyMoment } from './rate.js';
 import { startaAppuppdatering } from './appupdate.js';
 
@@ -667,6 +668,7 @@ function afterRace(fin, place, n, msgs) {
   for (const m of checkMissions()) msgs.push(t('mDone', { m: t('m')[m.id] }));
   if (G.lichenRun) { ST.stallOf(save).lichen += G.lichenRun; msgs.push(t('lichenGot', { n: G.lichenRun })); st8('renlav'); G.lichenRun = 0; }
   for (const r of ST.claimRens(save)) { const m = t('renNew', { n: renName(r.id) }); msgs.push(m); G.lvMsgs?.add(m); st8('ren_ny'); }
+  ligaRace(fin, place, n, msgs);
 }
 // tomtenivå: xp för sträcka, mål, placering, tacklingar och volter
 function xpAfter(fin, place, n, msgs) {
@@ -690,6 +692,7 @@ function endDownhill(fin, place, n) {
   if (fin && (!d.best || tt < d.best)) { if (d.best) msgs.push(t('dhNew')); d.best = +tt.toFixed(2); }
   if (medal > d.medal) { d.medal = medal; d.total = (d.total || 0) + 1; if (medal === 3) setTimeout(() => happyMoment('dhgold', save.days), 2600); }   // dagens första guld: glatt ögonblick
   if (medal === 3) save.feat.dhGold = true;
+  G.dhMedal = medal;
   if (medal) msgs.push(t('dhMedal', { m: t('medals')[medal] }));
   if (R.pen) msgs.push(t('penalty', { p: R.pen.toFixed(1) }));
   save.races++; const sk = streakRace(); if (sk.bonus) msgs.push(t('streakMile', { n: sk.n, c: fmt(sk.bonus) }));
@@ -756,8 +759,41 @@ function lavUpdate(dt) {
   if (live && !R.done && gap < 60) { G.lavRumble = (G.lavRumble || 0) - dt; if (G.lavRumble <= 0) { G.lavRumble = gap < 25 ? 0.9 : 1.8; AU.sfx.train?.(); } }
   if (live && !G.lavWarned && R.t > 1.5) { G.lavWarned = true; teach('lav', t('lavTeach'), 3); }
 }
+// s7 Veckoligan (js/liga.js): poäng i alla lopp, gruppen om 20 med vänner och datortomtar, ny vecka måndag (UTC)
+const LIGA_FROM = DH_FROM;
+const ligaName = () => save.name || t('you');
+function ligaTick() {
+  const L = LG.ligaOf(save), res = LG.rollover(save, ligaName());
+  if (res) {
+    persist(); st8(`liga_slut:${res.rank <= 5 ? 'topp5' : res.rank <= 15 ? 'mitten' : 'botten'}`);
+    if (res.to > res.from) st8(`liga_upp:${LG.DIVS[res.to]}`); else if (res.to < res.from) st8('liga_ned');
+  }
+  return L;
+}
+const ligaUnseen = () => save.level >= LIGA_FROM && !!save.liga?.last && !save.liga.last.seen;
+function ligaLeft() {
+  const ms = LG.weekEnd() - Date.now(), d = Math.floor(ms / 864e5), h = Math.max(1, Math.floor(ms % 864e5 / 36e5));
+  return d >= 1 ? t('ligaLeft', { d, h }) : t('ligaLeftH', { h });
+}
+function ligaFetch() {
+  const L = ligaTick(), wk = L.wk;
+  FR.ligaHamta?.(wk)?.then?.((j) => {
+    if (!j || save.liga.wk !== wk) return;
+    save.liga.fr = (j.vanner || []).filter((v) => v.kod !== FR.V.code).map((v) => ({ kod: v.kod, namn: v.namn, poang: v.poang }));
+    if (j.jag && j.jag.poang > save.liga.pts) save.liga.pts = j.jag.poang;   // samma spelare på en annan telefon
+    persist(); if (panel === 'liga') renderPanel();
+  })?.catch?.(() => {});
+}
+function ligaRace(fin, place, n, msgs) {
+  if (save.level < LIGA_FROM) return;
+  const L = ligaTick(), before = LG.rankOf(LG.group(L, ligaName())), R = G.me.R;
+  const p = LG.racePoints({ fin, place, n, flips: R.flips || 0, lav: G.lav ? Math.min(R.s, G.T.len) : 0, jr: G.jr ? G.jrN : 0, dh: G.dh ? G.dhMedal || 0 : 0 });
+  LG.addPoints(L, p); const after = LG.rankOf(LG.group(L, ligaName()));
+  msgs.push(after < before ? t('ligaRankUp', { n: p, r: after }) : t('ligaPts', { n: p, r: after }));
+  st8('liga_lopp'); FR.ligaSpara?.(L.wk, L.pts, L.div)?.catch?.(() => {});
+}
 // Lägen (s6): dagens störtlopp, Lavinen och Julklappsrundan bakom en knapp. Pricken = ett öppet läge som inte är åkt i dag.
-const modesReady = () => (save.level >= DH_FROM && !dhToday().runs) || (save.level >= LAV_FROM && !lavToday().runs) || (save.level >= JR_FROM && !jrToday().runs);
+const modesReady = () => (save.level >= LIGA_FROM && ligaTick(), ligaUnseen()) || (save.level >= DH_FROM && !dhToday().runs) || (save.level >= LAV_FROM && !lavToday().runs) || (save.level >= JR_FROM && !jrToday().runs);
 // ---------- s6 Julklappsrundan ----------
 function setupJr() {
   for (const p of G.jrP || []) scene.remove(p.m); G.jrP = [];
@@ -1309,11 +1345,43 @@ const PANELS = {
       const d = dhToday(), l = lavToday(), j = jrToday();
       const card = (id, icon, name, desc, from, status, ready) => { const lk = save.level < from;
         return `<button class="rcard mode ${lk ? 'locked' : ''}" data-mode="${id}"><span class="rav" style="--c:#d6ebff">${icon}</span><span class="grow"><b>${name}</b><small>${lk ? t('lavLock', { n: from }) : desc}</small>${lk ? '' : `<small class="mst">${status}</small>`}</span><span class="st">${lk ? '🔒' : ready ? '<b class="mdot">!</b>' : '›'}</span></button>`; };
-      return `<div class="rivals">${card('downhill', '⛷️', t('dhT'), t('modeDhD'), DH_FROM, d.best ? t('dhBest', { t: d.best.toFixed(1) + ' s' }) + (d.medal ? ' ' + ['', '🥉', '🥈', '🥇'][d.medal] : '') : t('dhNone'), !d.runs)}
+      const L = save.level >= LIGA_FROM ? ligaTick() : null, lr = L ? LG.rankOf(LG.group(L, ligaName())) : 0;
+      return `<div class="rivals">${card('liga', L ? LG.DIV_ICON[L.div] : '🏆', t('ligaT'), t('modeLigaD'), LIGA_FROM, L ? `${t('ligaDivs')[L.div]} · ${t('ligaRank', { r: lr, n: LG.SIZE })} · ${ligaLeft()}` : '', ligaUnseen())}
+        ${card('downhill', '⛷️', t('dhT'), t('modeDhD'), DH_FROM, d.best ? t('dhBest', { t: d.best.toFixed(1) + ' s' }) + (d.medal ? ' ' + ['', '🥉', '🥈', '🥇'][d.medal] : '') : t('dhNone'), !d.runs)}
         ${card('lavin', '🏔️', t('lavT'), t('modeLavD'), LAV_FROM, l.best ? t('lavBest', { m: fmt(l.best) }) : t('lavNone'), !l.runs)}
         ${card('jr', '🎁', t('jrT'), t('modeJrD'), JR_FROM, j.runs ? t('jrBestN', { n: j.best }) : t('jrNone'), !j.runs)}</div>`;
     },
-    bind(b) { b.querySelectorAll('[data-mode]').forEach((x) => x.onclick = () => { AU.sfx.click(); openPanel(x.dataset.mode, 'lagen'); }); },
+    bind(b) { b.querySelectorAll('[data-mode]').forEach((x) => x.onclick = () => { AU.sfx.click(); if (x.dataset.mode === 'liga') { G.ligaScrolled = false; st8('liga_oppnad'); ligaFetch(); } openPanel(x.dataset.mode, 'lagen'); }); },
+  },
+  // s7 Veckoligan: gruppen om 20, zonerna och förra veckans resultat
+  liga: {
+    title: () => t('ligaT'),
+    html() {
+      if (save.level < LIGA_FROM) return `<div class="dhbox"><div class="big">🔒</div><p>${t('lavLock', { n: LIGA_FROM })}</p></div><button class="btn blue" id="ligaOk">${t('ok')}</button>`;
+      const L = ligaTick(), g = LG.group(L, ligaName()), me = LG.rankOf(g), dn = t('ligaDivs');
+      let h = '';
+      if (L.last && !L.last.seen) {
+        const x = L.last, head = x.to > x.from ? t('ligaResUp', { d: dn[x.to] }) : x.to < x.from ? t('ligaResDown', { d: dn[x.to] }) : t('ligaResStay', { d: dn[x.to] });
+        h += `<div class="ligares ${x.to > x.from ? 'z-up' : x.to < x.from ? 'z-down' : ''}"><small>${t('ligaResT')}</small><b>${LG.DIV_ICON[x.to]} ${head}</b><span>${t('ligaResLine', { r: x.rank, p: fmt(x.pts), c: fmt(x.coins) })}</span></div>`;
+      }
+      h += `<div class="ligahead"><span class="ldiv">${LG.DIV_ICON[L.div]}</span><span class="grow"><b>${dn[L.div]}</b><small>${t('ligaRank', { r: me, n: LG.SIZE })} · ${ligaLeft()}</small></span><span class="lpts"><b>${fmt(L.pts)}</b><small>${t('ligaPtsWord')}</small></span></div>`;
+      h += '<ol class="ligalist">';
+      g.forEach((x, i) => {
+        const r = i + 1, z = LG.zone(r, L.div);
+        if (r === LG.UP + 1 && L.div < LG.DIVS.length - 1) h += `<li class="sep z-up">▲ ${t('ligaUpZone')} – ${dn[L.div + 1]}</li>`;
+        if (r === LG.SIZE - LG.DOWN + 1 && L.div > 0) h += `<li class="sep z-down">▼ ${t('ligaDownZone')} – ${dn[L.div - 1]}</li>`;
+        h += `<li class="${z ? 'z-' + z : ''} ${x.kind}"><b>${r}</b><span class="nm">${esc(x.name)}${x.kind === 'friend' ? ' <i>🤝</i>' : x.kind === 'me' ? ` <i>(${t('ligaYou')})</i>` : ''}</span><span>${fmt(x.pts)}</span></li>`;
+      });
+      h += `</ol><p class="ligad">${t('ligaD')}</p>`;
+      if (!L.fr.length) h += `<button class="btn blue small" id="ligaFr">🤝 ${t('ligaInvite')}</button>`;
+      return h;
+    },
+    bind(b) {
+      const L = save.liga; if (L?.last && !L.last.seen) { L.last.seen = true; persist(); renderMenu(); }
+      const o = b.querySelector('#ligaOk'); if (o) o.onclick = closePanel;
+      const f = b.querySelector('#ligaFr'); if (f) f.onclick = () => { AU.sfx.click(); openPanel('friends', 'liga'); };
+      const me = b.querySelector('.ligalist .me'); if (me && !G.ligaScrolled) { G.ligaScrolled = true; me.scrollIntoView({ block: 'center' }); }
+    },
   },
   // s6 Julklappsrundan: dagens by, dagens bästa och stjärnorna
   jr: {
@@ -1894,7 +1962,7 @@ function openFromNotice(d = {}) {
 }
 startNotify(openFromNotice);
 FR.startFriends?.({ name: () => save.name || t('santaName'), room: () => G.online?.code || null, level: () => `${t('level', { n: save.sel })} · ${tier(save.sel).name}` })
-  ?.then?.(() => { renderMenu(); if (panel === 'friends') renderPanel(); takeMail(); }).catch?.(() => {});
+  ?.then?.(() => { renderMenu(); if (panel === 'friends') renderPanel(); takeMail(); if (save.level >= LIGA_FROM) ligaFetch(); }).catch?.(() => {});
 setInterval(() => { if (G.mode === 'menu') { if (panel === 'friends' && !G.online) FR.list?.().then?.(() => panel === 'friends' && !G.online && renderPanel()); renderMenu(); } }, 30000);
 // presenter från vänner (brevlådan på servern)
 function takeMail() {

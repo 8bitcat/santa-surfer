@@ -22,7 +22,7 @@ check(g.inne && g.top, `knappen Lägen inne och överst (${g.w}×${g.h}, «${g.t
 check(g.badge, 'knappen har en prick före dagens första åk');
 await p.click('#btnModes'); await p.waitForTimeout(500);
 await p.screenshot({ path: out + 'lagen.png' });
-check(await p.evaluate(() => document.querySelectorAll('#panel [data-mode]').length === 3 && !!document.querySelector('#panel [data-mode="lavin"] .mdot')), 'Lägen: tre kort, Lavinen har en prick');
+check(await p.evaluate(() => document.querySelectorAll('#panel [data-mode]').length === 4 && !!document.querySelector('#panel [data-mode="lavin"] .mdot')), 'Lägen: fyra kort, Lavinen har en prick');
 await p.click('#panel [data-mode="lavin"]'); await p.waitForTimeout(600);
 await p.screenshot({ path: out + 'ruta.png' });
 check(await p.locator('#lavGo').isVisible(), 'rutan har knappen för att åka');

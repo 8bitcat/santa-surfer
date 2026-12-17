@@ -66,6 +66,17 @@ eller `w2:<nivå>` / `w3:<nivå>`. Störtlopp, Grand Prix och nätlopp har inga 
   Svar `{spok:{kod, namn, tid, data} | null, antal}`.
 - 400 vid ogiltig bana, tid eller data. `/test/stada` tar också bort testspelarnas spöken.
 
+## Veckoligan (`/liga/*`, rapportens s7)
+
+Veckan är ISO-veckan i UTC (`2026-W51`, måndag–måndag). Gruppen om 20 räknas fram i spelet (`js/liga.js`): spelaren,
+upp till 8 vänner med poäng den veckan och datortomtar. Servern sparar bara poängen.
+
+- `POST /liga/spara {hemlig, vecka, poang, div}` – sparar veckans poäng (0–200 000) och division (0 Brons … 3 Norrsken),
+  bara uppåt. Svar `{sparad:true, poang}`, eller `{sparad:false, poang}` om servern redan har mer.
+- `POST /liga/hamta {hemlig, vecka}` – vännerna med poäng den veckan, mest först (högst 20):
+  `{vanner:[{kod, namn, poang, div}], jag:{poang, div} | null}`.
+- 400 vid ogiltig vecka, poäng eller division. Rader äldre än 60 dagar städas bort. `/test/stada` tar också bort testspelarnas rader.
+
 ## Relä för rummen (oförändrat, `js/net.js`)
 
 `wss://santasurfer.8bitcat.io/rum/ABCD?namn=Carl` (fyra versaler A–Z). En Durable Object per rumskod, högst 8 spelare
