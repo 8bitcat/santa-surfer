@@ -106,6 +106,38 @@
     - guide-test grönt, ghost-test 5/5, stall-test 17/17, lavin-test 15/15 (sv och en) och batch2-test 14/14
     - batch2 m6 och a7 blev röda när två webbläsare körde samtidigt och gröna när provet kördes ensamt
     - lavin-provets kontroll av «4 400» krävde mellanslag och föll på engelskans «4,400»; regexen är rättad
+- **Omgång 6: s8 Trick och s9 Dela hoppet som självuppdatering 0.12.0 (18 dec).**
+  - **Grepp** = ett finger till i luften. Det räknas från 0,3 s, och greppet måste släppas före landningen, annars
+    välter man med besked «Släpp greppet före landningen!». Tangent G på dator.
+  - **Skruv** = dra hela vägen åt sidan i luften (över 80 px, styrningen är full redan vid 50 px). Tangenterna Z/X.
+    Skruven gör färdigt sitt varv själv, som volten.
+    - Rekommenderat val: ett ofärdigt skruvvarv ger ingen vurpa, bara 20 % lägre fart och inga poäng. Den som styr hårt
+      i luften i ett vanligt lopp kan då inte vurpa av misstag.
+  - **Kombination**: två sorters trick i samma hopp ger ×1,5, alla tre ger ×2. Det gäller både mynt och trickpoäng
+    (volt 100, skruv 80, grepp 50 + 50/s).
+  - **Trickparken** (Lägen, från bana 3): en ny park varje dag med ett hopp var 45–60 m och 60 sekunder. Stjärnor vid
+    1 000, 3 000 och 6 000 trickpoäng, och mynt = loppets mynt + poängen/40. Ger ligapoäng (högst +40).
+    - Provåket med volt + skruv + grepp i varje hopp gav 12 hopp och omkring 4 500 poäng (2 stjärnor).
+  - Tipsen «Två fingrar i luften = grepp» och «Dra hela vägen åt sidan = skruv» visas en gång per lopp tills tricket
+    är gjort. De visas aldrig över ett annat tips; tacklingstipset (m6) blev annars ibland utbytt.
+  - **Dela hoppet**: hoppen spelas in medan tomten är i luften (till 0,9 s efter landningen) i en duk som är 360 px bred
+    och har texten «Santa Surfer». Loppets bästa hopp sparas.
+    - Efter ett lopp med 5 volter eller fler visar resultatet «🎬 Dela hoppet – Slå mig!». Knappen delar filmen med
+      texten «Slå mig! N volter …» och vänlänken (`?van=<kod>`, gör er till vänner).
+    - Rekommenderat val: «5 volter» räknas på hela loppet. 5 volter i ett och samma hopp kräver över 4 s i luften och
+      händer nästan aldrig.
+    - Kan webbläsaren inte dela filer delas texten med länken i stället. Saknas MediaRecorder visas ingen knapp.
+    - Om appens webbvy (WKWebView) kan dela filer med `navigator.share` är inte provat på en telefon. Bygge 1.3 får
+      därför @capacitor/share och @capacitor/filesystem, så att filmen alltid går att dela i appen.
+  - Rättat på vägen: Julklappsrundans räknare (🎁 3/14) syntes aldrig, eftersom hud() skrev över den varje bildruta.
+  - Prov:
+    - nya `tools/trick-test.mjs` 15/15 och `tools/hopp-test.mjs` 9/9 (sv 390 och en 430). Filmen (MP4, ~450 kB) och en
+      bild ur den är granskade.
+    - rapport-test 55/55, batch2 14/14 (3 av 3 efter tipsrättningen), guide grönt, ghost 5/5, jr 13/13, lavin 15/15,
+      liga 18/18 och stall 17/17
+  - Känt sedan tidigare, inte rättat: sex ljud saknas i `audio/sfx/` (bear, heart, icecrack, orb, pig, unlock) och har
+    aldrig funnits i repot. Spelet hämtar dem förgäves (404) och är tyst där, eftersom `bear` och `unlock` saknar
+    syntljud.
 - **Ändrad ordning (rekommenderat val, 18 dec):** s5 Vinterspelen (ny värld och sportlovshändelse), p4 Tomtepasset och
   p5 slädar att köpa kräver nytt bygge och nya köp. De samlas därför i bygge 1.3 efter självuppdateringarna (s8 Trick,
   s9 Dela hoppet). 1.3 skickas in när 1.2 inte längre ligger i granskning.
