@@ -53,13 +53,14 @@ vánoce,vánoční,sáňky,sáňkování,sníh,skoky,můstek,lyže,zima,salto,mu
 
 **What's New**
 ```
-NOVÝ SVĚT: PERNÍKOVÉ HORY
-• 15 sladkých závodů při západu slunce – otevře se po ledovcové úrovni 5
-• Marcipánová prasátka, lízátka, želé bonbony a perníkové chaloupky na trati
-• 4 noví soupeři: Marcipánové prasátko, Cukrová hůlka, Cukrová víla a Perníkový král
-• 3 noví Santové a 3 nové třpytivé stopy
-• Seber 15 zlatých srdcí a získej velkou odměnu
-• Nové mise, úspěchy v Game Center a žebříček
-• Hra teď mluví 15 jazyky
-• Perníkový festival od 7. ledna: každý den nový úkol a dárek
+NOVÝ SVĚT: HORY
+• 15 alpských závodů za jasného zimního počasí a zlaté medaile k získání
+• 4 noví soupeři: Liška Rask, Rosomák, Kozorožec a mocný Pižmoň
+• Santova permanentka: 25 úrovní odměn každou sezónu
+• Barvy saní: Neon, Lízátko a Duha
+• Závoď se svým vlastním duchem – i s nejlepšími jízdami přátel
+• Lavina: utíkej každý den z nového svahu, s denním žebříčkem
+• Sobí stáj, triky ve vzduchu a týdenní liga
+• Sdílej svůj nejlepší skok jako video
+• Zimní hry od 7. února: každý den nový úkol a dárek
 ```

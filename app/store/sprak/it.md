@@ -53,13 +53,14 @@ natale,babbo natale,neve,salto con gli sci,trampolino,gare,inverno,capriole,mult
 
 **What's New**
 ```
-NUOVO MONDO: I PICCHI DI PAN DI ZENZERO
-• 15 gare dolcissime al tramonto: si apre dopo il livello ghiacciaio 5
-• Maialini di marzapane, lecca-lecca, caramelle gommose e casette di pan di zenzero sulla pista
-• 4 nuovi rivali: Maialino di Marzapane, Bastoncino di Zucchero, Fata Zuccherina e il Re di Pan di Zenzero
-• 3 nuovi Babbi Natale e 3 nuove scie di brillantini
-• Raccogli 15 cuori d'oro per una grande ricompensa
-• Nuove missioni, obiettivi di Game Center e una classifica
-• Il gioco ora parla 15 lingue
-• Festa del Pan di Zenzero dal 7 gennaio: una nuova sfida e un regalo ogni giorno
+NUOVO MONDO: LA MONTAGNA
+• 15 gare alpine con cielo sereno e medaglie d’oro da conquistare
+• 4 nuovi rivali: Rask la Volpe, il Ghiottone, lo Stambecco e il possente Bue muschiato
+• Pass di Babbo Natale: 25 livelli di premi ogni stagione
+• Vernice per slitta: Neon, Bastoncino di zucchero e Arcobaleno
+• Gareggia contro il tuo fantasma e le migliori discese dei tuoi amici
+• La Valanga: sfuggile su una pista nuova ogni giorno, con classifica giornaliera
+• La Stalla delle renne, acrobazie in aria e una lega settimanale
+• Condividi il tuo salto migliore in video
+• Giochi Invernali dal 7 febbraio: una missione e un regalo ogni giorno
 ```

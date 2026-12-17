@@ -53,13 +53,14 @@ navidad,papá noel,nieve,salto de esquí,carreras,invierno,voltereta,multijugado
 
 **What's New**
 ```
-NUEVO MUNDO: LOS PICOS DE JENGIBRE
-• 15 carreras dulces al atardecer: se abre tras el nivel glaciar 5
-• Cerditos de mazapán, piruletas, gominolas y casitas de jengibre en la pista
-• 4 nuevos rivales: Cerdito de Mazapán, Bastón de Caramelo, Hada de Azúcar y el Rey de Jengibre
-• 3 nuevos Papás Noel y 3 nuevas estelas de purpurina
-• Reúne 15 corazones dorados para llevarte una gran recompensa
-• Nuevas misiones, logros de Game Center y una clasificación
-• El juego ya habla 15 idiomas
-• Fiesta del Jengibre desde el 7 de enero: una tarea nueva y un regalo cada día
+NUEVO MUNDO: LA MONTAÑA
+• 15 carreras alpinas con cielo despejado y medallas de oro que conseguir
+• 4 nuevos rivales: Rask el Zorro, el Glotón, el Íbice y el gran Buey Almizclero
+• Pase de Papá Noel: 25 niveles de premios cada temporada
+• Pintura de trineo: Neón, Bastón de caramelo y Arcoíris
+• Corre contra tu propio fantasma y las mejores carreras de tus amigos
+• La Avalancha: escapa por una pista nueva cada día, con clasificación diaria
+• El Establo de renos, trucos en el aire y una liga semanal
+• Comparte tu mejor salto en vídeo
+• Juegos de Invierno desde el 7 de febrero: una misión y un regalo al día
 ```

@@ -53,13 +53,14 @@ natal,papai noel,neve,salto,esqui,inverno,mortal,multijogador,amigos,arcade,jogo
 
 **What's New**
 ```
-NOVO MUNDO: OS PICOS DE GENGIBRE
-• 15 corridas doces no pôr do sol – abre depois da fase 5 da geleira
-• Porquinhos de marzipã, pirulitos, balas de goma e casinhas de gengibre na pista
-• 4 novos rivais: Porquinho de Marzipã, Bengala Doce, Fada do Açúcar e o Rei do Gengibre
-• 3 novos Papais Noéis e 3 novos rastros de brilho
-• Colete 15 corações dourados para ganhar uma grande recompensa
-• Novas missões, conquistas do Game Center e um placar
-• O jogo agora fala 15 idiomas
-• Festa do Gengibre a partir de 7 de janeiro: uma nova tarefa e um presente todo dia
+NOVO MUNDO: A MONTANHA
+• 15 corridas alpinas com céu limpo e medalhas de ouro para pegar
+• 4 novos rivais: Rask, a Raposa, o Carcaju, o Íbex e o poderoso Boi-almiscarado
+• Passe do Papai Noel: 25 níveis de prêmios a cada temporada
+• Pintura de trenó: Neon, Bengala doce e Arco-íris
+• Corra contra o seu próprio fantasma e as melhores corridas dos amigos
+• A Avalanche: fuja por uma pista nova todo dia, com ranking diário
+• O Estábulo das renas, manobras no ar e uma liga semanal
+• Compartilhe seu melhor salto em vídeo
+• Jogos de Inverno a partir de 7 de fevereiro: uma missão e um presente por dia
 ```

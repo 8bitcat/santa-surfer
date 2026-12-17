@@ -53,13 +53,14 @@ natal,sinterklas,kereta luncur,ski,lompat ski,musim dingin,salto,multiplayer,tem
 
 **What's New**
 ```
-DUNIA BARU: PUNCAK KUE JAHE
-• 15 balapan permen saat matahari terbenam – terbuka setelah level gletser 5
-• Figur marzipan, lolipop, permen jeli, dan rumah kue jahe di lintasan
-• 4 rival baru: Babi Marzipan, Permen Tongkat, Peri Gula, dan Raja Kue Jahe
-• 3 Sinterklas baru dan 3 jejak kilau baru
-• Kumpulkan 15 hati emas untuk hadiah besar
-• Misi baru, pencapaian Game Center, dan papan peringkat
-• Game ini kini tersedia dalam 15 bahasa
-• Festival Kue Jahe mulai 7 Januari: tugas dan hadiah baru setiap hari
+DUNIA BARU: PEGUNUNGAN
+• 15 balapan alpen di cuaca musim dingin yang cerah, dengan medali emas untuk diraih
+• 4 rival baru: Rask si Rubah, Wolverine, Ibex, dan Lembu Kesturi yang perkasa
+• Pass Sinterklas: 25 level hadiah setiap musim
+• Cat kereta luncur: Neon, Permen Tongkat, dan Pelangi
+• Balapan melawan hantumu sendiri – dan lintasan terbaik teman-temanmu
+• Longsoran Salju: kabur di lereng baru setiap hari, dengan papan peringkat harian
+• Kandang Rusa Kutub, trik di udara, dan liga mingguan
+• Bagikan lompatan terbaikmu sebagai video
+• Pesta Musim Dingin mulai 7 Februari: misi dan hadiah baru setiap hari
 ```

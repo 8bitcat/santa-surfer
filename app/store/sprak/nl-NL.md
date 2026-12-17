@@ -53,13 +53,14 @@ kerstman,kerst,slee,sleeën,sneeuw,skischans,racen,race,winter,kerstspel,salto,m
 
 **What's New**
 ```
-NIEUWE WERELD: DE PEPERKOEKBERGEN
-• 15 snoepraces in de zonsondergang – open na gletsjerlevel 5
-• Marsepeinvarkentjes, lolly's, winegums en peperkoekhuisjes op de baan
-• 4 nieuwe rivalen: het Marsepeinvarkentje, de Zuurstok, de Suikerfee en de Peperkoekkoning
-• 3 nieuwe kerstmannen en 3 nieuwe glittersporen
-• Verzamel 15 gouden hartjes voor een grote beloning
-• Nieuwe missies, Game Center-prestaties en een ranglijst
-• Het spel spreekt nu 15 talen
-• Peperkoekfeest vanaf 7 januari: elke dag een nieuwe opdracht en een cadeau
+NIEUWE WERELD: DE BERGEN
+• 15 alpineraces in helder winterweer, met gouden medailles om te pakken
+• 4 nieuwe rivalen: Rask de Vos, de Veelvraat, de Steenbok en de machtige Muskusos
+• Kerstpas: elk seizoen 25 niveaus met beloningen
+• Sleekleuren: Neon, Zuurstok en Regenboog
+• Race tegen je eigen geest – en de beste ritten van je vrienden
+• De Lawine: ontsnap elke dag over een nieuwe helling, met daglijst
+• De Rendierstal, trucs in de lucht en een weekcompetitie
+• Deel je beste sprong als video
+• Winterspelen vanaf 7 februari: elke dag een nieuwe opdracht en een cadeau
 ```

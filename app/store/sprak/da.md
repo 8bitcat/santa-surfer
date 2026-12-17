@@ -53,13 +53,14 @@ julemand,jul,slæde,kælk,kælkning,sne,skihop,racing,løb,vinter,julespil,salto
 
 **What's New**
 ```
-NY VERDEN: HONNINGKAGEBJERGENE
-• 15 slikløb i solnedgangen – åbner efter gletsjerbane 5
-• Marcipangrise, slikkepinde, vingummier og honningkagehuse på banen
-• 4 nye rivaler: Marcipangrisen, Bolsjestokken, Sukkerfeen og Honningkagekongen
-• 3 nye julemænd og 3 nye glimmerspor
-• Saml 15 guldhjerter for en stor belønning
-• Nye missioner, Game Center-præstationer og en rangliste
-• Spillet findes nu på 15 sprog
-• Honningkagefesten fra 7. januar: en ny opgave og en gave hver dag
+NY VERDEN: FJELDVERDENEN
+• 15 alpine løb i klart vintervejr med guldmedaljer at tage
+• 4 nye rivaler: Ræven Rask, Jærven, Stenbukken og den mægtige Moskusokse
+• Julemandspasset: 25 niveauer med belønninger hver sæson
+• Kælkefarver: Neon, Polkagris og Regnbue
+• Kør mod dit eget spøgelse – og dine venners bedste løb
+• Lavinen: flygt ned ad en ny bakke hver dag med en dagens topliste
+• Rensdyrstalden, tricks i luften og en ugeliga
+• Del dit bedste hop som video
+• Vinterlegene fra 7. februar: en ny opgave og en gave hver dag
 ```

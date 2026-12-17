@@ -53,13 +53,14 @@ mikołaj,święta,sanki,sanie,śnieg,skocznia,zjazd,racing,zima,gwiazdka,salto,m
 
 **What's New**
 ```
-NOWY ŚWIAT: PIERNIKOWE SZCZYTY
-• 15 słodkich wyścigów o zachodzie słońca – otwiera się po poziomie lodowca 5
-• Marcepanowe świnki, lizaki, żelki i piernikowe chatki na trasie
-• 4 nowi rywale: Marcepanowa Świnka, Cukrowa Laska, Lukrowa Wróżka i Piernikowy Król
-• 3 nowi Mikołaje i 3 nowe brokatowe ślady
-• Zbierz 15 złotych serc, aby zdobyć wielką nagrodę
-• Nowe misje, osiągnięcia w Game Center i ranking
-• Gra mówi teraz w 15 językach
-• Piernikowy Festiwal od 7 stycznia: nowe zadanie i prezent każdego dnia
+NOWY ŚWIAT: GÓRY
+• 15 alpejskich wyścigów przy pięknej zimowej pogodzie i złote medale do zdobycia
+• 4 nowych rywali: Lis Rask, Rosomak, Koziorożec i potężny Wół piżmowy
+• Przepustka Mikołaja: 25 poziomów nagród w każdym sezonie
+• Kolory sanek: Neon, Laska cukrowa i Tęcza
+• Ścigaj się z własnym duchem – i najlepszymi przejazdami znajomych
+• Lawina: uciekaj codziennie nowym stokiem, z dzienną tablicą wyników
+• Stajnia reniferów, triki w powietrzu i liga tygodniowa
+• Udostępnij swój najlepszy skok jako film
+• Igrzyska Zimowe od 7 lutego: codziennie nowe zadanie i prezent
 ```

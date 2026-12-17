@@ -55,13 +55,14 @@ tomte,jul,släde,pulka,snö,backhoppning,racing,lopp,vinter,julspel,volt,flerspe
 
 **What's New**
 ```
-NY VÄRLD: PEPPARKAKSBERGEN
-• 15 godislopp i solnedgången – öppnas efter glaciärbana 5
-• Marsipangrisar, klubbor, gelégodis och pepparkakshus i banan
-• 4 nya rivaler: Marsipangrisen, Polkagrisen, Sockerfén och Pepparkakskungen
-• 3 nya tomtar och 3 nya glitterspår
-• Samla 15 guldhjärtan för en stor belöning
-• Nya uppdrag, Game Center-prestationer och en topplista
-• Spelet finns nu på 15 språk
-• Pepparkaksfesten från 7 januari: ett nytt uppdrag och en gåva varje dag
+NY VÄRLD: FJÄLLVÄRLDEN
+• 15 alpina lopp i klart vinterväder, med guldmedaljer att ta
+• 4 nya rivaler: Räven Rask, Järven, Stenbocken och den mäktiga Myskoxen
+• Tomtepasset: 25 nivåer med belöningar varje säsong
+• Slädfärger: Neon, Polkagris och Regnbåge
+• Kör mot ditt eget spöke – och dina vänners bästa lopp
+• Lavinen: fly nedför en ny backe varje dag, med en topplista för dagen
+• Renstallet, trick i luften och en veckoliga
+• Dela ditt bästa hopp som film
+• Vinterspelen från 7 februari: ett nytt uppdrag och en gåva varje dag
 ```

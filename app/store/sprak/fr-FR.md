@@ -53,13 +53,14 @@ noël,père noël,neige,tremplin,saut à ski,hiver,salto,multijoueur,amis,arcade
 
 **What's New**
 ```
-NOUVEAU MONDE : LES MONTS PAIN D'ÉPICE
-• 15 courses sucrées au coucher du soleil – s'ouvre après le niveau glacier 5
-• Cochons en massepain, sucettes, bonbons gélifiés et maisons en pain d'épice sur la piste
-• 4 nouveaux rivaux : Cochon en massepain, Sucre d'orge, Fée Dragée et le Roi Pain d'épice
-• 3 nouveaux Pères Noël et 3 nouvelles traînées de paillettes
-• Collecte 15 cœurs dorés pour une grosse récompense
-• Nouvelles missions, succès Game Center et un classement
-• Le jeu parle désormais 15 langues
-• Fête du pain d'épice dès le 7 janvier : une nouvelle tâche et un cadeau chaque jour
+NOUVEAU MONDE : LA MONTAGNE
+• 15 courses alpines par temps clair, avec des médailles d’or à gagner
+• 4 nouveaux rivaux : Rask le Renard, le Glouton, le Bouquetin et le puissant Bœuf musqué
+• Pass du Père Noël : 25 niveaux de récompenses chaque saison
+• Peinture de luge : Néon, Sucre d’orge et Arc-en-ciel
+• Affronte ton propre fantôme et les meilleures courses de tes amis
+• L’Avalanche : fuis-la sur une nouvelle piste chaque jour, avec un classement du jour
+• L’Écurie des rennes, des figures en l’air et une ligue hebdomadaire
+• Partage ton plus beau saut en vidéo
+• Jeux d’hiver dès le 7 février : une mission et un cadeau chaque jour
 ```

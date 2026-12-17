@@ -53,13 +53,14 @@ julenisse,jul,slede,ake,snø,hoppbakke,skihopp,racing,vinter,julespill,salto,fle
 
 **What's New**
 ```
-NY VERDEN: PEPPERKAKEFJELLENE
-• 15 godteriløp i solnedgangen – åpnes etter isbrebane 5
-• Marsipangriser, kjærligheter på pinne, vingummi og pepperkakehus i banen
-• 4 nye rivaler: Marsipangrisen, Polkagrisen, Sukkerfeen og Pepperkakekongen
-• 3 nye julenisser og 3 nye glitterspor
-• Samle 15 gullhjerter for en stor belønning
-• Nye oppdrag, Game Center-prestasjoner og en toppliste
-• Spillet finnes nå på 15 språk
-• Pepperkakefesten fra 7. januar: et nytt oppdrag og en gave hver dag
+NY VERDEN: FJELLVERDENEN
+• 15 alpine løp i klart vintervær, med gullmedaljer å ta
+• 4 nye rivaler: Reven Rask, Jerven, Steinbukken og den mektige Moskusoksen
+• Nissepasset: 25 nivåer med belønninger hver sesong
+• Kjelkefarger: Neon, Polkagris og Regnbue
+• Kjør mot ditt eget spøkelse – og vennenes beste løp
+• Snøskredet: flykt ned en ny bakke hver dag, med dagens toppliste
+• Reinstallen, triks i lufta og en ukeliga
+• Del ditt beste hopp som video
+• Vinterlekene fra 7. februar: et nytt oppdrag og en gave hver dag
 ```

@@ -53,13 +53,14 @@ noel,yılbaşı,noel baba,kar,kayak,atlama,rampa,kış,takla,çok oyunculu,arkad
 
 **What's New**
 ```
-YENİ DÜNYA: KURABİYE DAĞLARI
-• Gün batımında 15 şekerli yarış – 5. buzul bölümünden sonra açılır
-• Pistte marzipan figürleri, lolipoplar, jelibonlar ve zencefilli kurabiye evleri
-• 4 yeni rakip: Marzipan Domuzcuk, Baston Şeker, Şeker Perisi ve Kurabiye Kralı
-• 3 yeni Noel Baba ve 3 yeni simli iz
-• Büyük ödül için 15 altın kalbi topla
-• Yeni görevler, Game Center başarıları ve bir skor tablosu
-• Oyun artık 15 dil konuşuyor
-• 7 Ocak'tan itibaren Kurabiye Festivali: her gün yeni bir görev ve bir hediye
+YENİ DÜNYA: DAĞLAR
+• Açık kış havasında 15 alp yarışı ve toplanacak altın madalyalar
+• 4 yeni rakip: Tilki Rask, Porsuk, Dağ Keçisi ve güçlü Misk Öküzü
+• Noel Baba Kartı: her sezon 25 ödül seviyesi
+• Kızak boyaları: Neon, Baston Şeker ve Gökkuşağı
+• Kendi hayaletine ve arkadaşlarının en iyi yarışlarına karşı yarış
+• Çığ: her gün yeni bir yokuştan kaç, günlük liderlik tablosuyla
+• Ren Geyiği Ahırı, havada numaralar ve haftalık lig
+• En iyi atlayışını video olarak paylaş
+• 7 Şubat’tan itibaren Kış Oyunları: her gün yeni bir görev ve hediye
 ```

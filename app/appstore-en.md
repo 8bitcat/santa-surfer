@@ -55,15 +55,16 @@ santa,christmas,sled,sledding,snow,ski jump,racing,race,winter,xmas,flip,multipl
 
 **What's New**
 ```
-NEW WORLD: GINGERBREAD PEAKS
-• 15 candy races in the sunset – opens after glacier level 5
-• Marzipan pigs, lollipops, gumdrops and gingerbread houses on the track
-• 4 new rivals: Marzipan Pig, Candy Cane, Sugar Fairy and the Gingerbread King
-• 3 new Santas and 3 new sled trails
-• Collect 15 golden hearts for a big reward
-• New missions, Game Center achievements and a leaderboard
-• The game now speaks 15 languages
-• Gingerbread Festival from January 7: a new task and a gift every day
+NEW WORLD: THE MOUNTAINS
+• 15 alpine races in clear winter weather, with gold medals to grab
+• 4 new rivals: Rask the Fox, the Wolverine, the Ibex and the mighty Musk Ox
+• Santa Pass: 25 levels of rewards every season
+• Sled paint: Neon, Candy Cane and Rainbow
+• Race against your own ghost – and your friends' best runs
+• The Avalanche: outrun it down a new slope every day, with a daily leaderboard
+• The Reindeer Stable, tricks in the air and a weekly league
+• Share your best jump as a video
+• Winter Games from February 7: a new task and a gift every day
 ```
 
 **Support URL**
@@ -83,11 +84,11 @@ https://8bitcat.github.io/santa-surfer/
 
 **Notes**
 ```
-1) Screen recording: attached if available. The app starts straight into the main screen (no login). The big red GO! button starts a race at once; LEVELS, SANTAS, SHOP and FRIENDS are the buttons on the left side; the gift and gear buttons at the top are the daily gift and settings.
+1) Screen recording: attached if available. The app starts straight into the main screen (no login). The big red GO! button starts a race at once. The buttons on the left side are LEVELS, SANTAS and SHOP (plus the Reindeer Stable), on the right side Grand Prix, MODES and FRIENDS; the Menu button at the top holds settings, and the gift button is the daily gift.
 
 2) Purpose and audience: Santa Surfer is a casual Christmas sled racing game for all ages (4+, no violence, no chat). Play in portrait: tap to start the drop from the ski jump and tap again at the edge for a perfect jump; drag sideways to steer and drag up in the air to flip.
 
-3) How to use it: no account or login is needed. Coins (an in-game currency) are earned in every race and from the daily gift, and are spent on the three upgrades on the main screen (Start Hill, Sled, Income). In-app purchases are in SHOP (also opened by the coin counter at the top left): coin packs (consumable) and Starter Pack, Double Coins and All Santas (non-consumable, RESTORE PURCHASES at the bottom of the shop). Version 1.1 added the second world, Aurora Glacier (opens after Santaland level 5 or with the Aurora Pack), and three non-consumable purchases shown under NEW at the top of the shop: Aurora Pack, Frost Trails and Explorer's Box. Version 1.2 adds the third world, Gingerbread Peaks (opens after Aurora Glacier level 5 or with the Gingerbread Pack), and three purchases: Gingerbread Pack and Candy Glitter (non-consumable, under NEW in the shop) and Santa's Treasure (80,000 coins, consumable). Everything except the Polar Star Santa in the Aurora Pack can also be earned by racing. Game Center (achievements and leaderboards) is under the MISSIONS button (target icon) and in settings; the game is fully playable without signing in.
+3) How to use it: no account or login is needed. Coins (an in-game currency) are earned in every race and from the daily gift, and are spent on the three upgrades on the main screen (Start Hill, Sled, Income). In-app purchases are in SHOP (also opened by the coin counter at the top left): coin packs (consumable) and Starter Pack, Double Coins and All Santas (non-consumable, RESTORE PURCHASES at the bottom of the shop). Version 1.1 added the second world, Aurora Glacier (opens after Santaland level 5 or with the Aurora Pack), and three non-consumable purchases shown under NEW at the top of the shop: Aurora Pack, Frost Trails and Explorer's Box. Version 1.2 adds the third world, Gingerbread Peaks (opens after Aurora Glacier level 5 or with the Gingerbread Pack), and three purchases: Gingerbread Pack and Candy Glitter (non-consumable, under NEW in the shop) and Santa's Treasure (80,000 coins, consumable). Version 1.3 adds the fourth world, the Mountains (opens after Gingerbread Peaks level 5, Santaland level 20, or with the Mountain Pack, shown on the locked Mountains tab in LEVELS and under NEW in the shop), three sled looks (Neon Sled, Candy Cane Sled, Rainbow Sled; non-consumable, in SHOP under "Sled looks") and the Santa Pass (MODES > Santa Pass, the first card): a free reward track for the season plus a one-time Gold track purchase. Santa Pass: Christmas is on sale during its season (Dec 18 - Jan 31). Santa Pass: Winter Games belongs to the next season (Feb 7 - Mar 8) and is submitted separately when that season starts. Sharing your best jump (results screen after a race with 5 or more flips) uses the iOS share sheet. Everything except the Polar Star Santa (Aurora Pack), the Champion Santa (Mountain Pack), the sled looks and the Gold track rewards can also be earned by racing. Game Center (achievements and leaderboards) is under the MISSIONS button (target icon) and in settings; the game is fully playable without signing in.
 
 4) External services: our own server santasurfer.8bitcat.io (Cloudflare Workers) relays races in friend rooms and stores the random friend code, player name, friend list and push token. Push notifications (APNs) are used for friend invitations, "friend is playing" and gifts; local notifications for the daily gift and reminders. Permission is asked after the first race. No ads, no analytics SDKs, no third-party login.
 

@@ -53,13 +53,14 @@ joulupukki,joulu,reki,pulkka,lumi,mäkihyppy,kilpa-ajo,talvi,joulupeli,voltti,mo
 
 **What's New**
 ```
-UUSI MAAILMA: PIPARKAKKUVUORET
-• 15 karkkikisaa auringonlaskussa – aukeaa jäätikköradan 5 jälkeen
-• Marsipaanipossuja, tikkareita, viinikumeja ja piparkakkutaloja radalla
-• 4 uutta kilpakumppania: Marsipaanipossu, Karkkikeppi, Sokerikeiju ja Piparkakkukuningas
-• 3 uutta pukkia ja 3 uutta kimallusvanaa
-• Kerää 15 kultasydäntä ja saat ison palkinnon
-• Uusia tehtäviä, Game Center -saavutuksia ja tulostaulu
-• Peli puhuu nyt 15 kieltä
-• Piparkakkujuhla 7. tammikuuta alkaen: uusi tehtävä ja lahja joka päivä
+UUSI MAAILMA: TUNTURIMAAILMA
+• 15 alppilaskua kirkkaassa talvisäässä ja kultamitaleja kerättäväksi
+• 4 uutta kilpailijaa: Kettu Rask, Ahma, Alppikauris ja mahtava Myskihärkä
+• Pukkipassi: 25 palkintotasoa joka kausi
+• Kelkan värit: Neon, Polkka ja Sateenkaari
+• Laske omaa haamuasi vastaan – ja ystäviesi parhaita laskuja
+• Lumivyöry: pakene joka päivä uutta rinnettä alas, päivän tulostaulukko
+• Porotalli, temppuja ilmassa ja viikkoliiga
+• Jaa paras hyppysi videona
+• Talvikisat 7. helmikuuta alkaen: joka päivä uusi tehtävä ja lahja
 ```
