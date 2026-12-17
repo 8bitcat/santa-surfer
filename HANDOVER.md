@@ -1,70 +1,50 @@
-# Överlämning – Santa Surfer
+# Överlämning – Santa Surfer (avslutande, santa-surfer-30, 2026-12-17)
 
-> **⚠ Kör inte `tools/slapp.mjs` just nu (16 dec, ljudfix-sessionen).** Mappen har ocommittade ändringar från en annan
-> session: `ios-linux/macho-sdk.py`, `ios-linux/mall/Info.plist`, `ios-linux/paketera.sh` och 12 bilder i
-> `app/store/event/candy/`. `slapp.mjs` kör `git add -A` och skulle ta med dem i släppcommiten. Rör inte filerna.
-> Ägaren committar dem först. Ljudfixen 0.6.1 «Ljudet spelas nu på iPhone» släpptes därför för hand (1a93fd3, BESLUT.md).
+> **⚠ Kör inte `tools/slapp.mjs` och inte `git add -A` förrän mappen är ren.** Ocommittade filer från en annan session ligger
+> kvar: `app/ios/App/CapApp-SPM/Package.swift`, `ios-linux/macho-sdk.py`, `ios-linux/mall/Info.plist` och 12 bilder i
+> `app/store/event/candy/`. Rör dem inte. Släpp för hand och committa bara spelets egna filer (`git commit -- <sökvägar>`),
+> som 0.6.1–0.14.0 gjordes.
 
-Varje session som arbetat i mappen har ett eget avsnitt. Skriv bara i ditt eget.
+## Läget nu
 
-## AI-ljud (santa-surfer-9b, 2026-12-15, Kontrolltornet start-1797341241550) – avslutad
+Inget arbete pågår i den här sessionen. Den har inget bakgrundsskal, ingen vakt och ingen loop. Det enda som väntar är Apple och
+inskicket av 1.3, som tornet väcker en session för.
 
-**Läget nu:** sessionen är klar. Inget körs i den. Två GPU-jobb väntar i kön, fristående under `jobb.mjs kor`, båda
-QUEUED kl. 21:09 och vid liv.
+| Del | Läge |
+|---|---|
+| Spelet (självuppdatering) | 0.14.0 «Fjällvärlden» ute (73584a9) |
+| App Store 1.2 (Pepparkaksbergen, 15 språk) | Inskickad 17 dec 00:14, WAITING_FOR_REVIEW 05:40. Produktsidetestet i eget inskick `10df1d16` |
+| Bygge 1.3 (5) | VALID 17 dec 06:16, IN_BETA_TESTING, Carl INSTALLED. **Inte inskickad**: väntar tills 1.2 lämnat granskningen |
+| Rapporten | https://kingensdator.taildec823.ts.net/rapport/santa-surfer/, tornets jobb 37/37 klara (`framsteg.mjs --lista`) |
 
-**Klart och committat (bara audio/):**
-- 7220dd1: 48 röstrepliker för Norrskensglaciärens rivaler isbjorn, uggla, alva och frostjatte (Kokoro, Whisper-kontrollerade).
-- 3fa548d: 48 röstrepliker för Pepparkaksbergens rivaler marsipan, polkagris, sockerfe och kakkung (Kokoro).
-- js/audio.js har nycklarna för alla nya röster och heart/pig (e5, 4995907). Bygge 1.2 (bygg:111) tar med rösterna.
-- Beslut: BESLUT.md (d593f05).
+## Klart i den här sessionen
 
-**Väntar på grafikkortet (inget att göra för en session):**
+- UX-kontroll och försäljningsanalys 16 dec (artefakt FFUVUUhNFqKEybhu4ppDva, rad i BESLUT.md 44bab1f). Rapporten blev mallen
+  i `rules/rapport.md`, och tornets version ligger i `kontrolltorn/app/rapporter/santa-surfer/`.
+- Andra sessioner byggde rapportens förslag i 0.7.0–0.14.0 och 1.3. 17 dec bockades alla 37 valda delar av i tornet, mot commitsen
+  (u1–u4, p1–p5, m1, m3–m10, m12, m14, m16, a1, a2, a5–a9, s1–s9).
 
-| Kö | Jobb | Exekverare | Gör | Startfil / logg |
-|---|---|---|---|---|
-| gpu #38 | job-000072 | node PID 115412 | aurora.m4a, orb/bear/unlock/icecrack, Orpheus-röster för isbjorn + alva | `ai-ljud/santa2_start.cmd`, `ai-ljud/ut-santa2-kedja.log` |
-| gpu #54 | job-000148 | node PID 55060 | candy.m4a, heart/pig | `ai-ljud/santa3_start.cmd`, `ai-ljud/ut-santa3-kedja.log` |
+## Nästa steg (när tornet väcker)
 
-- Vakter: köns stoppvakt i `jobb.mjs kor`, och kedjan skriver en rad var 5:e minut (`ai-ljud/ut-santa2-vakt.log`,
-  `ut-santa3-vakt.log`).
-- När GPU-delen är klar kör kedjan `santa2_efter.sh` / `santa3_efter.sh` (CPU):
-  - väljer tagningar efter mått och kodar till `audio/`;
-  - committar BARA `audio/sfx`, `audio/music` och `audio/voice` med `git commit -- <sökvägar>`;
-  - meddelar tornet med `klart.mjs`.
+1. **När 1.2 inte längre står i granskning** (godkänd eller avvisad): skicka in 1.3 (5) med
+   `node app/tools/asc-app.mjs skicka --utan pass2` (AFTER_APPROVAL). `pass2` (Vinterspelens guldstege) skickas för sig när
+   säsongen börjar 7 feb. Kör `asc-gamecenter.mjs koppla 1.3` före inskicket (topplistan Dagens lavin). Läs `D:\GamesProjects\NAMNVAL.md`
+   före inskicket (namnbyte om mappen står med «ja (byt)»).
+2. **När 1.3 är ute:** skapa ikonprovet med AppIcon-Fart (p3). Apple kräver att den andra ikonen finns i versionen som är ute.
+3. Avvisas 1.2: läs Apples skäl, rätta, skicka om, och skicka sedan 1.3.
 
-**Nästa steg när tornet väcker någon (jobbet klart):**
-1. Kolla att commiten «feat(ljud): Norrskensglaciärens …» / «… Pepparkaksbergens loppmusik candy.m4a …» finns
-   (`git log -- audio`), och slutet av loggen (`efter: KLAR rc=0`; rc=1 = något saknas, raden «SAKNAS:» säger vad).
-2. Släpp ljudet med nästa självuppdatering: `node tools/slapp.mjs <x.y.z> "AI-musik för glaciären/Pepparkaksbergen"`.
-   Kör den bara när `git status` är ren, eftersom den gör `git add -A`. e5 äger släppet.
-3. Har jobbet blivit FAILED: kör samma `.cmd` igen med samma jobb-id (kommandot står överst i filen). Färdiga filer
-   hoppas över.
+## Öppet
 
-**Öppna frågor:** inga. Ingen ny kostnad och inga prisändringar.
+- **a3 namnskyltar** byggdes inte (DU-pilen finns via m7). Det ingick inte i Carls val, så det finns inget att göra om han inte väljer det.
+- **p6 belöningsvideo** ingick inte i valet. Rapporten säger «inte nu».
+- **GPU-köns ljud** (#38 job-000072 glaciärens musik/ljud, #54 job-000148 candy.m4a + heart/pig): ingen ny commit i `audio/` sedan 3fa548d.
+  Kolla `git log -- audio` och slutet av `ai-ljud/ut-santa2-kedja.log` / `ut-santa3-kedja.log` (`efter: KLAR rc=0`). Är jobbet
+  FAILED: kör samma `ai-ljud/santa2_start.cmd` / `santa3_start.cmd` med samma jobb-id (kommandot står överst i filen). Färdigt ljud
+  släpps med nästa självuppdatering, för hand (se varningen överst).
+- Inga frågor till Carl, ingen ny kostnad och inga prisändringar.
 
-**Bevis:** commits ovan; röstvalen med Whisper-transkript i `ai-ljud/santa-rost2/ut/val.json` och
-`ai-ljud/santa-rost3/ut/val.json`; spektrogram i `ut/ark_<figur>.png`; röstbeskrivningar i `audio/README.md`.
+## Bevis
 
-## 15 språk i App Store (santa-surfer-b2, 2026-12-15, Kontrolltornet start-1797341231552)
-
-**Klart i App Store Connect (version 1.2, PREPARE_FOR_SUBMISSION, AFTER_APPROVAL):**
-- Texter på 15 språk (en-US, sv, da, de-DE, es-ES, fi, fr-FR, it, no, nl-NL, pl, pt-BR, cs, tr, id): namn, undertitel,
-  beskrivning, nyckelord, kampanjtext och «Nyheter» (värld 3 + 15 språk). Källor: `app/appstore-en.md`, `app/appstore.md`,
-  `app/store/sprak/<locale>.md`. Granskningsanteckningen (en-US) säger 15 språk och nämner de nya köpen.
-- Köp: alla 12 har namn och beskrivning på 15 språk (`app/store/sprak/data/<locale>.json` → `asc-iap.mjs allt`).
-  De nya `candy` $2.99, `sweetkit` $1.99 och `coins4` $19.99 är READY_TO_SUBMIT med granskningsbild
-  (`app/store/iap/granskning-pepparkak.jpg`, `granskning-coins4.jpg`). De godkända köpen har nya språkversioner som
-  följer med inskicket (`asc-app.mjs skicka` tar med varje köp med en version i PREPARE_FOR_SUBMISSION).
-- Game Center: 18 prestationer (5 nya à 20 p, totalt 1000) och 4 topplistor (ny: `santasurfer.lb.candystars`) på
-  15 språk, med bilder (`app/tools/gamecenter-bilder.py`). Kör `asc-gamecenter.mjs koppla 1.2` före inskicket så
-  att de nya följer med.
-- Skärmbilder på 1.2: en-US och sv behåller 1.0-bilderna, och de 13 nya språken har samma sex motiv på sitt språk
-  (`tools/storebilder.mjs <lang>`, iPhone 6,1" + iPad 13").
-- PPO-bilder: `app/store/ppo/<spelspråk>/` (bild 1 Pepparkaksbergen, 2 glaciären, 3 kartan med tre världar, 4–6 som
-  kontrollen) för e5:s `asc-ppo.mjs`. Ligger i .gitignore (~400 MB) och tas fram igen med
-  `PPO=1 node tools/storebilder.mjs <lang>`.
-
-**För den som skickar in (e5):**
-- Kör inte stora ASC-jobb samtidigt: nyckeln 94H7H2CY53 delas av alla app-sessioner, och 429 kom ofta 15 dec.
-  asc-app, asc-iap och asc-gamecenter väntar och försöker igen själva.
-- `asc-app.mjs koll` visar läget per språk (beskrivning, bilder).
+- BESLUT.md: rapporten (44bab1f), omgång 1–2 och 1.3 (b3-avsnittet överst), bygge 1.3 (5) VALID.
+- Provskript i `tools/` (rapport-test, batch2-test, guide-test, w3-test m.fl.), skärmbilder i `shots/`.
+- Rapportens skärmbilder och mätningar: `kontrolltorn/app/rapporter/santa-surfer/b/`.
