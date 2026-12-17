@@ -54,7 +54,7 @@ await p.waitForTimeout(800);
 // m6: första gången man blir tacklad pekar spelet på 💥
 await p.evaluate(() => { const S = window.__ss, G = S.G, o = G.riders.find((x) => x !== G.me); S.fx.tackleFx(o, G.me, -1); });
 await p.waitForTimeout(600); await p.screenshot({ path: out + 'tacklad.png' });
-check(await p.evaluate(() => !document.getElementById('teach').hidden && document.getElementById('teach').className === 'tackle'), 'm6: tipset pekar på 💥');
+check(await p.evaluate(() => !document.getElementById('teach').hidden && document.getElementById('teach').className === 'tackle'), `m6: tipset pekar på 💥 (${await p.evaluate(() => document.getElementById('teach').className + ' ' + document.getElementById('teach').hidden)})`);
 // a5: sköldbubblan
 await p.evaluate(() => { window.__ss.G.me.R.shield = 1; });
 await p.waitForTimeout(80);

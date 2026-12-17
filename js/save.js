@@ -37,6 +37,7 @@ const DEF = () => ({
   gp: { races: 0, wins: 0, podium: 0, best: 0 },          // Grand Snow Prix (best = bästa placering)
   lav: { day: '', best: 0, runs: 0, ever: 0, total: 0 },   // s3 Lavinen: dagens backe (UTC-dag), dagens och alla tiders längsta
   jr: { day: '', best: 0, runs: 0, total: 0 },            // s6 Julklappsrundan: dagens by, flest levererade paket i dag
+  park: { day: '', best: 0, runs: 0, total: 0 },          // s8 Trickparken: dagens park, flest trickpoäng i dag
   // Norrskensglaciären (EXPANSION.md): world = vald värld (1 Tomteland, 2 glaciären), level = högsta öppna glaciärbana
   world: 1, w2: { level: 1, sel: 1, stars: {}, best: {}, orbs: [], seen: false },
   w3: { level: 1, sel: 1, stars: {}, best: {}, orbs: [], seen: false },   // Pepparkaksbergen (orbs = guldhjärtan)
@@ -46,7 +47,7 @@ const DEF = () => ({
 export const save = (() => {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* privat läge */ }
   const d = DEF(), out = Object.assign(d, s);
-  for (const k of ['up', 'daily', 'notis', 'streak', 'boost', 'armed', 'dh', 'lav', 'jr', 'gp', 'w2', 'w3', 'ach', 'feat', 'ev']) out[k] = Object.assign(DEF()[k], s[k] || {});
+  for (const k of ['up', 'daily', 'notis', 'streak', 'boost', 'armed', 'dh', 'lav', 'jr', 'park', 'gp', 'w2', 'w3', 'ach', 'feat', 'ev']) out[k] = Object.assign(DEF()[k], s[k] || {});
   if (!Array.isArray(out.w2.orbs)) out.w2.orbs = [];
   if (!Array.isArray(out.w3.orbs)) out.w3.orbs = [];
   if (!Array.isArray(out.trails)) out.trails = [0];
@@ -198,6 +199,8 @@ export const lavSeed = () => { let h = 1013; for (const ch of 'lav' + lavDay()) 
 export function lavToday() { if (save.lav.day !== lavDay()) save.lav = { day: lavDay(), best: 0, runs: 0, ever: save.lav.ever || 0, total: save.lav.total || 0 }; return save.lav; }
 // s6 Julklappsrundan: en ny by varje dag (lokal dag, som störtloppet)
 export const jrSeed = () => (dhSeed() * 7 + 977) >>> 0;
+export const parkSeed = () => (dhSeed() * 13 + 4241) >>> 0;
+export function parkToday() { if (save.park.day !== today()) save.park = { day: today(), best: 0, runs: 0, total: save.park.total || 0 }; return save.park; }
 export function jrToday() { if (save.jr.day !== today()) save.jr = { day: today(), best: 0, runs: 0, total: save.jr.total || 0 }; return save.jr; }
 export function dhToday() { if (save.dh.day !== today()) save.dh = { day: today(), best: 0, medal: 0, runs: 0, total: save.dh.total || 0 }; return save.dh; }
 

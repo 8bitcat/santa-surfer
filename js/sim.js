@@ -2,6 +2,7 @@
 import { groundY, slopeAt, bankSlope, bankF, EDGE, onIce, onMogul, moverPos, trainSpan, MOVER } from './track.js';
 
 export const G = 9.8, TAU = Math.PI * 2, FLIP = 7.2; // volt: radianer per sekund
+export const SPIN = 8.4, GRAB_MIN = 0.3;             // s8: skruv (varv runt höjdled) och grepp (minst så många sekunder)
 
 export const UPS = ['hill', 'sled', 'trail', 'income'];
 export const MAXUP = 25;
@@ -19,6 +20,7 @@ export function stats(up) {
 
 export function newRider(T, up) {
   return { T, st: stats(up), s: 0, dx: 0, y: groundY(T, 0, 0), vy: 0, v: 0, vx: 0, air: false, airT: 0, rot: 0, goal: 0, dir: 0,
+    spin: 0, sgoal: 0, sdir: 0, grab: false, grabT: 0, spins: 0, grabs: 0, trickPts: 0, combo: 0,
     crashT: 0, boostT: 0, stillT: 0, coins: 0, flips: 0, done: null, oi: 0, t: 0, finishT: 0, taken: new Set(),
     drift: 0, tackleT: 0, tackleCD: 0, tackles: 0, gates: 0, bumpT: 0,
     mass: 1, pushBy: null, pushT: 0, smart: 0, pen: 0, miss: 0, magnet: 0, shield: 0, iceMul: 1,
@@ -37,7 +39,7 @@ function knock(R, v, crash, vx, ev, e) {
   if (R.pushT > 0 && R.pushBy) { ev.push({ t: 'smart', by: R.pushBy, o: e.o }); R.pushBy.smart++; R.pushT = 0; R.pushBy = null; }
 }
 
-// inp: { steer: -1..1, flip: -1|0|1, tackle: -1|0|1 }. ev: lista som får händelser
+// inp: { steer: -1..1, flip: -1|0|1, tackle: -1|0|1, spin: -1|0|1, grab: bool }. ev: lista som får händelser
 // ({t:'gift'|'hit'|'boost'|'land'|'crash'|'flip'|'air'|'takeoff'|'finish'|'stop'|'gate'|'dash'|'bump', ...})
 export function step(R, inp, dt, ev) {
   const T = R.T, st = R.st;
@@ -81,10 +83,19 @@ export function step(R, inp, dt, ev) {
     } else if (R.dir && Math.abs(R.rot) < Math.abs(R.goal)) {
       R.rot += R.dir * FLIP * dt; if (Math.abs(R.rot) > Math.abs(R.goal)) R.rot = R.goal;
     }
+    // s8: skruv (svep hårt åt sidan) och grepp (ett finger till). Skruven gör färdigt sitt varv själv, som volten.
+    if (!crashed && inp.spin) {
+      if (!R.sdir) R.sdir = inp.spin;
+      R.spin += R.sdir * SPIN * dt;
+      R.sgoal = R.sdir * Math.ceil(Math.abs(R.spin) / TAU - 0.03) * TAU;
+    } else if (R.sdir && Math.abs(R.spin) < Math.abs(R.sgoal)) {
+      R.spin += R.sdir * SPIN * dt; if (Math.abs(R.spin) > Math.abs(R.sgoal)) R.spin = R.sgoal;
+    }
+    R.grab = !crashed && !!inp.grab; if (R.grab) R.grabT += dt;
     if (R.y <= gy) land(R, gy, ev);
   } else {
     const yb = R.y + R.vy * dt - 0.5 * G * dt * dt;
-    if (gy < yb - 0.05 && R.v > 6 && !mog) { R.air = true; R.y = yb; R.vy -= G * dt; R.airT = 0; R.rot = 0; R.goal = 0; R.dir = 0; ev.push({ t: 'takeoff' }); }
+    if (gy < yb - 0.05 && R.v > 6 && !mog) { R.air = true; R.y = yb; R.vy -= G * dt; R.airT = 0; R.rot = 0; R.goal = 0; R.dir = 0; R.spin = 0; R.sgoal = 0; R.sdir = 0; R.grabT = 0; R.grab = false; ev.push({ t: 'takeoff' }); }
     else {
       const vy = (gy - R.y) / dt;
       if (mog && R.vy > 1.5 && vy < 0 && R.bumpT <= 0) { ev.push({ t: 'bump' }); R.bumpT = 0.25; }
@@ -138,13 +149,24 @@ export function step(R, inp, dt, ev) {
 function land(R, gy, ev) {
   R.air = false; R.y = gy;
   const left = Math.abs(R.goal - R.rot), n = Math.round(Math.abs(R.goal) / TAU), st = R.st;
-  if (left > 0.9) { R.v *= 0.45; R.crashT = 0.9; ev.push({ t: 'crash' }); }
+  // skruven förlåter: ett ofärdigt varv (man styrde hårt i luften) kostar lite fart och ger inget, men vält gör man inte
+  const sleft = Math.abs(R.sgoal - R.spin), spinOk = sleft <= 0.9, m = spinOk ? Math.round(Math.abs(R.sgoal) / TAU) : 0, g = R.grabT >= GRAB_MIN ? 1 : 0;
+  if (!spinOk) R.v *= 0.8;
+  if (left > 0.9 || R.grab) { R.v *= 0.45; R.crashT = 0.9; R.combo = 0; ev.push({ t: 'crash', grab: R.grab && left <= 0.9 }); }
   else {
-    if (n > 0) { R.v += 3 * n; R.boostT = Math.max(R.boostT, 0.5 + 0.4 * n); R.flips += n; const c = 5 * n * st.income; R.coins += c; ev.push({ t: 'flip', n, c, back: R.dir < 0 }); }
+    // s8: kombination = flera sorters trick i samma hopp (volt, skruv, grepp): ×1,5 för två, ×2 för alla tre
+    const kinds = (n > 0) + (m > 0) + g, mult = kinds >= 3 ? 2 : kinds === 2 ? 1.5 : 1;
+    if (n > 0 || m > 0 || g) {
+      R.v += 3 * n + 2 * m + 2 * g; R.boostT = Math.max(R.boostT, 0.5 + 0.4 * (n + m + g)); R.flips += n; R.spins += m; R.grabs += g;
+      const c = Math.round((5 * n + 4 * m + (g ? 4 + Math.floor(R.grabT * 4) : 0)) * mult * st.income);
+      const pts = Math.round((100 * n + 80 * m + (g ? 50 + Math.round(R.grabT * 50) : 0)) * mult);
+      R.coins += c; R.trickPts += pts; R.combo = kinds >= 2 ? R.combo + 1 : R.combo;
+      ev.push({ t: 'flip', n, m, g, mult, c, pts, back: R.dir < 0 });
+    }
     if (R.airT > 0.8) { const c = Math.round(R.airT * 2) * st.income; R.coins += c; ev.push({ t: 'air', time: R.airT, c }); }
     ev.push({ t: 'land' });
   }
-  R.rot = 0; R.goal = 0; R.dir = 0; R.vy = slopeAt(R.T, R.s) * R.v;
+  R.rot = 0; R.goal = 0; R.dir = 0; R.spin = 0; R.sgoal = 0; R.sdir = 0; R.grab = false; R.grabT = 0; R.vy = slopeAt(R.T, R.s) * R.v;
 }
 
 // två åkare som möts: de knuffas isär. Den som tacklar (tackleT > 0) välter den andra.

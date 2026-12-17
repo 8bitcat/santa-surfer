@@ -66,13 +66,14 @@ export const zone = (rank, div) => (rank <= UP && div < DIVS.length - 1 ? 'up' :
 export const reward = (rank, div) => Math.round((REWARD[rank - 1] || (rank <= 15 ? 80 : 40)) * (1 + div * 0.5));
 
 // poäng för ett lopp: mål 20 (8 utan mål), placering, volter, och lägenas egna mått
-export function racePoints({ fin, place, n, flips = 0, lav = 0, jr = 0, dh = 0 }) {
+export function racePoints({ fin, place, n, flips = 0, lav = 0, jr = 0, dh = 0, park = 0 }) {
   let p = fin ? 20 : 8;
   if (fin && n > 1) p += [30, 20, 12, 6][place - 1] || 0;
   p += Math.min(10, flips);
   if (lav) p += Math.min(30, Math.floor(lav / 150));
   if (jr) p += jr * 3;
   if (dh) p += dh * 5;
+  if (park) p += Math.min(40, Math.floor(park / 150));   // s8 Trickparken
   return p;
 }
 export function addPoints(l, p, now = Date.now()) { l.pts += p; l.races++; l.t = now; return l.pts; }
