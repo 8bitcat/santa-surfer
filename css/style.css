@@ -533,6 +533,11 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 #lavGap { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 82px); transform: translateX(-50%); font-family: var(--disp); font-size: 18px; padding: 4px 14px 6px; border-radius: 14px; background: rgba(18,48,110,.78); border: 2px solid #fff; white-space: nowrap; pointer-events: none; }
 #lavGap.near { background: var(--red); animation: slowPulse .45s ease-in-out infinite alternate; }
 #teach.lav { top: 30%; }
+/* s6 Lägen och Julklappsrundan */
+.rcard.mode { width: 100%; }
+.rcard .mst { color: #2f7d3a; font-weight: 700; }
+.rcard .mdot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff; font-size: 14px; }
+#btnTackle.throw.ready { animation: slowPulse2 .45s ease-in-out infinite alternate; box-shadow: 0 0 0 5px #4fe36a, 0 6px 0 rgba(0,0,0,.25); }
 #gauge.low .fg { stroke: #ff6b6b; } #gauge.low { animation: slowPulse2 .6s ease-in-out infinite alternate; }
 @keyframes slowPulse2 { to { transform: scale(1.08); } }
 #timing.now { border-color: #6ee77a; box-shadow: 0 0 0 4px rgba(110,231,120,.5); }

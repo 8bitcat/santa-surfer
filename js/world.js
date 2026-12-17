@@ -147,7 +147,7 @@ export function buildWorld(T, scene, opts = {}) {
   const ground = new THREE.Mesh(gg, snowMat); ground.receiveShadow = true; g.add(ground);
   // klippor längs dalväggarna: bruna med snötoppar, i alperna grå toppar som reser sig högt
   const cliffs = [];
-  for (let s = -PRE; s < end; s += 9 + r() * 8) for (const side of [-1, 1]) if (r() < 0.7 && !nearCross(s, 16)) cliffs.push([s, side * (19 + r() * 16), 5 + r() * 7, (6 + r() * 12) * (alp ? 1.7 : norr ? 1.35 : 1), r() * 6]);
+  for (let s = -PRE; s < end; s += 9 + r() * 8) for (const side of [-1, 1]) if (r() < 0.7 && !nearCross(s, 16) && !T.houses?.some((h) => h.side === side && Math.abs(h.s - s) < 24)) cliffs.push([s, side * (19 + r() * 16), 5 + r() * 7, (6 + r() * 12) * (alp ? 1.7 : norr ? 1.35 : 1), r() * 6]);
   const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sv = new THREE.Vector3(), yax = new THREE.Vector3(0, 1, 0);
   if (alp || norr) {
     // alperna: grå toppar. Glaciären: istoppar som lyser svagt (MAT_GLOW)
@@ -293,10 +293,23 @@ export function buildWorld(T, scene, opts = {}) {
   const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   trees.forEach(([s, dx, k, ry], i) => { q.setFromAxisAngle(up, ry); sc.setScalar(norr ? k * 1.15 : pep ? k * 1.25 : k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.2), q, sc); treeM.setMatrixAt(i, mm); });
   g.add(treeM);
+  // s6 Julklappsrundan: husen man kastar paket till (T.houses), framsidan mot banan och en ring över skorstenen
+  const houses = [];
+  if (T.houses?.length) {
+    const geos = [0xb5523b, 0x5b7fb5, 0xd9a441].map((c) => MD.houseGeo(c)), ringGeo = new THREE.TorusGeometry(2.3, 0.26, 8, 32);
+    for (const h of T.houses) {
+      const m = new THREE.Mesh(geos[h.col], MD.MAT.vcol); m.position.copy(P(T, h.s, h.dx, baseY(T, h.s, h.dx) - 0.2));
+      m.rotation.y = -h.side * Math.PI / 2; m.scale.setScalar(1.3); m.castShadow = true; g.add(m); m.updateMatrixWorld(true);
+      const chim = new THREE.Vector3(1.1, 4.7, 0.4).applyMatrix4(m.matrixWorld);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
+      const ring = new THREE.Mesh(ringGeo, mat); ring.rotation.x = Math.PI / 2; ring.position.copy(chim).setY(chim.y + 1.6); ring.visible = false; g.add(ring);
+      houses.push({ h, m, chim, ring, mat });
+    }
+  }
   // hus i byn: stugor, chaléer i alperna och igloor i glaciären (ingången mot banan)
   const houseGeos = alp ? [PR.chaletGeo()] : norr ? [PR.obstGeo('igloo')] : pep ? [PR.obstGeo('pepparhus')] : [MD.houseGeo(0xb5523b), MD.houseGeo(0x5b7fb5), MD.houseGeo(0xd9a441)];
   for (let s = 60 + r() * 60; s < end - 40; s += (alp ? 120 : norr ? 70 : pep ? 65 : 90) + r() * 90) {
-    if (nearCross(s, 20)) continue;
+    if (nearCross(s, 20) || houses.some((x) => Math.abs(x.h.s - s) < 30)) continue;
     const side = r() < 0.5 ? -1 : 1, dx = side * ((alp ? 22 : 19) + r() * 8);
     const m = new THREE.Mesh(houseGeos[r() * houseGeos.length | 0], norr ? PR.MAT_GLOW : MD.MAT.vcol); m.position.copy(P(T, s, dx, baseY(T, s, dx) - 0.3 - Math.abs(dx) * 0.06));
     m.rotation.y = -side * Math.PI / 2 + (r() - 0.5) * 0.4; m.castShadow = true; g.add(m);
@@ -365,6 +378,7 @@ export function buildWorld(T, scene, opts = {}) {
       // tagen: sväller lite och krymper sedan bort medan gnistorna flyger
       if (b.gone) { b.gone += dt; gr.scale.setScalar(1.25 * (b.gone < 0.1 ? 1 + b.gone * 3 : Math.max(0, 1.3 - (b.gone - 0.1) * 5.2))); }
     }
+    for (const x of houses) if (x.ring.visible) { x.ring.position.y = x.chim.y + 1.6 + Math.sin(t * 3 + x.h.s) * 0.2; }
     for (const [, b] of lichens) {
       const d = b.o.s - s; b.gr.visible = d > -15 && d < 220 && b.gone < 0.35; if (!b.gr.visible) continue;
       b.body.rotation.y = t * 1.6 + b.o.s; b.body.position.y = 0.15 + Math.abs(Math.sin(t * 3 + b.o.s)) * 0.22;
@@ -437,7 +451,7 @@ export function buildWorld(T, scene, opts = {}) {
   for (const [, h] of obst) h.home = h.m.position.clone();
   const reset2 = reset; function resetAll() { reset2(); for (const [, h] of obst) { h.m.position.copy(h.home); h.m.rotation.x = h.m.rotation.z = 0; } }
   function dispose() { scene.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-  return { group: g, update, takeGift, hitObst, passGate, trainNear, reset: resetAll, dispose, setBand, movers, arch };
+  return { group: g, update, takeGift, hitObst, passGate, trainNear, reset: resetAll, dispose, setBand, movers, arch, houses };
 }
 
 // polkagris som sticker ut från snövallen in över banan, med kroken nedåt i spetsen

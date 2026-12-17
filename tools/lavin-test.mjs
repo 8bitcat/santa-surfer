@@ -17,10 +17,13 @@ if (!(await p.locator('#panel').isHidden())) await p.click('#panelClose');
 await p.waitForTimeout(400);
 await p.screenshot({ path: out + 'meny.png' });
 // knappen: helt inne på skärmen och överst
-const g = await p.evaluate(() => { const el = document.getElementById('btnLav'), r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { inne: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, top: !!hit && (hit === el || el.contains(hit)), badge: !document.getElementById('lavBadge').hidden, w: Math.round(r.width), h: Math.round(r.height), txt: el.innerText.replace(/\n/g, ' ') }; });
-check(g.inne && g.top, `knappen Lavinen inne och överst (${g.w}×${g.h}, «${g.txt}»)`);
+const g = await p.evaluate(() => { const el = document.getElementById('btnModes'), r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { inne: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, top: !!hit && (hit === el || el.contains(hit)), badge: !document.getElementById('modesBadge').hidden, w: Math.round(r.width), h: Math.round(r.height), txt: el.innerText.replace(/\n/g, ' ') }; });
+check(g.inne && g.top, `knappen Lägen inne och överst (${g.w}×${g.h}, «${g.txt}»)`);
 check(g.badge, 'knappen har en prick före dagens första åk');
-await p.click('#btnLav'); await p.waitForTimeout(600);
+await p.click('#btnModes'); await p.waitForTimeout(500);
+await p.screenshot({ path: out + 'lagen.png' });
+check(await p.evaluate(() => document.querySelectorAll('#panel [data-mode]').length === 3 && !!document.querySelector('#panel [data-mode="lavin"] .mdot')), 'Lägen: tre kort, Lavinen har en prick');
+await p.click('#panel [data-mode="lavin"]'); await p.waitForTimeout(600);
 await p.screenshot({ path: out + 'ruta.png' });
 check(await p.locator('#lavGo').isVisible(), 'rutan har knappen för att åka');
 
@@ -58,7 +61,8 @@ check(gc === 4400, `Game Center: dagslistan får ${gc}`);
 const h = await p.evaluate(() => window.__h);
 for (const e of ['lavin_start', 'lavin_tagen', 'lavin_undan']) check(h.includes(e), `mätning: ${e}`);
 await p.click('#btnMenu'); await p.waitForTimeout(800);
-check(await p.evaluate(() => document.getElementById('lavBadge').hidden), 'pricken borta efter dagens åk');
+await p.click('#btnModes'); await p.waitForTimeout(500);
+check(await p.evaluate(() => !document.querySelector('#panel [data-mode="lavin"] .mdot') && /4[\s,.]?400/.test(document.querySelector('#panel [data-mode="lavin"]').innerText)), 'Lavinens kort: ingen prick efter dagens åk och dagens längsta syns');
 for (const x of ok) console.log('✓', x); for (const x of bad) console.log('✗', x);
 console.log(`${ok.length} gröna, ${bad.length} röda`); if (errs.length) console.log('FEL:', errs.join(' | '));
 await b.close();

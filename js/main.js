@@ -16,7 +16,7 @@ import * as AU from './audio.js';
 import * as NET from './net.js';
 import { VERSION, WEB, APP_STORE_ID } from './config.js';
 import { save, persist, UNLOCKS, GOLD, suitOpen, coinMul, PRODUCTS, dailyState, dailyPreview, claimDaily, streakState, streakRace, STREAK_MILES, streakBonus,
-  TRAILS, buyTrail, BOOSTS, boostCost, buyBoost, useBoosts, xpNeed, addXp, rival, dhSeed, dhToday, lavSeed, lavToday,
+  TRAILS, buyTrail, BOOSTS, boostCost, buyBoost, useBoosts, xpNeed, addXp, rival, dhSeed, dhToday, lavSeed, lavToday, jrSeed, jrToday,
   SUIT_W2, POLAR, W2_N, W2_OPEN, w2Open, takeOrb, ORB_REWARD, MISSIONS, SUIT_W3, SUGAR, W3_N, w3Open, WORLD, wsave, wOpen, checkMissions, claimMission, missionsReady,
   eventState, eventProgress, eventClaimTask, eventClaimGift, eventGiftC, EVENT_TASK_C } from './save.js';
 import { buy, restore, canBuy, priceText, startShop, showProduct } from './shop.js';
@@ -106,7 +106,7 @@ function makeModel(suit, name, me, sled = 0, char = '') {
 }
 function clearRiders() { for (const r of G.riders) { scene.remove(r.m.root); if (r.tower) scene.remove(r.tower.group); } G.riders = []; G.me = null; clearGhosts(); }
 // ---------- s2: spökåk mot ditt bästa och mot vänner ----------
-const ghostKey = () => (G.dh || G.gp || G.lav || G.online ? null : G.wn ? `w${G.wn}:${G.wl}` : `t${G.L}`);
+const ghostKey = () => (G.dh || G.gp || G.lav || G.jr || G.online ? null : G.wn ? `w${G.wn}:${G.wl}` : `t${G.L}`);
 function clearGhosts() { for (const g of G.ghosts || []) scene.remove(g.m.root); G.ghosts = []; G.ghostF = null; G.ghostTok = (G.ghostTok || 0) + 1; }
 function addGhost(frames, tid, who, name, suit) {
   if (!frames.length) return null;
@@ -171,6 +171,13 @@ const dhOpts = () => ({ dh: true, seed: dhSeed(), len: 1400 + Math.min(save.leve
 // Långt efter drar den ikapp lite fortare, så att den alltid känns nära. Når man målet (4,4 km) har man kommit undan.
 const LAV_FROM = 3, LAV_L = 6, LAV_LEN = 4400, LAV_STARS = [800, 1600, 2600];
 const lavOpts = () => ({ lav: true, seed: lavSeed(), len: LAV_LEN });
+// s6 Julklappsrundan: åk genom en by och kasta paket i skorstenarna. Ny by varje dag. Paketet når skorstenen när huset är
+// 34–62 m framför (ringen lyser grön), 42–54 m är perfekt (guld, mer mynt). Långt fram, eftersom huset står vid kanten och
+// annars är utanför bild (kameran ser bara ~15–22° åt sidan i stående läge). Ett försök per hus; 6 m efter fönstret är huset
+// missat och nästa hus blir målet.
+const JR_FROM = 4, JR_LEN = 1500, JR_WIN = [34, 62], JR_PERF = [42, 54], JR_STARS = [0.5, 0.75, 0.95];
+const jrLevel = () => Math.max(4, Math.min(save.level, 10));
+const jrOpts = () => ({ jr: true, seed: jrSeed(), len: JR_LEN });
 // Grand Snow Prix: 20 åkare på en startfålla (fyra i bredd), brant bana, farten jämnas ut efter placering
 const GP_N = 20, GP_FROM = 3, GP_CU = 1.3;                    // GP_CU: alla åker fortare än vanligt
 const GP_MUL = [3, 2.2, 1.7, 1.4, 1.2, 1.1, 1, 1, 1, 1];        // mynt för placering (gånger målbonusen)
@@ -184,8 +191,8 @@ const remote = (r) => r.kind === 'net' || r.kind === 'nb';     // styrs från en
 function setupLevel(L, opts = {}) {
   if (G.world) G.world.dispose();
   clearRiders();
-  G.dh = !!opts.dh; G.lav = !!opts.lav; G.gp = opts.gp != null; G.L = L; G.wn = G.dh || G.gp || G.lav ? 0 : opts.w3 ? 3 : opts.w2 ? 2 : 0; G.wl = G.wn ? (opts.w3 || opts.w2) | 0 : 0; G.orbNew = null; G.giftN = 0;
-  G.T = G.lav ? makeTrack(LAV_L, lavOpts()) : G.dh ? makeTrack(L, dhOpts()) : G.gp ? makeTrack(L, gpOpts(opts.gp, L)) : G.wn ? placeOrb(makeTrack(wDiff(G.wn, G.wl), { ['w' + G.wn]: G.wl }), save.up) : makeTrack(L);
+  G.dh = !!opts.dh; G.lav = !!opts.lav; G.jr = !!opts.jr; G.gp = opts.gp != null; G.L = L; G.wn = G.dh || G.gp || G.lav || G.jr ? 0 : opts.w3 ? 3 : opts.w2 ? 2 : 0; G.wl = G.wn ? (opts.w3 || opts.w2) | 0 : 0; G.orbNew = null; G.giftN = 0;
+  G.T = G.jr ? makeTrack(jrLevel(), jrOpts()) : G.lav ? makeTrack(LAV_L, lavOpts()) : G.dh ? makeTrack(L, dhOpts()) : G.gp ? makeTrack(L, gpOpts(opts.gp, L)) : G.wn ? placeOrb(makeTrack(wDiff(G.wn, G.wl), { ['w' + G.wn]: G.wl }), save.up) : makeTrack(L);
   G.lichenRun = 0; if (!opts.online && save.level >= ST.STALL_FROM) markLichen(G.T);   // s4: renlav till stallet
   G.world = buildWorld(G.T, scene, { finishText: G.lav ? t('lavFinish') : t('finish') }); setSkyTheme(sky, G.T.theme, scene, { hemi, sun }); AU.setTheme?.(G.T.theme);
   const myChar = save.char && byId(save.char) && (rival(save.char).beat >= BEAT_TO_UNLOCK) ? save.char : '';
@@ -203,7 +210,7 @@ function setupLevel(L, opts = {}) {
     G.riders.forEach((r) => { const i = ids.indexOf(r === me ? (G.online ? G.online.me : 0) : r.id), g = gridPos(HUMAN_GRID[Math.max(0, i) % HUMAN_GRID.length]); r.R.s = g.s; r.R.dx = g.dx; });
     addGpBots(L, opts.gp, ids.length);
     persist();
-  } else if (!opts.online && !G.lav) {
+  } else if (!opts.online && !G.lav && !G.jr) {
     // startfältet: banans rival, andra figurer man mött och vanliga tomtar. Fler åkare = tätare lopp och fler tacklingar.
     const names = t('bots'); const off = (L * 3) % names.length;
     const n = L <= 1 && !G.dh ? 3 : 5, lr = mulberry(L * 77 + (G.dh ? G.T.seed : 0) + G.wl * 1013 + (G.wn === 3 ? 50000 : 0)), cast = lineup(G.dh ? dhLevel() : L, n, lr, G.wl, G.wn);
@@ -224,8 +231,8 @@ function setupLevel(L, opts = {}) {
   for (const r of G.riders) { r.R.y = groundY(G.T, r.R.s, r.R.dx); if (!G.gp) addTower(r, r === me ? save.up.hill : r.kind === 'net' ? (G.online.peers.get(r.id)?.hill | 0) : r.botUp.hill); }
   G.results = null; G.endT = 0; G.runCoins = 0; G.flipHinted = false;
   AU.preloadVoices?.([...new Set(G.riders.map(voiceOf))]);       // figurernas repliker laddas innan de ska prata
-  setupAvalanche(); placeModels(0); snapCamera();
-  $('levelTitle').textContent = G.lav ? `🏔️ ${t('lavT')}` : G.gp ? `🏁 ${t('gpT')}` : G.dh ? `⛷️ ${t('dhT')}` : G.wn ? `${WORLD[G.wn].icon} ${t(`w${G.wn}Level`, { n: G.wl })} · ${t(`w${G.wn}Name`)}` : `${t('level', { n: L })} · ${tier(L).name} ${tier(L).face}`;
+  setupAvalanche(); setupJr(); placeModels(0); snapCamera();
+  $('levelTitle').textContent = G.jr ? `🎁 ${t('jrT')}` : G.lav ? `🏔️ ${t('lavT')}` : G.gp ? `🏁 ${t('gpT')}` : G.dh ? `⛷️ ${t('dhT')}` : G.wn ? `${WORLD[G.wn].icon} ${t(`w${G.wn}Level`, { n: G.wl })} · ${t(`w${G.wn}Name`)}` : `${t('level', { n: L })} · ${tier(L).name} ${tier(L).face}`;
 }
 // vald värld och bana: Tomteland (save.sel), Norrskensglaciären (save.w2.sel) eller Pepparkaksbergen (save.w3.sel)
 const curW = () => (save.world === 3 && w3Open() ? 3 : save.world === 2 && w2Open() ? 2 : 1);
@@ -257,6 +264,7 @@ function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t2 =
 const inp = { steer: 0, flip: 0, keys: new Set(), ptr: null, tackle: 0 };
 // tackla: knappen nere till höger (eller Shift/E). Riktning: mot närmaste åkare bredvid, annars åt det håll man styr.
 function tacklePress() {
+  if (G.jr) { if (G.mode === 'run' && !G.paused) throwGift(); return; }   // s6: knappen kastar ett paket
   if (G.mode !== 'run' || G.paused || G.gp || G.me.R.tackleCD > 0) return;
   const R = G.me.R; let best = null, bd = 9;
   for (const o of G.riders) { if (o === G.me) continue; const d = Math.abs(o.R.s - R.s) + Math.abs(o.R.dx - R.dx) * 0.5; if (Math.abs(o.R.s - R.s) < 5 && Math.abs(o.R.dx - R.dx) < 7 && d < bd) { bd = d; best = o; } }
@@ -606,6 +614,7 @@ function endRace() {
   if (!G.online) finishBots();
   const R = G.me.R, L = G.L, fin = !!R.finishT, list = ranked(), place = list.indexOf(G.me) + 1, n = list.length;
   if (G.lav) return endLavin(fin);
+  if (G.jr) return endJr(fin);
   if (G.dh) return endDownhill(fin, place, n);
   if (G.gp) return endGP(fin, place, n);
   let earned = R.coins + (fin ? finishBonus(L) * R.st.income : 0); if (fin) earned *= placeBonus[place - 1] || 1; earned = Math.round(earned * coinMul());
@@ -747,6 +756,72 @@ function lavUpdate(dt) {
   if (live && !R.done && gap < 60) { G.lavRumble = (G.lavRumble || 0) - dt; if (G.lavRumble <= 0) { G.lavRumble = gap < 25 ? 0.9 : 1.8; AU.sfx.train?.(); } }
   if (live && !G.lavWarned && R.t > 1.5) { G.lavWarned = true; teach('lav', t('lavTeach'), 3); }
 }
+// Lägen (s6): dagens störtlopp, Lavinen och Julklappsrundan bakom en knapp. Pricken = ett öppet läge som inte är åkt i dag.
+const modesReady = () => (save.level >= DH_FROM && !dhToday().runs) || (save.level >= LAV_FROM && !lavToday().runs) || (save.level >= JR_FROM && !jrToday().runs);
+// ---------- s6 Julklappsrundan ----------
+function setupJr() {
+  for (const p of G.jrP || []) scene.remove(p.m); G.jrP = [];
+  const b = $('btnTackle'); b.classList.toggle('throw', !!G.jr); b.querySelector('span').textContent = G.jr ? '🎁' : '💥'; b.querySelector('small').textContent = G.jr ? t('throw') : t('tackle');
+  G.jrH = G.jr ? G.world.houses.map((x) => ({ ...x, st: 0 })) : null; G.jrN = 0; G.jrPerf = 0; G.jrCD = 0; G.jrTaught = save.jr.total > 1;
+}
+const JR_GONE = JR_WIN[0] - 6;
+const jrTarget = () => { const R = G.me.R; return G.jrH?.find((x) => x.st === 0 && x.h.s - R.s > JR_GONE) || null; };
+function throwGift() {
+  const R = G.me.R; if (G.jrCD > 0 || R.done) return;
+  const x = jrTarget(), d = x ? x.h.s - R.s : 99;
+  if (!x || d > 85) { AU.sfx.no(); return; }
+  G.jrCD = 0.3;
+  const hit = d >= JR_WIN[0] && d <= JR_WIN[1], perf = d >= JR_PERF[0] && d <= JR_PERF[1];
+  x.st = hit ? 1 : 2; x.ring.visible = false;
+  const from = G.me.m.root.position.clone().setY(G.me.m.root.position.y + 1.4), to = hit ? x.chim.clone().setY(x.chim.y + 0.3) : from.clone().lerp(x.chim, 0.5).setY(groundY(G.T, R.s + d * 0.5, x.h.dx * 0.5));
+  const m = new THREE.Mesh(MD.giftGeo(), new THREE.MeshStandardMaterial({ color: [0xd8283b, 0x2a8a4a, 0x2f6fd6][G.jrP.length % 3], roughness: 0.5 })); m.scale.setScalar(0.9); m.position.copy(from); scene.add(m);
+  G.jrP.push({ m, from, to, t: 0, dur: hit ? 0.75 : 0.6, hit, perf, x });
+  AU.sfx.click?.();
+}
+function jrUpdate(dt) {
+  if (!G.jrH) return;
+  const R = G.me.R, live = G.mode === 'run' && !G.me.drop && !R.done; G.jrCD -= dt;
+  const tg = live ? jrTarget() : null;
+  for (const x of G.jrH) {
+    if (x.st === 0 && x.h.s - R.s <= JR_GONE) { x.st = 3; if (live) flash(t('jrMissed'), 0.7, 'bad'); }
+    const d = x.h.s - R.s, on = live && x.st === 0 && x === tg && d < 105;
+    x.ring.visible = on; if (on) x.ring.quaternion.copy(camera.quaternion);   // vänd mot kameran, liggande syns den bara som ett streck
+    if (on) x.mat.color.setHex(d >= JR_PERF[0] && d <= JR_PERF[1] ? 0xffd34a : d >= JR_WIN[0] && d <= JR_WIN[1] ? 0x4fe36a : 0xffffff);
+  }
+  const ready = !!tg && tg.h.s - R.s >= JR_WIN[0] && tg.h.s - R.s <= JR_WIN[1];
+  $('btnTackle').classList.toggle('ready', live && ready);
+  if (live && ready && !G.jrTaught) { G.jrTaught = true; teach('tackle', t('jrTeach'), 2.5); }
+  for (let i = G.jrP.length - 1; i >= 0; i--) {
+    const p = G.jrP[i]; p.t += dt; const u = Math.min(1, p.t / p.dur);
+    p.m.position.lerpVectors(p.from, p.to, u); p.m.position.y += Math.sin(Math.PI * u) * (p.hit ? 6 : 3); p.m.rotation.x += dt * 9; p.m.rotation.y += dt * 6;
+    if (u < 1) continue;
+    scene.remove(p.m); G.jrP.splice(i, 1);
+    if (p.hit) {
+      const c = Math.round((p.perf ? 30 : 18) * R.st.income); R.coins += c; G.jrN++; if (p.perf) G.jrPerf++;
+      for (let k = 0; k < 18; k++) spray.emit(p.x.chim, { x: 0, y: 4, z: 0 }, [0xffffff, 0xffd34a, 0xd8283b][k % 3], 3, 4);
+      flash(p.perf ? t('perfect') : t('jrHit'), 0.8, 'good'); floater(`🎁 +${c}`, 'gold'); AU.sfx.gold?.(); st8(p.perf ? 'runda_perfekt' : 'runda_traff');
+    } else { for (let k = 0; k < 10; k++) spray.emit(p.to, { x: 0, y: 2, z: 0 }, 0xffffff, 3); flash(t('jrMiss'), 0.7, 'bad'); AU.sfx.no?.(); }
+  }
+  if (live) { $('place').textContent = `🎁 ${G.jrN}/${G.jrH.length}`; }
+}
+function endJr(fin) {
+  const R = G.me.R, d = jrToday(), msgs = [], n = G.jrN, tot = G.jrH.length, share = tot ? n / tot : 0;
+  const stars = JR_STARS.filter((q) => share >= q - 1e-9).length;
+  let earned = R.coins + (fin ? finishBonus(jrLevel()) * R.st.income : 0); earned = Math.round(earned * coinMul());
+  save.coins += earned; d.runs++; save.jr.total = (save.jr.total || 0) + 1;
+  if (n > d.best) { if (d.best) msgs.push(t('jrNew')); d.best = n; }
+  if (n === tot && tot) { msgs.push(t('jrAll')); st8('runda_alla'); }
+  if (G.jrPerf) msgs.push(t('jrPerfN', { n: G.jrPerf }));
+  save.races++; save.hints.steer = 1; const sk = streakRace(); if (sk.bonus) msgs.push(t('streakMile', { n: sk.n, c: fmt(sk.bonus) })); else if (sk.up && sk.n >= 2) msgs.push(t('streakUp', { n: sk.n }));
+  xpAfter(fin, 1, 1, msgs); afterRace(fin, 1, 1, msgs);
+  persist(); st8(`runda_slut:${stars}`);
+  G.results = { fin, place: 1, n: 1, earned, stars, msgs, jr: true, got: n, tot, best: d.best };
+  setTimeout(showResults, fin ? 1900 : 1200);
+}
+function startJr(again) {
+  if (save.level < JR_FROM || G.online) { AU.sfx.no(); return; }
+  closePanelQuiet(); hideResults(); jrToday(); setupLevel(jrLevel(), { jr: true }); G.mode = 'menu'; st8('runda_start'); startSolo(again);
+}
 function lavShake() {                                               // kameran skakar när lavinen är nära
   const A = G.av; if (!A || G.mode !== 'run' || G.me.R.done) return;
   const gap = G.me.R.s - A.s, k = gap < 35 ? (1 - gap / 35) * 0.35 : 0; if (!k) return;
@@ -819,10 +894,10 @@ function renderResExtra() {
 function showResults(quiet = false) {
   const r = G.results; if (!r) return;
   const R = G.me.R;
-  $('resTitle').textContent = r.lav ? (r.fin ? '🎉 ' + t('lavSafe') : '🏔️ ' + t('lavCaught')) : r.fin ? (r.place === 1 && r.n > 1 ? '🏆 ' + t('won') : t('placed', { p: r.place })) : t('outOfSpeed');
+  $('resTitle').textContent = r.jr ? `🎁 ${t('jrRes', { n: r.got, m: r.tot })}` : r.lav ? (r.fin ? '🎉 ' + t('lavSafe') : '🏔️ ' + t('lavCaught')) : r.fin ? (r.place === 1 && r.n > 1 ? '🏆 ' + t('won') : t('placed', { p: r.place })) : t('outOfSpeed');
   $('resStars').innerHTML = [1, 2, 3].map((i) => `<i class="${i <= r.stars ? 'on' : ''}">★</i>`).join('');
-  $('resSub').textContent = r.lav ? t('lavRes', { m: fmt(r.dist), b: fmt(r.best) }) : r.gp ? (r.fin ? t('gpRes', { t: R.finishT.toFixed(1) }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.dh ? (r.fin ? t('dhRes', { t: r.tt.toFixed(1), m: R.miss }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.fin ? `${G.wn ? t(`w${G.wn}Level`, { n: G.wl }) : t('level', { n: G.L })} · ${(R.finishT).toFixed(1)} s` : t('reached', { m: Math.round(R.s), len: G.T.len });
-  $('resList').innerHTML = r.lav ? '' : ranked().map((x, i) => {
+  $('resSub').textContent = r.jr ? t('jrBestT', { n: r.best, m: r.tot }) : r.lav ? t('lavRes', { m: fmt(r.dist), b: fmt(r.best) }) : r.gp ? (r.fin ? t('gpRes', { t: R.finishT.toFixed(1) }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.dh ? (r.fin ? t('dhRes', { t: r.tt.toFixed(1), m: R.miss }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.fin ? `${G.wn ? t(`w${G.wn}Level`, { n: G.wl }) : t('level', { n: G.L })} · ${(R.finishT).toFixed(1)} s` : t('reached', { m: Math.round(R.s), len: G.T.len });
+  $('resList').innerHTML = r.lav || r.jr ? '' : ranked().map((x, i) => {
     if (i >= (r.gp ? 8 : 3) && x !== G.me && x.kind !== 'net') return '';          // topp 3 (Grand Prix topp 8) + du och vännerna
     const ft = ftOf(x); const sub = ft ? ft.toFixed(1) + ' s' : Math.round(Math.min(sOf(x), G.T.len)) + ' m';
     const c = riderColor(x);
@@ -834,7 +909,7 @@ function showResults(quiet = false) {
   else { r.counted = true; countCoins(r.earned); }
   if (!quiet || !r.extraShown) { r.extraShown = true; renderResExtra(); }
   const host = !G.online || G.online.isHost();
-  $('btnNext').hidden = !host || r.dh || r.gp || r.lav || !(G.wn ? G.wl < WORLD[G.wn].n && (r.fin || G.wl < wsave(G.wn).level) : (r.fin || G.L < save.level)); $('btnAgain').hidden = !host; $('resWait').hidden = host;
+  $('btnNext').hidden = !host || r.dh || r.gp || r.lav || r.jr || !(G.wn ? G.wl < WORLD[G.wn].n && (r.fin || G.wl < wsave(G.wn).level) : (r.fin || G.L < save.level)); $('btnAgain').hidden = !host; $('resWait').hidden = host;
   $('btnNext').textContent = t('nextBtn'); $('btnAgain').textContent = t('again'); $('btnMenu').textContent = G.online ? t('leave') : '☰ ' + t('menu');
   const was = !$('results').hidden; $('results').hidden = false; if (quiet && was) return;
   AU.music?.('menu');
@@ -863,7 +938,7 @@ function startLavin(again) {
   closePanelQuiet(); hideResults(); lavToday(); setupLevel(LAV_L, { lav: true }); G.mode = 'menu'; G.lavWarned = save.lav.total > 1; st8('lavin_start'); startSolo(again);
 }
 function closePanelQuiet() { panel = null; $('panel').hidden = true; }
-$('btnAgain').onclick = () => { AU.sfx.click(); if (G.online) return hostStart(G.L, G.gp ? gpSeed() : undefined); if (G.gp) return startGP(); if (G.dh) return startDownhill(); if (G.lav) return startLavin(); toMenu(G.L, G.wl, G.wn); };
+$('btnAgain').onclick = () => { AU.sfx.click(); if (G.online) return hostStart(G.L, G.gp ? gpSeed() : undefined); if (G.gp) return startGP(); if (G.dh) return startDownhill(); if (G.lav) return startLavin(); if (G.jr) return startJr(); toMenu(G.L, G.wl, G.wn); };
 $('btnNext').onclick = () => {
   AU.sfx.click();
   if (G.wn && !G.online) { const W = wsave(G.wn); save.world = G.wn; W.sel = Math.min(W.level, G.wl + 1); persist(); return toMenu(); }
@@ -933,13 +1008,12 @@ function renderMenu() {
   });
   $('plvN').textContent = save.plv; $('xpFill').style.width = Math.min(100, save.xp / xpNeed(save.plv) * 100) + '%';
   $('btnGp').classList.toggle('lockd', save.level < GP_FROM); $('gpBadge').hidden = save.level < GP_FROM || save.gp.races > 0;
-  $('btnDh').classList.toggle('lockd', save.level < DH_FROM); $('dhBadge').hidden = save.level < DH_FROM || dhToday().runs > 0;
+  $('btnModes').classList.toggle('lockd', save.level < DH_FROM); $('modesBadge').hidden = !modesReady();
+  $('modesLockT').hidden = save.level >= DH_FROM; $('modesLockT').textContent = '🔒 ' + t('level', { n: DH_FROM });
   $('gpLockT').hidden = save.level >= GP_FROM; $('gpLockT').textContent = '🔒 ' + t('level', { n: GP_FROM });
-  $('dhLockT').hidden = save.level >= DH_FROM; $('dhLockT').textContent = '🔒 ' + t('level', { n: DH_FROM });
   $('btnStall').classList.toggle('lockd', save.level < ST.STALL_FROM); $('stallBadge').hidden = !ST.stallReady(save);
   $('stallLockT').hidden = save.level >= ST.STALL_FROM; $('stallLockT').textContent = '🔒 ' + t('level', { n: ST.STALL_FROM });
-  $('btnLav').classList.toggle('lockd', save.level < LAV_FROM); $('lavBadge').hidden = save.level < LAV_FROM || lavToday().runs > 0;
-  $('lavLockT').hidden = save.level >= LAV_FROM; $('lavLockT').textContent = '🔒 ' + t('level', { n: LAV_FROM });
+
   $('rivalBadge').hidden = !CAST.some((c) => rival(c.id).beat >= BEAT_TO_UNLOCK && !rival(c.id).seen);
   { const ss = streakState(); $('btnStreak').hidden = save.races < 1 || ss.n < 1; $('streakN').textContent = ss.n; $('btnStreak').classList.toggle('cold', !ss.today); }
   $('shopBadge').hidden = !!save.kop.starter || !canBuy() || offerOn(); renderOfferTag();
@@ -1227,6 +1301,29 @@ const PANELS = {
         AU.sfx.buy(); persist(); st8('ren_matad'); toast(t('renFed', { n: renName(id), l: ST.stallOf(save).rens[id] })); renderPanel(); renderMenu();
       });
     },
+  },
+  // s6 Lägen: dagens lägen i en lista, varje kort öppnar lägets ruta
+  modes: {
+    title: () => t('modesT'),
+    html() {
+      const d = dhToday(), l = lavToday(), j = jrToday();
+      const card = (id, icon, name, desc, from, status, ready) => { const lk = save.level < from;
+        return `<button class="rcard mode ${lk ? 'locked' : ''}" data-mode="${id}"><span class="rav" style="--c:#d6ebff">${icon}</span><span class="grow"><b>${name}</b><small>${lk ? t('lavLock', { n: from }) : desc}</small>${lk ? '' : `<small class="mst">${status}</small>`}</span><span class="st">${lk ? '🔒' : ready ? '<b class="mdot">!</b>' : '›'}</span></button>`; };
+      return `<div class="rivals">${card('downhill', '⛷️', t('dhT'), t('modeDhD'), DH_FROM, d.best ? t('dhBest', { t: d.best.toFixed(1) + ' s' }) + (d.medal ? ' ' + ['', '🥉', '🥈', '🥇'][d.medal] : '') : t('dhNone'), !d.runs)}
+        ${card('lavin', '🏔️', t('lavT'), t('modeLavD'), LAV_FROM, l.best ? t('lavBest', { m: fmt(l.best) }) : t('lavNone'), !l.runs)}
+        ${card('jr', '🎁', t('jrT'), t('modeJrD'), JR_FROM, j.runs ? t('jrBestN', { n: j.best }) : t('jrNone'), !j.runs)}</div>`;
+    },
+    bind(b) { b.querySelectorAll('[data-mode]').forEach((x) => x.onclick = () => { AU.sfx.click(); openPanel(x.dataset.mode, 'lagen'); }); },
+  },
+  // s6 Julklappsrundan: dagens by, dagens bästa och stjärnorna
+  jr: {
+    title: () => t('jrT'),
+    html() {
+      if (save.level < JR_FROM) return `<div class="dhbox"><div class="big">🔒</div><p>${t('lavLock', { n: JR_FROM })}</p></div><button class="btn blue" id="jrOk">${t('ok')}</button>`;
+      const d = jrToday(), st = JR_STARS.map((q, i) => `<span>${'★'.repeat(i + 1)} ${Math.round(q * 100)} %</span>`).join('');
+      return `<div class="dhbox"><div class="big">🎁🏠</div><p>${t('jrD')}</p><div class="medals">${st}</div><p><b>${d.runs ? t('jrBestN', { n: d.best }) : t('jrNone')}</b></p></div><button class="btn green" id="jrGo">${t('jrGo')}</button>`;
+    },
+    bind(b) { const g = b.querySelector('#jrGo'); if (g) g.onclick = () => { AU.sfx.click(); startJr(); }; const o = b.querySelector('#jrOk'); if (o) o.onclick = closePanel; },
   },
   // s3 Lavinen: dagens backe, dagens och alla tiders längsta, stjärnorna och Game Centers topplista
   lavin: {
@@ -1590,6 +1687,7 @@ $('pRestart').onclick = () => {
   if (G.gp) return startGP();
   const again = G.boostsTaken || []; if (G.dh) { closePanelQuiet(); hideResults(); setupLevel(dhLevel(), { dh: true }); G.mode = 'menu'; return startSolo(again); }
   if (G.lav) return startLavin(again);
+  if (G.jr) return startJr(again);
   toMenu(G.L, G.wl, G.wn); startSolo(again);
 };
 $('pLeave').onclick = () => {
@@ -1740,6 +1838,7 @@ function frame(now) {
     }
     if (G.gp) gpCatchUp();
     if (G.lav) lavUpdate(dt);
+    if (G.jr) jrUpdate(dt);
     if (G.mode === 'run' && G.me.R.done) endRace();
     if (G.mode === 'run') { hud(); hud2(dt); if (G.recKey && !G.me.R.done) GH.recStep(G.T, G.me.R); }
     AU.wind(G.me.R.v, G.me.R.air);
@@ -1784,6 +1883,7 @@ function openFromNotice(d = {}) {
   else if (d.open === 'candy') openPanel('candy');
   else if (d.open === 'downhill') openPanel('downhill');
   else if (d.open === 'lavin') openPanel('lavin');
+  else if (d.open === 'jr') openPanel('jr');
   else if (d.open === 'spok' && d.bana) {                          // s2: «X slog din tid på bana 7» – banan väljs, KÖR! tar revansch
     const m = String(d.bana).match(/^t(\d+)$/), w = String(d.bana).match(/^w([23]):(\d+)$/);
     if (m && +m[1] <= save.level) { save.sel = +m[1]; save.world = 1; persist(); toMenu(+m[1]); }

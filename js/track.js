@@ -65,11 +65,12 @@ export function trainSpan(o, t) {
 
 // o (störtloppet): { seed, len, dh: true } – alltid alpint, fler portar, och en missad port kostar tid
 // o (Grand Snow Prix): { seed, len, gp: true } – brant och snabb, inga uppförsbackar, tåg eller djurflockar, rader med fartplattor
+// o (s6 Julklappsrundan): { seed, len, jr: true } – en by: hus med skorstenar längs banan (houses), inga tåg
 // o (s3 Lavinen): { seed, len, lav: true } – en lång backe som bara går nedför, med fler stup, tåg och flockar längs hela vägen
 // o (Norrskensglaciären): { w2: i } – glaciärbana i (1–15), L ska vara w2Diff(i): natt, mer is och stup, isbjörnar, en norrskenskula
 export function makeTrack(L, o = {}) {
   const w2 = o.w2 | 0, norr = w2 > 0, w3 = o.w3 | 0, pep = w3 > 0;
-  const seed = o.seed ?? (norr ? 770011 + w2 * 7919 : pep ? 880021 + w3 * 6911 : L * 9301 + 49297), dh = !!o.dh, gp = !!o.gp, lav = !!o.lav;
+  const seed = o.seed ?? (norr ? 770011 + w2 * 7919 : pep ? 880021 + w3 * 6911 : L * 9301 + 49297), dh = !!o.dh, gp = !!o.gp, lav = !!o.lav, jr = !!o.jr;
   const r = rng(seed), alp = !norr && !pep && (dh || (!gp && isAlp(L)));
   const len = o.len ?? (norr ? w2Len(w2) : pep ? w3Len(w3) : levelLength(L)), N = PRE + len + 320;
   // 1) lutning per meter: segment av utför, brant, flackt och uppför
@@ -114,7 +115,7 @@ export function makeTrack(L, o = {}) {
   const free = (a, b) => a > 110 && b < len - 70 && !busy.some(([x, y]) => a < y && b > x);
   const spot = (need, pre = 0) => { for (let k = 0; k < (dh ? 120 : 40); k++) { const at = 130 + r() * (len - 260); if (free(at - pre, at + need)) { busy.push([at - pre, at + need]); return at; } } return null; };
   const objs = [], ramps = [], ice = [], moguls = [], cross = [];
-  const nTrain = alp || gp || norr || L < 3 ? 0 : lav ? Math.round(len / 1400) : 1 + (L >= 10 ? 1 : 0) + (L >= 18 ? 1 : 0);
+  const nTrain = alp || gp || norr || jr || L < 3 ? 0 : lav ? Math.round(len / 1400) : 1 + (L >= 10 ? 1 : 0) + (L >= 18 ? 1 : 0);
   for (let k = 0; k < nTrain; k++) {
     const at = spot(30, 45); if (at === null) continue;
     cross.push({ s: at });
@@ -219,9 +220,19 @@ export function makeTrack(L, o = {}) {
   if (norr || pep) objs.push({ k: 'gift', orb: true, s: len * 0.6, dx: 0, air: 1.5, v: 25 });
   // valv och broar över banan (bara dekor)
   const arches = []; for (let s = 150 + r() * 100; s < len - 60; s += 160 + r() * 160) if (!cross.some((c) => Math.abs(c.s - s) < 25)) arches.push({ s, kind: r() < 0.5 ? 'valv' : 'bro' });
+  // s6 Julklappsrundan: hus med skorsten längs banan, var 70–100 m, oftast vartannat på var sin sida. Inte vid stup.
+  const houses = [];
+  if (jr) {
+    let side = r() < 0.5 ? -1 : 1;
+    for (let hs = 110 + r() * 30; hs < len - 70; hs += 70 + r() * 30) {
+      if (drops.some((d) => hs > d.s - 14 && hs < d.s + d.len + 14)) continue;
+      if (r() < 0.75) side = -side;
+      houses.push({ s: hs, side, dx: side * (12.6 + r() * 0.6), col: r() * 3 | 0 });   // nära kanten, så att huset syns i bild när man kastar
+    }
+  }
   objs.sort((a, b) => a.s - b.s);
   objs.forEach((o, i) => { o.id = i; });
-  return { L, alp, dh, gp, lav, w2, w3, theme: norr ? 'norr' : pep ? 'peppar' : alp ? 'alp' : 'jul', len, N, h, cx, slope, bf, objs, ramps, ice, moguls, cross, drops, arches, segs, seed };
+  return { L, alp, dh, gp, lav, jr, houses, w2, w3, theme: norr ? 'norr' : pep ? 'peppar' : alp ? 'alp' : 'jul', len, N, h, cx, slope, bf, objs, ramps, ice, moguls, cross, drops, arches, segs, seed };
 }
 
 const idx = (T, s) => { const f = clamp(s + PRE, 0, T.N - 1.001), i = f | 0; return [i, f - i]; };
