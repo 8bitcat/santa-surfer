@@ -104,6 +104,9 @@ export const TOPPLISTOR = [
     en: ['Grand Snow Prix Wins', ' wins', ' win'], sv: ['Vinster i Grand Snow Prix', ' vinster', ' vinst'] } },
   { id: 'santasurfer.lb.candystars', ref: 'Stjärnor i Pepparkaksbergen (0–45)', text: {
     en: ['Gingerbread Stars', ' stars', ' star'], sv: ['Pepparkaksstjärnor', ' stjärnor', ' stjärna'] } },
+  // s3 Lavinen: dagens längsta i meter (save.lav.best). Dagslista som börjar om 00:00 UTC, samma dygn som backen i spelet.
+  { id: 'santasurfer.lb.avalanche', ref: 'Lavinen – dagens längsta (m)', dag: true, text: {
+    en: ['Avalanche of the Day', ' meters', ' meter'], sv: ['Dagens lavin', ' meter', ' meter'] } },
 ];
 // översättningarna in i text-objekten (nyckeln = App Store-locale, t.ex. de-DE)
 for (const p of [...PRESTATIONER, ...TOPPLISTOR]) for (const [loc, gc] of Object.entries(EXTRA)) { if (gc[p.id]) { p.text[loc] = gc[p.id]; LOC[loc] ||= loc; } else console.log(`(${loc} saknar ${p.id})`); }
@@ -202,7 +205,8 @@ if (cmd === 'skapa') {
   const harLb = await alla(`/v1/gameCenterDetails/${d.id}/gameCenterLeaderboards?limit=200`);
   for (const t of TOPPLISTOR) {
     let lb = harLb.find((x) => x.attributes.vendorIdentifier === t.id);
-    const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC' };
+    const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC',
+      ...(t.dag ? { recurrenceStartDate: '2026-12-17T00:00:00Z', recurrenceDuration: 'P1D', recurrenceRule: 'FREQ=DAILY;INTERVAL=1' } : {}) };
     await steg(`topplista ${t.id}`, async () => {
       if (lb) { await call('PATCH', `/v1/gameCenterLeaderboards/${lb.id}`, { data: { type: 'gameCenterLeaderboards', id: lb.id, attributes: { referenceName: t.ref } } }); return `finns ${lb.id}`; }
       lb = (await call('POST', '/v1/gameCenterLeaderboards', { data: { type: 'gameCenterLeaderboards', attributes: { ...attrs, vendorIdentifier: t.id }, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id) } } })).data;

@@ -520,6 +520,10 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 #flipN { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); font-family: var(--disp); font-size: 54px; color: var(--gold); text-shadow: 0 4px 0 var(--ink), 0 0 4px var(--ink); pointer-events: none; }
 #slowWarn { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 132px); transform: translateX(-50%); font-family: var(--disp); font-size: 21px; padding: 6px 16px 8px; border-radius: 16px; background: var(--red); border: 3px solid #fff; white-space: nowrap; animation: slowPulse .7s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes slowPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }
+/* s3 Lavinen: hur långt efter lavinen är (röd och pulserande när den är nära) */
+#lavGap { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 82px); transform: translateX(-50%); font-family: var(--disp); font-size: 18px; padding: 4px 14px 6px; border-radius: 14px; background: rgba(18,48,110,.78); border: 2px solid #fff; white-space: nowrap; pointer-events: none; }
+#lavGap.near { background: var(--red); animation: slowPulse .45s ease-in-out infinite alternate; }
+#teach.lav { top: 30%; }
 #gauge.low .fg { stroke: #ff6b6b; } #gauge.low { animation: slowPulse2 .6s ease-in-out infinite alternate; }
 @keyframes slowPulse2 { to { transform: scale(1.08); } }
 #timing.now { border-color: #6ee77a; box-shadow: 0 0 0 4px rgba(110,231,120,.5); }
@@ -548,4 +552,6 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 @keyframes starRain { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(90px) rotate(200deg); opacity: 0; } }
 /* m1: hålet mellan knapparna där tomten ska stå – sträcks ut så att kameran kan sikta på det */
 .mmid .mcenter { align-self: stretch; }
+/* s3: fyra knappar till höger (Lavinen). På en riktig 6,1-tumstelefon (751 punkter utan notch och hemlinje) blir de lite lägre så att Vänner får plats */
+@media (max-height: 800px) and (orientation: portrait) { .side-btn { padding: 4px 0 3px; } .side-btn span { font-size: 22px; } .mmid .side, .mmid .side.r { gap: 6px; } .side-btn .locktxt { font-size: 9px; } }
 #santaHole { flex: 1; width: 100%; min-height: 40px; pointer-events: none; }

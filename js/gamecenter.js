@@ -10,6 +10,8 @@
  *                 santasurfer.lb.aurorastars  = summan av save.w2.stars (0–45)
  *                 santasurfer.lb.gpwins       = save.gp.wins
  *                 santasurfer.lb.candystars   = summan av save.w3.stars (0–45, Pepparkaksbergen 1.2)
+ *                 santasurfer.lb.avalanche    = save.lav.best, dagens längsta i Lavinen i meter (s3). Dagslista som börjar
+ *                                               om 00:00 UTC, samma dygn som backen (save.lav.day). Minnet nollas nytt dygn.
  *     En prestation rapporteras en gång, en topplista bara när värdet blivit bättre (minnet: 'santasurfer.gc').
  *   • window.SSGC = { available(), show() } – knappen 🏆 Game Center i Inställningar (main.js) anropar show().
  *     På webben och i app 1.0 (utan pluginet) är available() false och show() gör ingenting.
@@ -20,7 +22,7 @@
   var ACH = ['w2_enter', 'w2_5', 'w2_all', 'w2_stars', 'orbs_5', 'orbs_all', 'ride_giant', 'rivals_all', 'gp_win', 'dh_gold',
     'streak_7', 'flip3', 'level_25',
     'w3_enter', 'w3_all', 'w3_stars', 'hearts_all', 'ride_king'];   // 1.2 Pepparkaksbergen
-  var LB_LEVEL = 'santasurfer.lb.level', LB_STARS = 'santasurfer.lb.aurorastars', LB_GP = 'santasurfer.lb.gpwins', LB_CANDY = 'santasurfer.lb.candystars';
+  var LB_LAV = 'santasurfer.lb.avalanche', LB_LEVEL = 'santasurfer.lb.level', LB_STARS = 'santasurfer.lb.aurorastars', LB_GP = 'santasurfer.lb.gpwins', LB_CANDY = 'santasurfer.lb.candystars';
   var sv = (navigator.language || 'en').toLowerCase().indexOf('sv') === 0 || /[?&]lang=sv/.test(location.search);
 
   function native() { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } }
@@ -52,7 +54,9 @@
     if (sum3 > 0) poang[LB_CANDY] = Math.min(45, sum3);
     var gp = tal(s.gp && s.gp.wins);
     if (gp > 0) poang[LB_GP] = gp;
-    return { klara: klara, poang: poang };
+    var lav = s.lav && typeof s.lav === 'object' ? s.lav : {}, idag = new Date().toISOString().slice(0, 10);
+    if (lav.day === idag && tal(lav.best) > 0) poang[LB_LAV] = tal(lav.best);
+    return { klara: klara, poang: poang, lavDag: idag };
   }
 
   var inloggad = false, upptagen = false;
@@ -68,6 +72,7 @@
     if (!g || !inloggad || upptagen) return Promise.resolve();
     upptagen = true;
     var l = lage(), kedja = Promise.resolve();
+    if (M.lavDag !== l.lavDag) { M.lavDag = l.lavDag; delete M.basta[LB_LAV]; spara(); }   // ny dag: dagslistan börjar om
     l.klara.forEach(function (id) {
       if (M.klara.indexOf(id) >= 0) return;
       kedja = kedja.then(function () { return g.reportAchievement({ id: id, percent: 100 }); })

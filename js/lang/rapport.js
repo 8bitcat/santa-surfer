@@ -2,6 +2,7 @@
 // En post per språk; saknas en nyckel visas engelskan (i18n.js).
 export default {
   sv: {
+    lavT: 'Lavinen', lavShort: 'Lavinen', lavFinish: 'RÄDDAD', lavGap: '🏔️ Lavinen {m} m bakom', lavCaught: 'Lavinen tog dig!', lavSafe: 'Du kom undan lavinen!', lavRes: '{m} m · dagens bästa {b} m', lavNew: 'Nytt dagsrekord: {m} m längre!', lavEver: '🏆 Ditt längsta någonsin!', lavEscaped: 'Hela backen – lavinen hann aldrig ikapp!', lavTeach: 'Lavinen kommer! Åk så långt du kan', lavLock: 'Öppnas på bana {n}', lavD: 'En lavin jagar dig nedför en backe som aldrig tar slut. Ny backe varje dag, samma för alla. Hur långt kommer du?', lavBest: 'Dagens längsta: {m} m', lavNone: 'Ingen åkning i dag än', lavEverBest: 'Längsta någonsin: {m} m', lavTop: 'Topplistan', lavGo: 'Åk från lavinen',
     ghostMe: 'Ditt bästa', ghostBeat: '👻 Du slog ditt bästa med {t} s!', ghostFriendBeat: '👻 Du slog {n}s tid!', ghostToggle: 'Spöken',
     nDh2: '⛷️ Dagens störtlopp väntar – en ny bana varje dag!',
     tapNow: 'TRYCK!', trainJump: '🚂 Tåg! Hoppa över det!', slowWarn: 'Farten tar slut! Tryck för att sparka', slowOut: 'Farten tar slut!', tackleHint: 'Tryck på 💥 för att tackla tillbaka!',
@@ -10,6 +11,7 @@ export default {
     giftShort: 'Gåva', menuShort: 'Meny', mapTap: 'tryck för kartan 🗺️', bsShort: { magnet: 'Magnet', shield: 'Sköld', turbo: 'Raket' },
   },
   en: {
+    lavT: 'Avalanche', lavShort: 'Avalanche', lavFinish: 'SAFE', lavGap: '🏔️ Avalanche {m} m behind', lavCaught: 'The avalanche got you!', lavSafe: 'You escaped the avalanche!', lavRes: '{m} m · today\'s best {b} m', lavNew: 'New daily best: {m} m further!', lavEver: '🏆 Your longest ever!', lavEscaped: 'The whole slope – the avalanche never caught up!', lavTeach: 'Avalanche! Ride as far as you can', lavLock: 'Unlocks at level {n}', lavD: 'An avalanche chases you down a never-ending slope. A new slope every day, the same for everyone. How far can you get?', lavBest: 'Today\'s longest: {m} m', lavNone: 'No run today yet', lavEverBest: 'Longest ever: {m} m', lavTop: 'Leaderboard', lavGo: 'Outrun the avalanche',
     ghostMe: 'Your best', ghostBeat: '👻 You beat your best by {t} s!', ghostFriendBeat: '👻 You beat {n}\'s time!', ghostToggle: 'Ghosts',
     nDh2: '⛷️ Today\'s downhill is waiting – a new course every day!',
     tapNow: 'TAP!', trainJump: '🚂 Train! Jump over it!', slowWarn: 'Losing speed! Tap to kick', slowOut: 'Out of speed!', tackleHint: 'Tap 💥 to tackle back!',
@@ -18,6 +20,7 @@ export default {
     giftShort: 'Gift', menuShort: 'Menu', mapTap: 'tap for the map 🗺️', bsShort: { magnet: 'Magnet', shield: 'Shield', turbo: 'Rocket' },
   },
   da: {
+    lavT: 'Lavinen', lavShort: 'Lavine', lavFinish: 'REDDET', lavGap: '🏔️ Lavinen {m} m bagude', lavCaught: 'Lavinen tog dig!', lavSafe: 'Du slap væk fra lavinen!', lavRes: '{m} m · dagens bedste {b} m', lavNew: 'Ny dagsrekord: {m} m længere!', lavEver: '🏆 Din længste nogensinde!', lavEscaped: 'Hele bakken – lavinen nåede dig aldrig!', lavTeach: 'Lavinen kommer! Kør så langt du kan', lavLock: 'Låses op på bane {n}', lavD: 'En lavine jagter dig ned ad en bakke uden ende. Ny bakke hver dag, den samme for alle. Hvor langt når du?', lavBest: 'Dagens længste: {m} m', lavNone: 'Intet løb i dag endnu', lavEverBest: 'Længste nogensinde: {m} m', lavTop: 'Topliste', lavGo: 'Kør fra lavinen',
     ghostMe: 'Dit bedste', ghostBeat: '👻 Du slog dit bedste med {t} s!', ghostFriendBeat: '👻 Du slog {n}s tid!', ghostToggle: 'Spøgelser',
     nDh2: '⛷️ Dagens styrtløb venter – en ny bane hver dag!',
     tapNow: 'TRYK!', trainJump: '🚂 Tog! Hop over det!', slowWarn: 'Farten slipper op! Tryk for at sparke', slowOut: 'Farten slipper op!', tackleHint: 'Tryk på 💥 for at tackle igen!',
@@ -26,6 +29,7 @@ export default {
     giftShort: 'Gave', menuShort: 'Menu', mapTap: 'tryk for kortet 🗺️', bsShort: { magnet: 'Magnet', shield: 'Skjold', turbo: 'Raket' },
   },
   de: {
+    lavT: 'Lawine', lavShort: 'Lawine', lavFinish: 'GERETTET', lavGap: '🏔️ Lawine {m} m hinter dir', lavCaught: 'Die Lawine hat dich erwischt!', lavSafe: 'Du bist der Lawine entkommen!', lavRes: '{m} m · heute bestes {b} m', lavNew: 'Neuer Tagesrekord: {m} m weiter!', lavEver: '🏆 Deine längste Fahrt aller Zeiten!', lavEscaped: 'Die ganze Piste – die Lawine hat dich nie eingeholt!', lavTeach: 'Lawine! Fahr so weit du kannst', lavLock: 'Ab Level {n}', lavD: 'Eine Lawine jagt dich eine endlose Piste hinunter. Jeden Tag eine neue Piste, für alle gleich. Wie weit kommst du?', lavBest: 'Heute am weitesten: {m} m', lavNone: 'Heute noch keine Fahrt', lavEverBest: 'Am weitesten je: {m} m', lavTop: 'Bestenliste', lavGo: 'Der Lawine davonfahren',
     ghostMe: 'Deine Bestzeit', ghostBeat: '👻 Bestzeit um {t} s geschlagen!', ghostFriendBeat: '👻 Du hast die Zeit von {n} geschlagen!', ghostToggle: 'Geister',
     nDh2: '⛷️ Die Tagesabfahrt wartet – jeden Tag eine neue Strecke!',
     tapNow: 'TIPP!', trainJump: '🚂 Zug! Spring drüber!', slowWarn: 'Du wirst langsam! Tippe zum Anschieben', slowOut: 'Keine Fahrt mehr!', tackleHint: 'Tippe auf 💥, um zurückzuschubsen!',
@@ -34,6 +38,7 @@ export default {
     giftShort: 'Geschenk', menuShort: 'Menü', mapTap: 'tippen für die Karte 🗺️', bsShort: { magnet: 'Magnet', shield: 'Schild', turbo: 'Rakete' },
   },
   es: {
+    lavT: 'Avalancha', lavShort: 'Alud', lavFinish: 'A SALVO', lavGap: '🏔️ Avalancha a {m} m', lavCaught: '¡La avalancha te atrapó!', lavSafe: '¡Escapaste de la avalancha!', lavRes: '{m} m · mejor de hoy {b} m', lavNew: '¡Nuevo récord del día: {m} m más!', lavEver: '🏆 ¡Tu mejor marca de siempre!', lavEscaped: '¡Toda la pista, la avalancha nunca te alcanzó!', lavTeach: '¡Avalancha! Llega lo más lejos posible', lavLock: 'Se desbloquea en el nivel {n}', lavD: 'Una avalancha te persigue por una pista sin fin. Una pista nueva cada día, igual para todos. ¿Hasta dónde llegarás?', lavBest: 'Lo más lejos hoy: {m} m', lavNone: 'Aún no hay bajada hoy', lavEverBest: 'Récord personal: {m} m', lavTop: 'Clasificación', lavGo: 'Huye de la avalancha',
     ghostMe: 'Tu mejor', ghostBeat: '👻 ¡Superaste tu mejor tiempo por {t} s!', ghostFriendBeat: '👻 ¡Superaste el tiempo de {n}!', ghostToggle: 'Fantasmas',
     nDh2: '⛷️ El descenso del día te espera: ¡una pista nueva cada día!',
     tapNow: '¡TOCA!', trainJump: '🚂 ¡Tren! ¡Sáltalo!', slowWarn: '¡Pierdes velocidad! Toca para impulsarte', slowOut: '¡Sin velocidad!', tackleHint: '¡Toca 💥 para devolver el placaje!',
@@ -42,6 +47,7 @@ export default {
     giftShort: 'Regalo', menuShort: 'Menú', mapTap: 'toca para ver el mapa 🗺️', bsShort: { magnet: 'Imán', shield: 'Escudo', turbo: 'Cohete' },
   },
   fi: {
+    lavT: 'Lumivyöry', lavShort: 'Vyöry', lavFinish: 'TURVASSA', lavGap: '🏔️ Lumivyöry {m} m takana', lavCaught: 'Lumivyöry sai sinut kiinni!', lavSafe: 'Pääsit karkuun lumivyöryltä!', lavRes: '{m} m · päivän paras {b} m', lavNew: 'Uusi päivän ennätys: {m} m pidemmälle!', lavEver: '🏆 Pisin koskaan!', lavEscaped: 'Koko rinne – lumivyöry ei saanut kiinni!', lavTeach: 'Lumivyöry! Laske niin pitkälle kuin pääset', lavLock: 'Aukeaa tasolla {n}', lavD: 'Lumivyöry jahtaa sinua loputonta rinnettä alas. Uusi rinne joka päivä, sama kaikille. Kuinka pitkälle pääset?', lavBest: 'Päivän pisin: {m} m', lavNone: 'Ei vielä laskua tänään', lavEverBest: 'Pisin koskaan: {m} m', lavTop: 'Tulostaulu', lavGo: 'Pakene lumivyöryä',
     ghostMe: 'Paras aikasi', ghostBeat: '👻 Paransit parastasi {t} s!', ghostFriendBeat: '👻 Voitit pelaajan {n} ajan!', ghostToggle: 'Haamut',
     nDh2: '⛷️ Päivän syöksylasku odottaa – uusi rata joka päivä!',
     tapNow: 'NAPAUTA!', trainJump: '🚂 Juna! Hyppää yli!', slowWarn: 'Vauhti loppuu! Napauta potkaistaksesi', slowOut: 'Vauhti loppuu!', tackleHint: 'Napauta 💥 ja taklaa takaisin!',
@@ -50,6 +56,7 @@ export default {
     giftShort: 'Lahja', menuShort: 'Valikko', mapTap: 'napauta karttaa varten 🗺️', bsShort: { magnet: 'Magneetti', shield: 'Kilpi', turbo: 'Raketti' },
   },
   fr: {
+    lavT: 'Avalanche', lavShort: 'Avalanche', lavFinish: 'SAUVÉ', lavGap: '🏔️ Avalanche à {m} m', lavCaught: 'L\'avalanche t\'a rattrapé !', lavSafe: 'Tu as échappé à l\'avalanche !', lavRes: '{m} m · record du jour {b} m', lavNew: 'Nouveau record du jour : {m} m de plus !', lavEver: '🏆 Ton plus long de tous les temps !', lavEscaped: 'Toute la piste – l\'avalanche ne t\'a jamais rattrapé !', lavTeach: 'Avalanche ! Va le plus loin possible', lavLock: 'Débloqué au niveau {n}', lavD: 'Une avalanche te poursuit sur une piste sans fin. Une nouvelle piste chaque jour, la même pour tous. Jusqu\'où iras-tu ?', lavBest: 'Le plus loin aujourd\'hui : {m} m', lavNone: 'Pas encore de descente aujourd\'hui', lavEverBest: 'Record personnel : {m} m', lavTop: 'Classement', lavGo: 'Fuir l\'avalanche',
     ghostMe: 'Ton record', ghostBeat: '👻 Record battu de {t} s !', ghostFriendBeat: '👻 Tu as battu le temps de {n} !', ghostToggle: 'Fantômes',
     nDh2: '⛷️ La descente du jour t\'attend – une nouvelle piste chaque jour !',
     tapNow: 'TAPE !', trainJump: '🚂 Train ! Saute par-dessus !', slowWarn: 'Plus de vitesse ! Tape pour pousser', slowOut: 'Plus de vitesse !', tackleHint: 'Tape 💥 pour rendre le plaquage !',
@@ -58,6 +65,7 @@ export default {
     giftShort: 'Cadeau', menuShort: 'Menu', mapTap: 'touche pour la carte 🗺️', bsShort: { magnet: 'Aimant', shield: 'Bouclier', turbo: 'Fusée' },
   },
   it: {
+    lavT: 'Valanga', lavShort: 'Valanga', lavFinish: 'SALVO', lavGap: '🏔️ Valanga a {m} m', lavCaught: 'La valanga ti ha preso!', lavSafe: 'Sei sfuggito alla valanga!', lavRes: '{m} m · migliore di oggi {b} m', lavNew: 'Nuovo record del giorno: {m} m in più!', lavEver: '🏆 Il tuo più lungo di sempre!', lavEscaped: 'Tutta la pista: la valanga non ti ha mai preso!', lavTeach: 'Valanga! Vai più lontano che puoi', lavLock: 'Si sblocca al livello {n}', lavD: 'Una valanga ti insegue lungo una pista infinita. Una pista nuova ogni giorno, uguale per tutti. Fin dove arrivi?', lavBest: 'Il più lungo di oggi: {m} m', lavNone: 'Nessuna discesa oggi', lavEverBest: 'Record personale: {m} m', lavTop: 'Classifica', lavGo: 'Scappa dalla valanga',
     ghostMe: 'Il tuo record', ghostBeat: '👻 Hai battuto il tuo record di {t} s!', ghostFriendBeat: '👻 Hai battuto il tempo di {n}!', ghostToggle: 'Fantasmi',
     nDh2: '⛷️ La discesa del giorno ti aspetta: una pista nuova ogni giorno!',
     tapNow: 'TOCCA!', trainJump: '🚂 Treno! Saltalo!', slowWarn: 'Stai rallentando! Tocca per spingere', slowOut: 'Niente più velocità!', tackleHint: 'Tocca 💥 per ricambiare il placcaggio!',
@@ -66,6 +74,7 @@ export default {
     giftShort: 'Regalo', menuShort: 'Menu', mapTap: 'tocca per la mappa 🗺️', bsShort: { magnet: 'Magnete', shield: 'Scudo', turbo: 'Razzo' },
   },
   nb: {
+    lavT: 'Snøskredet', lavShort: 'Skred', lavFinish: 'REDDET', lavGap: '🏔️ Skredet {m} m bak', lavCaught: 'Skredet tok deg!', lavSafe: 'Du kom unna skredet!', lavRes: '{m} m · dagens beste {b} m', lavNew: 'Ny dagsrekord: {m} m lenger!', lavEver: '🏆 Din lengste noensinne!', lavEscaped: 'Hele bakken – skredet tok deg aldri igjen!', lavTeach: 'Skredet kommer! Kjør så langt du kan', lavLock: 'Låses opp på bane {n}', lavD: 'Et snøskred jager deg ned en bakke uten ende. Ny bakke hver dag, lik for alle. Hvor langt kommer du?', lavBest: 'Dagens lengste: {m} m', lavNone: 'Ingen tur i dag ennå', lavEverBest: 'Lengste noensinne: {m} m', lavTop: 'Toppliste', lavGo: 'Kjør fra skredet',
     ghostMe: 'Ditt beste', ghostBeat: '👻 Du slo ditt beste med {t} s!', ghostFriendBeat: '👻 Du slo tiden til {n}!', ghostToggle: 'Spøkelser',
     nDh2: '⛷️ Dagens utfor venter – en ny løype hver dag!',
     tapNow: 'TRYKK!', trainJump: '🚂 Tog! Hopp over det!', slowWarn: 'Farten tar slutt! Trykk for å sparke', slowOut: 'Farten tar slutt!', tackleHint: 'Trykk på 💥 for å takle tilbake!',
@@ -74,6 +83,7 @@ export default {
     giftShort: 'Gave', menuShort: 'Meny', mapTap: 'trykk for kartet 🗺️', bsShort: { magnet: 'Magnet', shield: 'Skjold', turbo: 'Rakett' },
   },
   nl: {
+    lavT: 'Lawine', lavShort: 'Lawine', lavFinish: 'VEILIG', lavGap: '🏔️ Lawine {m} m achter je', lavCaught: 'De lawine heeft je ingehaald!', lavSafe: 'Je bent de lawine ontsnapt!', lavRes: '{m} m · beste van vandaag {b} m', lavNew: 'Nieuw dagrecord: {m} m verder!', lavEver: '🏆 Je langste ooit!', lavEscaped: 'De hele helling – de lawine haalde je nooit in!', lavTeach: 'Lawine! Rij zo ver als je kunt', lavLock: 'Ontgrendeld bij level {n}', lavD: 'Een lawine jaagt je een eindeloze helling af. Elke dag een nieuwe helling, voor iedereen gelijk. Hoe ver kom jij?', lavBest: 'Verst vandaag: {m} m', lavNone: 'Vandaag nog geen afdaling', lavEverBest: 'Verst ooit: {m} m', lavTop: 'Ranglijst', lavGo: 'Ontsnap aan de lawine',
     ghostMe: 'Jouw record', ghostBeat: '👻 Je verbeterde je record met {t} s!', ghostFriendBeat: '👻 Je versloeg de tijd van {n}!', ghostToggle: 'Spoken',
     nDh2: '⛷️ De afdaling van vandaag wacht – elke dag een nieuwe baan!',
     tapNow: 'TIK!', trainJump: '🚂 Trein! Spring eroverheen!', slowWarn: 'Je snelheid raakt op! Tik om af te zetten', slowOut: 'Geen snelheid meer!', tackleHint: 'Tik op 💥 om terug te tackelen!',
@@ -82,6 +92,7 @@ export default {
     giftShort: 'Cadeau', menuShort: 'Menu', mapTap: 'tik voor de kaart 🗺️', bsShort: { magnet: 'Magneet', shield: 'Schild', turbo: 'Raket' },
   },
   pl: {
+    lavT: 'Lawina', lavShort: 'Lawina', lavFinish: 'BEZPIECZNY', lavGap: '🏔️ Lawina {m} m za tobą', lavCaught: 'Lawina cię dopadła!', lavSafe: 'Uciekłeś lawinie!', lavRes: '{m} m · dzisiejszy rekord {b} m', lavNew: 'Nowy rekord dnia: {m} m dalej!', lavEver: '🏆 Twój najdłuższy przejazd!', lavEscaped: 'Cały stok – lawina cię nie dogoniła!', lavTeach: 'Lawina! Jedź jak najdalej', lavLock: 'Odblokowane na poziomie {n}', lavD: 'Lawina goni cię po niekończącym się stoku. Nowy stok codziennie, taki sam dla wszystkich. Jak daleko dojedziesz?', lavBest: 'Dziś najdalej: {m} m', lavNone: 'Dziś jeszcze bez zjazdu', lavEverBest: 'Rekord życiowy: {m} m', lavTop: 'Ranking', lavGo: 'Uciekaj przed lawiną',
     ghostMe: 'Twój rekord', ghostBeat: '👻 Pobiłeś swój rekord o {t} s!', ghostFriendBeat: '👻 Pobiłeś czas gracza {n}!', ghostToggle: 'Duchy',
     nDh2: '⛷️ Dzisiejszy zjazd czeka – codziennie nowa trasa!',
     tapNow: 'STUKNIJ!', trainJump: '🚂 Pociąg! Przeskocz go!', slowWarn: 'Tracisz prędkość! Stuknij, by się odepchnąć', slowOut: 'Koniec prędkości!', tackleHint: 'Stuknij 💥, by oddać!',
@@ -90,6 +101,7 @@ export default {
     giftShort: 'Prezent', menuShort: 'Menu', mapTap: 'dotknij, by zobaczyć mapę 🗺️', bsShort: { magnet: 'Magnes', shield: 'Tarcza', turbo: 'Rakieta' },
   },
   pt: {
+    lavT: 'Avalanche', lavShort: 'Avalanche', lavFinish: 'SALVO', lavGap: '🏔️ Avalanche a {m} m', lavCaught: 'A avalanche te pegou!', lavSafe: 'Você escapou da avalanche!', lavRes: '{m} m · melhor de hoje {b} m', lavNew: 'Novo recorde do dia: {m} m a mais!', lavEver: '🏆 Sua maior distância de todas!', lavEscaped: 'A pista toda – a avalanche nunca te alcançou!', lavTeach: 'Avalanche! Vá o mais longe que puder', lavLock: 'Libera no nível {n}', lavD: 'Uma avalanche te persegue por uma pista sem fim. Uma pista nova todo dia, igual para todos. Até onde você chega?', lavBest: 'Mais longe hoje: {m} m', lavNone: 'Nenhuma descida hoje ainda', lavEverBest: 'Recorde pessoal: {m} m', lavTop: 'Classificação', lavGo: 'Fuja da avalanche',
     ghostMe: 'Seu recorde', ghostBeat: '👻 Você bateu seu recorde por {t} s!', ghostFriendBeat: '👻 Você bateu o tempo de {n}!', ghostToggle: 'Fantasmas',
     nDh2: '⛷️ A descida do dia está esperando – uma pista nova todo dia!',
     tapNow: 'TOQUE!', trainJump: '🚂 Trem! Pule por cima!', slowWarn: 'Perdendo velocidade! Toque para impulsionar', slowOut: 'Sem velocidade!', tackleHint: 'Toque em 💥 para revidar!',
@@ -98,6 +110,7 @@ export default {
     giftShort: 'Presente', menuShort: 'Menu', mapTap: 'toque para ver o mapa 🗺️', bsShort: { magnet: 'Ímã', shield: 'Escudo', turbo: 'Foguete' },
   },
   cs: {
+    lavT: 'Lavina', lavShort: 'Lavina', lavFinish: 'ZACHRÁNĚN', lavGap: '🏔️ Lavina {m} m za tebou', lavCaught: 'Lavina tě dostihla!', lavSafe: 'Utekl jsi lavině!', lavRes: '{m} m · dnešní nejlepší {b} m', lavNew: 'Nový denní rekord: o {m} m dál!', lavEver: '🏆 Tvoje nejdelší jízda!', lavEscaped: 'Celý svah – lavina tě nedohnala!', lavTeach: 'Lavina! Jeď co nejdál', lavLock: 'Odemkne se na úrovni {n}', lavD: 'Lavina tě honí po nekonečném svahu. Každý den nový svah, pro všechny stejný. Jak daleko dojedeš?', lavBest: 'Dnes nejdál: {m} m', lavNone: 'Dnes ještě žádná jízda', lavEverBest: 'Nejdál vůbec: {m} m', lavTop: 'Žebříček', lavGo: 'Ujeď lavině',
     ghostMe: 'Tvůj rekord', ghostBeat: '👻 Překonal jsi svůj rekord o {t} s!', ghostFriendBeat: '👻 Porazil jsi čas hráče {n}!', ghostToggle: 'Duchové',
     nDh2: '⛷️ Dnešní sjezd čeká – každý den nová trať!',
     tapNow: 'KLEPNI!', trainJump: '🚂 Vlak! Přeskoč ho!', slowWarn: 'Ztrácíš rychlost! Klepni a odraž se', slowOut: 'Došla rychlost!', tackleHint: 'Klepni na 💥 a vrať to!',
@@ -106,6 +119,7 @@ export default {
     giftShort: 'Dárek', menuShort: 'Menu', mapTap: 'klepni pro mapu 🗺️', bsShort: { magnet: 'Magnet', shield: 'Štít', turbo: 'Raketa' },
   },
   tr: {
+    lavT: 'Çığ', lavShort: 'Çığ', lavFinish: 'KURTULDUN', lavGap: '🏔️ Çığ {m} m arkanda', lavCaught: 'Çığ seni yakaladı!', lavSafe: 'Çığdan kaçtın!', lavRes: '{m} m · bugünün en iyisi {b} m', lavNew: 'Yeni günlük rekor: {m} m daha uzak!', lavEver: '🏆 Şimdiye kadarki en uzun!', lavEscaped: 'Bütün pist – çığ sana hiç yetişemedi!', lavTeach: 'Çığ geliyor! Olabildiğince uzağa git', lavLock: 'Seviye {n}\'te açılır', lavD: 'Bir çığ seni bitmeyen bir yokuşta kovalıyor. Her gün yeni bir pist, herkes için aynı. Ne kadar uzağa gidebilirsin?', lavBest: 'Bugünün en uzunu: {m} m', lavNone: 'Bugün henüz iniş yok', lavEverBest: 'En uzun: {m} m', lavTop: 'Sıralama', lavGo: 'Çığdan kaç',
     ghostMe: 'En iyin', ghostBeat: '👻 Rekorunu {t} sn geliştirdin!', ghostFriendBeat: '👻 {n} adlı oyuncunun süresini geçtin!', ghostToggle: 'Hayaletler',
     nDh2: '⛷️ Günün iniş yarışı seni bekliyor – her gün yeni bir pist!',
     tapNow: 'DOKUN!', trainJump: '🚂 Tren! Üstünden atla!', slowWarn: 'Hız bitiyor! İtmek için dokun', slowOut: 'Hız bitti!', tackleHint: 'Karşılık vermek için 💥\'e dokun!',
@@ -114,6 +128,7 @@ export default {
     giftShort: 'Hediye', menuShort: 'Menü', mapTap: 'harita için dokun 🗺️', bsShort: { magnet: 'Mıknatıs', shield: 'Kalkan', turbo: 'Roket' },
   },
   id: {
+    lavT: 'Longsor Salju', lavShort: 'Longsor', lavFinish: 'SELAMAT', lavGap: '🏔️ Longsor {m} m di belakang', lavCaught: 'Longsor menangkapmu!', lavSafe: 'Kamu lolos dari longsor!', lavRes: '{m} m · terbaik hari ini {b} m', lavNew: 'Rekor harian baru: {m} m lebih jauh!', lavEver: '🏆 Terjauh sepanjang masa!', lavEscaped: 'Seluruh lereng – longsor tak pernah menyusul!', lavTeach: 'Longsor! Meluncur sejauh mungkin', lavLock: 'Terbuka di level {n}', lavD: 'Longsor mengejarmu di lereng tanpa ujung. Lereng baru setiap hari, sama untuk semua. Seberapa jauh kamu bisa?', lavBest: 'Terjauh hari ini: {m} m', lavNone: 'Belum meluncur hari ini', lavEverBest: 'Terjauh: {m} m', lavTop: 'Papan Peringkat', lavGo: 'Kabur dari longsor',
     ghostMe: 'Terbaikmu', ghostBeat: '👻 Kamu memecahkan rekormu {t} dtk!', ghostFriendBeat: '👻 Kamu mengalahkan waktu {n}!', ghostToggle: 'Hantu',
     nDh2: '⛷️ Lomba turunan hari ini menunggu – lintasan baru tiap hari!',
     tapNow: 'KETUK!', trainJump: '🚂 Kereta! Lompati!', slowWarn: 'Kecepatan habis! Ketuk untuk mendorong', slowOut: 'Kecepatan habis!', tackleHint: 'Ketuk 💥 untuk membalas!',
