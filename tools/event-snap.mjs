@@ -4,18 +4,19 @@
 //   node tools/serve.mjs 8964   (i ett annat fönster)
 //   node tools/event-snap.mjs [port] [aurora|candy]   → app/store/event/<händelse>/kort-N.jpg + sida-N.jpg (kandidater)
 //   candy = Pepparkaksfesten (1.2): ett lopp i Pepparkaksbergen, bana 4, med Pepparkakstomten
+//   fjall = Vinterspelen (s5, feb 2027): ett lopp i Fjällvärlden, bana 4, med Slalomtomten
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const { chromium } = createRequire('D:/GamesProjects/sifferkriget/tools/_npm/')('playwright');
 const port = process.argv[2] || '8964', EV = process.argv[3] || 'aurora', UT = `D:/GamesProjects/santa-surfer/app/store/event/${EV}`;
-const W = EV === 'candy' ? 3 : 2, IDAG = EV === 'candy' ? '2027-01-10' : '2026-12-20';
+const W = EV === 'fjall' ? 4 : EV === 'candy' ? 3 : 2, IDAG = EV === 'fjall' ? '2027-02-10' : EV === 'candy' ? '2027-01-10' : '2026-12-20';
 fs.mkdirSync(UT, { recursive: true });
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ args: ['--use-angle=d3d11'] });
 for (const [namn, vp, dsf] of [['kort', { width: 960, height: 540 }, 2], ['sida', { width: 360, height: 640 }, 3]]) {
   const c = await b.newContext({ viewport: vp, deviceScaleFactor: dsf, hasTouch: true, locale: 'en-US' });
   const p = await c.newPage();
   // en spelare mitt i glaciären (bana 4) med Norrskenstomten – så att bilden visar den nya världen
-  await p.addInitScript((W) => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', 1); localStorage.setItem('santasurfer.save', JSON.stringify({ level: 9, sel: 9, coins: 30000, world: W, suit: W === 3 ? 12 : 10, up: { hill: 9, sled: 9, trail: 5, income: 4 }, stars: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 2, 8: 2 }, w2: { level: 13, sel: 4, stars: { 1: 3, 2: 3, 3: 2 }, best: {}, orbs: [1, 2], seen: true }, w3: { level: 5, sel: 4, stars: { 1: 3, 2: 3, 3: 2 }, best: {}, orbs: [1, 2], seen: true }, daily: { step: 2, last: '2026-12-20' } })); } }, W);
+  await p.addInitScript((W) => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', 1); localStorage.setItem('santasurfer.save', JSON.stringify({ level: 9, sel: 9, coins: 30000, races: 50, world: W, suit: W === 4 ? 15 : W === 3 ? 12 : 10, up: { hill: 9, sled: 9, trail: 5, income: 4 }, stars: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 2, 8: 2 }, w2: { level: 13, sel: 4, stars: { 1: 3, 2: 3, 3: 2 }, best: {}, orbs: [1, 2], seen: true }, w3: { level: W === 4 ? 16 : 5, sel: 4, stars: { 1: 3, 2: 3, 3: 2 }, best: {}, orbs: [1, 2], seen: true }, w4: { level: 5, sel: 4, stars: { 1: 3, 2: 3, 3: 2 }, best: {}, orbs: [1, 2], seen: true }, daily: { step: 2, last: '2026-12-20' } })); } }, W);
   await p.goto(`http://localhost:${port}/?lang=en&testkop=1&idag=${IDAG}`);
   await p.waitForSelector('#menu:not([hidden]), #panel:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(2000);
   if (!(await p.locator('#panel').isHidden())) { await p.click('#panelClose'); await p.waitForTimeout(400); }

@@ -78,6 +78,12 @@ const PRODUKTER = [
   // Tomtepasset säsong 1 (rapportens p4, app 1.3): guldstegen 18 dec–31 jan, $4.99 på trappan
   { sku: PFX + 'pass1', typ: 'NON_CONSUMABLE', usd: 4.99, loc: {
     'en-US': ['Santa Pass: Christmas', 'Gold track: Star Sled, trail, 34,460 coins'], sv: ['Tomtepasset: Julsäsongen', 'Guldstegen: Stjärnsläden, spår, 34 460 mynt'] } },
+  // Fjällvärlden (rapportens s5, app 1.3): $2.99 som Norrskens- och Pepparkakspaketet
+  { sku: PFX + 'fjall', typ: 'NON_CONSUMABLE', usd: 2.99, loc: {
+    'en-US': ['Mountain Pack', 'Mountain World, 10,000 coins + Champion'], sv: ['Fjällpaketet', 'Fjällvärlden, 10 000 mynt + Mästartomten'] } },
+  // Tomtepasset säsong 2 = Vinterspelen 7 feb–8 mars 2027, $4.99 som säsong 1
+  { sku: PFX + 'pass2', typ: 'NON_CONSUMABLE', usd: 4.99, loc: {
+    'en-US': ['Santa Pass: Winter Games', 'Gold track: Silver Sled, trail, 34,460 coins'], sv: ['Tomtepasset: Vinterspelen', 'Guldstegen: Silversläden, spår, 34 460 mynt'] } },
 ];
 // de övriga 13 språken: app/store/sprak/data/<locale>.json { kop: { <sku-slut>: [namn, beskrivning] } } (översatt 2026-12-15)
 {

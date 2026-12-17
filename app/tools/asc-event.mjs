@@ -65,6 +65,29 @@ export const EVENTS = {
       id: ['Festival Kue Jahe', 'Dunia baru yang manis saat senja', 'Balapan di 15 lintasan Puncak Kue Jahe, tangkap hati emas, dan dapatkan misi serta hadiah tiap hari.'],
     },
   },
+  // Vinterspelen = spelets EVENTS 'vinterspelen' i js/save.js (7 feb – 8 mars 2027, sportlovet), lanserar värld 4 Fjällvärlden
+  // (rapportens s5) och Tomtepassets säsong 2. Syns från 24 jan (högst 14 dagar före start). santasurfer://event öppnar händelsen.
+  vinterspelen: {
+    ref: 'Vinterspelen 2027', lank: 'santasurfer://event', badge: 'MAJOR_UPDATE', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2027-01-24T08:00:00Z', start: '2027-02-06T23:00:00Z', slut: '2027-03-08T22:59:00Z',
+    text: {
+      en: ["Winter Games", "A new mountain world for the winter break", "Race 15 alpine tracks in the Mountain World, grab gold medals and get a new task and gift every day."],
+      sv: ["Vinterspelen", "En ny fjällvärld hela sportlovet", "Kör 15 alpina banor i Fjällvärlden, ta guldmedaljer och få ett nytt uppdrag och en gåva varje dag."],
+      da: ["Vinterlegene", "En ny fjeldverden hele vinterferien", "Kør 15 alpine baner i Fjeldverdenen, tag guldmedaljer og få en ny opgave og en gave hver dag."],
+      de: ["Winterspiele", "Eine neue Bergwelt für die Winterferien", "Fahre 15 Alpenstrecken in der Bergwelt, hol Goldmedaillen und täglich eine Aufgabe und ein Geschenk."],
+      es: ["Juegos de Invierno", "Un nuevo mundo de montaña para el invierno", "Corre 15 pistas alpinas en el Mundo de Montaña, gana medallas de oro y una misión y un regalo al día."],
+      fi: ["Talvikisat", "Uusi tunturimaailma koko hiihtolomaksi", "Laske 15 alppirataa Tunturimaailmassa, nappaa kultamitaleja ja saa joka päivä uusi tehtävä ja lahja."],
+      fr: ["Jeux d'hiver", "Un nouveau monde de montagne cet hiver", "Dévale 15 pistes alpines du Monde Montagne, gagne des médailles d’or, une mission et un cadeau par jour."],
+      it: ["Giochi Invernali", "Un nuovo mondo di montagna per l’inverno", "Sfreccia su 15 piste alpine nel Mondo Montagna, prendi medaglie d’oro e ricevi missione e regalo ogni giorno."],
+      nb: ["Vinterlekene", "En ny fjellverden hele vinterferien", "Kjør 15 alpine løyper i Fjellverdenen, ta gullmedaljer og få et nytt oppdrag og en gave hver dag."],
+      nl: ["Winterspelen", "Een nieuwe bergwereld voor de wintervakantie", "Race over 15 alpine banen in de Bergwereld, pak gouden medailles en krijg elke dag een opdracht en cadeau."],
+      pl: ["Igrzyska Zimowe", "Nowy górski świat na ferie zimowe", "Ścigaj się na 15 alpejskich trasach Świata Gór, zdobywaj złote medale i codziennie zadanie i prezent."],
+      pt: ["Jogos de Inverno", "Um novo mundo de montanha para o inverno", "Corra em 15 pistas alpinas no Mundo da Montanha, ganhe medalhas de ouro e uma missão e um presente por dia."],
+      cs: ["Zimní hry", "Nový horský svět na jarní prázdniny", "Projeď 15 alpských tratí v Horském světě, sbírej zlaté medaile a každý den získej nový úkol a dárek."],
+      tr: ["Kış Oyunları", "Kış tatili için yeni bir dağ dünyası", "Dağ Dünyası’nda 15 alp pistinde yarış, altın madalyaları topla, her gün yeni bir görev ve hediye kazan."],
+      id: ["Pesta Musim Dingin", "Dunia gunung baru untuk liburan musim dingin", "Balapan di 15 lintasan alpen Dunia Gunung, raih medali emas, dan dapatkan misi serta hadiah tiap hari."],
+    },
+  },
 };
 // inga emojier (Apple) och högst 31 dagar
 for (const [id, E] of Object.entries(EVENTS)) {

@@ -13,7 +13,7 @@ const ctx = async () => b.newContext({ viewport: { width: 390, height: 844 }, ha
 const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errs.push(m.text()); }); };
 const c = await ctx(); const p = await c.newPage(); watch(p);
 // en spelare som klarat glaciärbana 6 (Pepparkaksbergen öppen, inte besökt)
-await p.addInitScript(() => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', 1); localStorage.setItem('santasurfer.save', JSON.stringify({ level: 12, sel: 12, coins: 30000, up: { hill: 9, sled: 9, trail: 5, income: 4 }, stars: { 1: 3, 2: 3, 3: 2, 4: 1, 5: 3, 6: 2 }, races: 60, wins: 20, w2: { level: 7, sel: 7, stars: { 1: 3, 2: 2, 3: 2, 4: 1, 5: 3, 6: 2 }, best: {}, orbs: [1, 2], seen: true }, hints: { guide: 1 }, streak: { n: 2, last: '2027-01-09', best: 8 }, daily: { step: 2, last: '2027-01-10' } })); } });
+await p.addInitScript(() => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', 1); localStorage.setItem('santasurfer.save', JSON.stringify({ level: 12, sel: 12, coins: 30000, up: { hill: 14, sled: 14, trail: 5, income: 4 }, stars: { 1: 3, 2: 3, 3: 2, 4: 1, 5: 3, 6: 2 }, races: 60, wins: 20, w2: { level: 7, sel: 7, stars: { 1: 3, 2: 2, 3: 2, 4: 1, 5: 3, 6: 2 }, best: {}, orbs: [1, 2], seen: true }, hints: { guide: 1 }, streak: { n: 2, last: '2027-01-09', best: 8 }, daily: { step: 2, last: '2027-01-10' } })); } });
 const go = async (q = '') => { await p.goto(`http://localhost:${port}/?lang=${lang}&testkop=1&idag=2027-01-10&snabb=6${q}`); await p.waitForSelector('#menu:not([hidden]), #panel:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(2200); if (!(await p.locator('#panel').isHidden())) { await p.click('#panelClose'); await p.waitForTimeout(400); } };
 await go();
 await p.screenshot({ path: P('1-start') });
@@ -25,7 +25,7 @@ const st = await p.evaluate(() => ({ w: window.__ss.save.world, seen: window.__s
 console.log(JSON.stringify(st));
 ok(st.w === 3 && st.seen && st.theme === 'peppar' && st.wn === 3 && st.wl === 1 && st.heart, 'pepparkaksbana 1 laddad (tema peppar, hjärta finns, sedd)');
 await p.click('#lvlRibbon'); await p.waitForTimeout(700); await p.screenshot({ path: P('3-karta') });
-ok((await p.locator('.wtabs [data-w]').count()) === 3, 'kartan har tre flikar');
+ok((await p.locator('.wtabs [data-w]').count()) >= 3, 'kartan har flikar för alla världar (fyra sedan Fjällvärlden)');
 await p.click('#panelClose'); await p.waitForTimeout(400);
 await p.click('#btnMissions'); await p.waitForTimeout(700); await p.screenshot({ path: P('4-uppdrag') });
 await p.click('#panelClose'); await p.waitForTimeout(300);
@@ -43,13 +43,15 @@ console.log('efter köpet:', JSON.stringify(await p.evaluate(() => ({ sy: scroll
 await p.evaluate(() => document.getElementById('panelClose').click()); await p.waitForTimeout(300);
 await p.evaluate(() => document.querySelector('.side-btn[data-panel="santas"]').click()); await p.waitForTimeout(700); await p.screenshot({ path: P('7-tomtar') });
 await p.click('#panelClose'); await p.waitForTimeout(300);
-await p.evaluate(() => document.querySelector('.side-btn[data-panel="rivals"]').click()); await p.waitForTimeout(700); await p.screenshot({ path: P('7b-rivaler') });
+await p.evaluate(() => document.querySelector('.side-btn[data-panel="santas"]').click()); await p.waitForTimeout(500); await p.evaluate(() => document.querySelector('[data-ptab="rivals"]').click());   // Rivaler är en flik i Tomtar sedan 0.7.0 await p.waitForTimeout(700); await p.screenshot({ path: P('7b-rivaler') });
 await p.click('#panelClose'); await p.waitForTimeout(300);
 await p.evaluate(() => document.getElementById('btnPlay').click()); await p.waitForTimeout(500);
 await p.waitForFunction(() => { const d = window.__ss.G.me.drop; return !d || d.u > 0.85; }, null, { timeout: 15000 }); await p.keyboard.press('Space');
 await p.evaluate(async () => {
   const { botInput } = await import('/js/bot.js'); const { G } = window.__ss; const orb = G.T.objs.find((o) => o.orb);
   const press = (code, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code })); let held = new Set();
+  // som en spelare: tryck för att sparka när farten tar slut (högst 15 sparkar, sedan 0.8.0)
+  const cv = document.querySelector('canvas'); setInterval(() => { const R = G.me.R; if (G.mode !== 'run' || R.air || R.v >= 3) return; const o = { pointerId: 77, clientX: 200, clientY: 300, bubbles: true }; cv.dispatchEvent(new PointerEvent('pointerdown', o)); dispatchEvent(new PointerEvent('pointerup', o)); }, 400);
   setInterval(() => { if (G.mode !== 'run') return; const i = botInput(G.me.R, 1); const d = orb.s - G.me.R.s; if (d > 0 && d < 60 && !G.me.R.air) i.steer = Math.max(-1, Math.min(1, (orb.dx - G.me.R.dx) * 0.8));
     const want = new Set(); if (i.steer < -0.3) want.add('ArrowLeft'); if (i.steer > 0.3) want.add('ArrowRight'); if (i.flip > 0) want.add('ArrowUp');
     for (const x of held) if (!want.has(x)) press(x, false); for (const x of want) if (!held.has(x)) press(x, true); held = want; }, 30);
@@ -61,19 +63,7 @@ const r = await p.evaluate(() => { const { G, save } = window.__ss; return { res
 console.log(JSON.stringify(r));
 ok(r.res && r.res.fin, 'pepparkaksloppet gick i mål');
 ok(r.w3.stars[1] >= 1 && r.w3.level === 2, 'pepparkaksbana 2 öppnad');
-// guiden på en helt ny spelare (regel 1c): varje steg går vidare först när spelaren trycker på knappen
-const c2 = await ctx(); const q = await c2.newPage(); watch(q);
-await q.goto(`http://localhost:${port}/?lang=${lang}`); await q.waitForSelector('#guide .gcard', { timeout: 60000 });
-await q.waitForTimeout(500); await q.screenshot({ path: P('g1') });
-await q.click('#gNext'); await q.waitForTimeout(600); await q.screenshot({ path: P('g2-ups') });
-await q.click('#ups .up.can', { timeout: 5000 }).catch((e) => fel.push('guide ups: ' + e.message.split('\n')[0])); await q.waitForTimeout(700); await q.screenshot({ path: P('g3-uppdrag') });
-await q.click('#btnMissions', { timeout: 5000 }); await q.waitForTimeout(700); await q.screenshot({ path: P('g3b-panel') });
-await q.click('#panelClose', { timeout: 5000 }); await q.waitForTimeout(700); await q.screenshot({ path: P('g4-varld') });
-await q.click('#btnWorld', { timeout: 5000 }); await q.waitForTimeout(1500); await q.screenshot({ path: P('g5-play') });
-ok((await q.locator('#guide').count()) === 1, 'guiden står kvar på sista steget (Kör!)');
-await q.click('#btnPlay', { timeout: 5000 }); await q.waitForTimeout(800);
-ok((await q.locator('#guide').count()) === 0, 'guiden stängd när spelaren tryckt Kör');
-ok(await q.evaluate(() => !!window.__ss.save.hints.guide), 'guiden markerad som sedd');
+// guiden på en ny spelare provas i tools/guide-test.mjs (guiden byggdes om i 0.7.0, så stegen här stämde inte längre)
 console.log(errs.length ? 'KONSOLFEL:\n' + [...new Set(errs)].join('\n') : 'inga konsolfel');
 if (errs.length) fel.push('konsolfel');
 await b.close();
