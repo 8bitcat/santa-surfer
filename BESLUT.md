@@ -81,6 +81,34 @@
       ett annat tips innan provet läser det. Det hände en gång före s3/s4 också och gick igenom vid omkörning.
   - `app/paket.mjs` behåller nu det förra paketet efter versionsnummer i stället för filtid. Med filtiden stod 0.8.0 kvar
     och 0.9.0 försvann, eftersom 0.8.0 hade lagts tillbaka med git checkout. 0.9.0 är tillbaka och 0.8.0 borttaget.
+- **Omgång 5: s6 Julklappsrundan och s7 Veckoligan som självuppdatering 0.11.0 (18 dec).**
+  - **Lägen** (knappen 🎿 till höger) samlar Veckoligan, Dagens störtlopp, Lavinen och Julklappsrundan, med en prick
+    för det som inte är åkt i dag. Knapparna för Störtlopp och Lavinen är borta från högerspalten, så den får plats.
+  - **Julklappsrundan** (från bana 4): en ny by varje dag (lokal dag). Tryck 🎁 Kasta när ringen över skorstenen lyser
+    grön (34–62 m fram), guld (42–54 m) ger mest. Ett försök per hus, stjärnor vid 50, 75 och 95 % levererade.
+    - Husen står vid kanten och fönstret ligger långt fram, eftersom kameran bara ser 15–22° åt sidan i stående läge.
+      Med det första fönstret (4–18 m) var huset utanför bild när ringen var grön.
+    - Ringen vänds mot kameran (liggande syntes den bara som ett streck), och inga klippor står på husets sida intill
+      det (ringen hamnade annars inne i berget).
+  - **Veckoligan** (först i Lägen, från bana 2): varje lopp ger ligapoäng: mål 20 (8 utan), vinst +30, 2:a +20,
+    3:a +12, volter upp till +10, 3 per paket, lavinmeter/150 och 5 per medalj.
+    - Gruppen om 20 är du, upp till 8 vänner med poäng samma vecka och datortomtar. Veckan är ISO-veckan i UTC
+      (slutar 01:00 svensk tid natten mot måndag). Topp 5 går upp och de sista 5 ner (Brons, Silver, Guld, Norrsken).
+      Alla får mynt (500 för etta, 300/200 för 2–5, 80 för 6–15, 40 för resten, +50 % per division).
+    - Rekommenderat val: gruppen bildas när spelaren går med. Datortomtarna börjar då på 0 och deras mål krymper med den
+      del av veckan som är kvar. Annars låg den som började en torsdag sist med 0 mot tomtar som åkt sedan måndag.
+    - Servern har två nya vägar, `/liga/spara` och `/liga/hamta` (server/API.md). Den är driftsatt (version 936872ca),
+      och serverprovet mot prod är 81 ok / 1 fel. Felet är nattspärren för /admin/nyhet (01:33), samma som förut.
+    - Ingen Game Center-topplista och ingen push för ligan i den här omgången.
+  - Prov:
+    - nya `tools/jr-test.mjs` 13/13 och `tools/liga-test.mjs` 18/18 (sv 390 och en 430)
+    - rapport-test ×3 55/55 (två färre prov än förut, eftersom knapparna för Störtlopp och Lavinen flyttat in i Lägen)
+    - guide-test grönt, ghost-test 5/5, stall-test 17/17, lavin-test 15/15 (sv och en) och batch2-test 14/14
+    - batch2 m6 och a7 blev röda när två webbläsare körde samtidigt och gröna när provet kördes ensamt
+    - lavin-provets kontroll av «4 400» krävde mellanslag och föll på engelskans «4,400»; regexen är rättad
+- **Ändrad ordning (rekommenderat val, 18 dec):** s5 Vinterspelen (ny värld och sportlovshändelse), p4 Tomtepasset och
+  p5 slädar att köpa kräver nytt bygge och nya köp. De samlas därför i bygge 1.3 efter självuppdateringarna (s8 Trick,
+  s9 Dela hoppet). 1.3 skickas in när 1.2 inte längre ligger i granskning.
 
 ## 2026-12-16 – UX-kontroll och försäljningsanalys (Kontrolltornet start-1797446202710, session santa-surfer-30)
 
