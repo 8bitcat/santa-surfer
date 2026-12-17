@@ -25,6 +25,7 @@ import * as FR from './friends.js';
 import * as GH from './ghost.js';
 import * as ST from './stall.js';
 import * as LG from './liga.js';
+import { makeClip } from './clip.js';
 import { happyMoment } from './rate.js';
 import { startaAppuppdatering } from './appupdate.js';
 
@@ -47,6 +48,7 @@ if (!suitOpen(save.suit)) save.suit = 0;
 
 // ---------- scen ----------
 const canvas = $('c');
+const CLIP = makeClip(canvas);                         // s9 Dela hoppet: hoppen spelas in till en liten film
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
@@ -91,7 +93,7 @@ addEventListener('resize', resize); resize();
 
 // ---------- spelläget ----------
 const G = { mode: 'menu', T: null, world: null, riders: [], me: null, count: 0, endT: 0, online: null, results: null, t: 0, acc: 0, camPos: new THREE.Vector3(), camLook: new THREE.Vector3(), shake: 0, slow: 1 };
-window.__ss = { G, save, VERSION };
+window.__ss = { G, save, VERSION, clip: CLIP };
 const BOT_SLOTS = [-5, 5, -9.5, 9.5, -2.5, 2.5, -7.5];
 const castName = (c) => t('cast')[c.id] || c.id;
 const voiceOf = (r) => r.char || 'santa';
@@ -195,6 +197,7 @@ const remote = (r) => r.kind === 'net' || r.kind === 'nb';     // styrs från en
 function setupLevel(L, opts = {}) {
   if (G.world) G.world.dispose();
   clearRiders();
+  CLIP.reset();
   G.dh = !!opts.dh; G.lav = !!opts.lav; G.jr = !!opts.jr; G.park = !!opts.park; G.gp = opts.gp != null; G.L = L; G.wn = G.dh || G.gp || G.lav || G.jr || G.park ? 0 : opts.w3 ? 3 : opts.w2 ? 2 : 0; G.wl = G.wn ? (opts.w3 || opts.w2) | 0 : 0; G.orbNew = null; G.giftN = 0;
   G.T = G.park ? makeTrack(PARK_L, parkOpts()) : G.jr ? makeTrack(jrLevel(), jrOpts()) : G.lav ? makeTrack(LAV_L, lavOpts()) : G.dh ? makeTrack(L, dhOpts()) : G.gp ? makeTrack(L, gpOpts(opts.gp, L)) : G.wn ? placeOrb(makeTrack(wDiff(G.wn, G.wl), { ['w' + G.wn]: G.wl }), save.up) : makeTrack(L);
   G.lichenRun = 0; if (!opts.online && save.level >= ST.STALL_FROM) markLichen(G.T);   // s4: renlav till stallet
@@ -482,22 +485,23 @@ function onEvent(e, r) {
     case 'gate': G.world.passGate(e.o); AU.sfx.gift(Math.min(7, R.gates)); floater(t('gatePass', { c: Math.round(e.c) }), 'gold'); break;
     case 'dash': AU.sfx.tackle?.(); for (let i = 0; i < 12; i++) spray.emit(pos, { x: -e.dir * 4, y: 1.5, z: R.v * 0.15 }, 0xffffff, 3); break;
     case 'bump': AU.sfx.bump?.(); for (let i = 0; i < 4; i++) spray.emit(pos, { x: 0, y: 1.2, z: R.v * 0.1 }, 0xffffff, 2); break;
-    case 'crash': AU.sfx.crash(); G.shake = 0.6; flash(e.grab ? t('grabLand') : t('crash'), 0.9, 'bad'); for (let i = 0; i < 25; i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, 0xffffff, 7); break;
+    case 'crash': CLIP.crash(); AU.sfx.crash(); G.shake = 0.6; flash(e.grab ? t('grabLand') : t('crash'), 0.9, 'bad'); for (let i = 0; i < 25; i++) spray.emit(pos, { x: 0, y: 3, z: 0 }, 0xffffff, 7); break;
     case 'boost': AU.sfx.boost(); flash(t('boost'), 0.7, 'boost'); break;
-    case 'takeoff': AU.sfx.jump(); G.jumps = (G.jumps || 0) + 1; if (!save.hints.flip && (G.jumps >= 2 || save.races > 0) && G.steerTeach !== 'shown') teach('up', t('holdFlip'), 1.8); else trickTeach(); break;
+    case 'takeoff': AU.sfx.jump(); G.jumps = (G.jumps || 0) + 1; G.jumpScore = 0; G.jumpLabel = ''; if (!G.online) CLIP.start(); if (!save.hints.flip && (G.jumps >= 2 || save.races > 0) && G.steerTeach !== 'shown') teach('up', t('holdFlip'), 1.8); else trickTeach(); break;
     case 'flip': {                                                // volt, skruv och grepp (s8) – flera i samma hopp = kombination
       AU.sfx.flip(Math.max(1, e.n + (e.m || 0))); const parts = [];
       if (e.n) parts.push(t(e.n === 1 ? 'flip' : e.n === 2 ? 'flip2' : e.n === 3 ? 'flip3' : 'flipN', { n: e.n }));
       if (e.m) parts.push(t(e.m === 1 ? 'spin1' : 'spinN', { n: e.m }));
       if (e.g) parts.push(t('grabW'));
-      flash((parts.length > 1 ? parts.map((x) => x.replace(/!$/, '')) : parts).join(' + ') + (e.mult > 1 ? `  ×${e.mult.toLocaleString(LOCALE)}` : '') + '  +' + Math.round(e.c), 1.1, 'good');
+      const label = (parts.length > 1 ? parts.map((x) => x.replace(/!$/, '')) : parts).join(' + ') + (e.mult > 1 ? `  ×${e.mult.toLocaleString(LOCALE)}` : '');
+      flash(label + '  +' + Math.round(e.c), 1.1, 'good'); G.jumpScore = e.pts; G.jumpLabel = label; G.jumpFlips = e.n;
       if (G.park) floater(`🤸 +${fmt(e.pts)}`, 'gold');
       if (e.n) save.hints.flip = 1; if (e.m) save.hints.spin = 1; if (e.g) save.hints.grab = 1; if (e.n >= 3) save.feat.flip3 = true;
       if (e.mult > 1) { st8(e.mult >= 2 ? 'trick_kombo3' : 'trick_kombo2'); if (e.mult >= 2) save.feat.combo3 = true; } if (e.m) st8('trick_skruv'); if (e.g) st8('trick_grepp');
       break;
     }
     case 'air': floater(t('airTime', { t: e.time.toFixed(1) }) + ' +' + Math.round(e.c)); break;
-    case 'land': AU.sfx.land(); for (let i = 0; i < 14; i++) spray.emit(pos, { x: 0, y: 1.5, z: 0 }, 0xffffff, 5); if (G.steerTeach === 'wait') { G.steerTeach = 'shown'; G.steerShownT = 0; teach('side', t('steerHint'), 3); } break;
+    case 'land': CLIP.land(G.jumpScore || 0, G.jumpLabel || '', G.jumpFlips || 0); G.jumpScore = 0; G.jumpLabel = ''; G.jumpFlips = 0; AU.sfx.land(); for (let i = 0; i < 14; i++) spray.emit(pos, { x: 0, y: 1.5, z: 0 }, 0xffffff, 5); if (G.steerTeach === 'wait') { G.steerTeach = 'shown'; G.steerShownT = 0; teach('side', t('steerHint'), 3); } break;
     case 'finish': G.finT = G.t; AU.sfx.finish(); flash('🏁 ' + t('finish') + '!', 1.5, 'good'); for (let i = 0; i < 60; i++) spray.emit(pos, { x: 0, y: 5, z: 0 }, [0xd8283b, 0xffc94a, 0x2a8a4a, 0x2f6fd6][i % 4], 9); break;
   }
 }
@@ -974,6 +978,7 @@ function renderResExtra() {
 function showResults(quiet = false) {
   const r = G.results; if (!r) return;
   const R = G.me.R;
+  const sj = !!CLIP.best && (R.flips || 0) >= 5 && !G.online; $('btnShareJump').hidden = !sj; if (sj && !quiet) st8('dela_hopp_visad');   // s9
   $('resTitle').textContent = r.park ? `🤸 ${t('parkRes', { p: fmt(r.pts) })}` : r.jr ? `🎁 ${t('jrRes', { n: r.got, m: r.tot })}` : r.lav ? (r.fin ? '🎉 ' + t('lavSafe') : '🏔️ ' + t('lavCaught')) : r.fin ? (r.place === 1 && r.n > 1 ? '🏆 ' + t('won') : t('placed', { p: r.place })) : t('outOfSpeed');
   $('resStars').innerHTML = [1, 2, 3].map((i) => `<i class="${i <= r.stars ? 'on' : ''}">★</i>`).join('');
   $('resSub').textContent = r.park ? t('parkBestT', { p: fmt(r.best) }) : r.jr ? t('jrBestT', { n: r.best, m: r.tot }) : r.lav ? t('lavRes', { m: fmt(r.dist), b: fmt(r.best) }) : r.gp ? (r.fin ? t('gpRes', { t: R.finishT.toFixed(1) }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.dh ? (r.fin ? t('dhRes', { t: r.tt.toFixed(1), m: R.miss }) : t('reached', { m: Math.round(R.s), len: G.T.len })) : r.fin ? `${G.wn ? t(`w${G.wn}Level`, { n: G.wl }) : t('level', { n: G.L })} · ${(R.finishT).toFixed(1)} s` : t('reached', { m: Math.round(R.s), len: G.T.len });
@@ -1018,6 +1023,18 @@ function startLavin(again) {
   closePanelQuiet(); hideResults(); lavToday(); setupLevel(LAV_L, { lav: true }); G.mode = 'menu'; G.lavWarned = save.lav.total > 1; st8('lavin_start'); startSolo(again);
 }
 function closePanelQuiet() { panel = null; $('panel').hidden = true; }
+$('btnShareJump').onclick = () => { AU.sfx.click(); shareJump(); };
+// s9 Dela hoppet: filmen med «Slå mig!» och vänlänken (öppnar spelet och gör er till vänner). Går filmen inte att dela
+// (webbläsaren eller appens webbvy kan inte dela filer) delas texten med länken.
+async function shareJump() {
+  const c = CLIP.best; if (!c) return; st8('dela_hopp');
+  const text = `${t('shareJumpText', { n: G.me.R.flips || c.flips || 5 })} ${FR.inviteLink?.() || WEB}`;
+  const file = new File([c.blob], `santa-surfer.${c.mime.includes('mp4') ? 'mp4' : 'webm'}`, { type: c.mime });
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text, title: 'Santa Surfer' }); st8('dela_hopp_film'); return; }
+  } catch (e) { if (/abort|cancel/i.test(String(e?.name || e?.message))) { st8('dela_hopp_avbruten'); return; } }
+  st8('dela_hopp_text'); shareText(text);
+}
 $('btnAgain').onclick = () => { AU.sfx.click(); if (G.online) return hostStart(G.L, G.gp ? gpSeed() : undefined); if (G.gp) return startGP(); if (G.dh) return startDownhill(); if (G.lav) return startLavin(); if (G.jr) return startJr(); if (G.park) return startPark(); toMenu(G.L, G.wl, G.wn); };
 $('btnNext').onclick = () => {
   AU.sfx.click();
@@ -1996,6 +2013,7 @@ function frame(now) {
   snow(dt, camera, G.mode === 'run' ? G.me.R.v * 0.3 : 0); spray.update(dt);
   sky.sky.position.copy(camera.position); sky.far.position.set(camera.position.x, camera.position.y - 25, camera.position.z);
   renderer.render(scene, camera);
+  CLIP.frame(); CLIP.tick();                           // s9: direkt efter bilden, innan WebGL-duken töms
 }
 
 // ---------- texter i HTML ----------
