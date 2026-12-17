@@ -54,6 +54,33 @@
     inga notiser skickas, så testtelefonerna ligger kvar). Det har inget med spökena att göra.
   - paket.mjs behåller paketen efter filtid. 0.7.0 hade fått en ny tid när det lades tillbaka för hand i förra
     omgången, så 0.8.0 lades tillbaka och 0.7.0 togs bort.
+- **Omgång 4: s3 Lavinen och s4 Renstallet som självuppdatering 0.10.0 (17 dec).**
+  - **Lavinen** (knappen 🏔️ till höger, från bana 3): en lavin jagar tomten nedför en 4,4 km lång backe utan
+    uppförsbackar. Backen är ny varje dygn och samma för alla.
+    - Lavinen blir snabbare hela tiden (upp till 1,6 gånger toppfarten efter 3 min) och drar ikapp när man är långt
+      före, så att den alltid känns nära. Rött avstånd, skakande kamera och snörök när den är nära.
+    - Stjärnor vid 800, 1 600 och 2 600 m. Når man målet har man kommit undan.
+  - **Topplistan «Dagens lavin»** (`santasurfer.lb.avalanche`) är skapad i App Store Connect med 15 språk. Den börjar
+    om 00:00 UTC varje dygn (`PT24H`, från 18 dec), och backen följer samma UTC-dygn.
+    - Rekommenderat val: dagslista i stället för alla tiders, eftersom backen byts varje dag.
+    - En ny topplista syns för spelarna först när den följer med en version till granskning. Den kopplas därför till
+      1.3 med `asc-gamecenter.mjs koppla 1.3`. Spelet skickar redan sträckan, men Game Center tar emot den först då.
+  - **Renstallet** (knappen 🦌 till vänster, från bana 2): renlav 🌿 ligger på 2–6 ställen i varje bana och läggs i
+    stallet efter loppet.
+    - Sex renar kommer på bana 1, 4, 6, 9 och 12 och på glaciärbana 5. De matas till nivå 5 (6, 12, 18 och 24 renlav).
+    - Högst tre renar i spannet. Varje nivå ger +1 km/h när tomten lämnar hoppkanten (högst +15).
+    - Stjärnan lyser upp glaciärens nattbanor när hon är med i spannet.
+    - Rekommenderat val: namnet Rudolf används inte, eftersom «Rudolph the Red-Nosed Reindeer» är ett varumärke och
+      grundreglerna förbjuder andras varumärken. Nattljuset heter Stjärnan.
+  - Sidoknapparna blir lite lägre på telefoner under 800 punkters höjd. Annars hamnade den fjärde knappen bakom
+    banraden på en 6,1-tumstelefon (751 punkter utan notch och hemlinje).
+  - Prov:
+    - nya `tools/lavin-test.mjs` (sv 390 och en 430) 14/14 och `tools/stall-test.mjs` (sv 390 och en 430) 17/17
+    - rapport-test sv 390 bana7, sv 390 ny och en 430 ny 57/57, guide-test grönt, ghost-test 5/5
+    - batch2-test 14/14. m6 (tacklingstipset) blir ibland rött: tipset kommer 350 ms efter tacklingen och kan bytas ut av
+      ett annat tips innan provet läser det. Det hände en gång före s3/s4 också och gick igenom vid omkörning.
+  - `app/paket.mjs` behåller nu det förra paketet efter versionsnummer i stället för filtid. Med filtiden stod 0.8.0 kvar
+    och 0.9.0 försvann, eftersom 0.8.0 hade lagts tillbaka med git checkout. 0.9.0 är tillbaka och 0.8.0 borttaget.
 
 ## 2026-12-16 – UX-kontroll och försäljningsanalys (Kontrolltornet start-1797446202710, session santa-surfer-30)
 

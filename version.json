@@ -1,6 +1,6 @@
 {
-  "version": "0.9.0",
-  "title": "Spökåk: kör mot ditt bästa lopp och vännernas spöken",
-  "zip": "app-paket/santasurfer-0.9.0.zip",
-  "sha256": "ecb5fc97c8667ec3990d3e5de334d8243d31e4b07ee64aacd0ab861e95d64c99"
+  "version": "0.10.0",
+  "title": "Lavinen och Renstallet",
+  "zip": "app-paket/santasurfer-0.10.0.zip",
+  "sha256": "845a92df6107ef334205c868da9b2e442e3b8272073e6473962f3ea77ffe736e"
 }
