@@ -406,9 +406,11 @@ export const SKINS = {
   neon: { sv: 'Neonsläde', en: 'Neon sled', icon: '💠' },
   cane: { sv: 'Polkagrissläde', en: 'Candy cane sled', icon: '🍬' },
   rainbow: { sv: 'Regnbågssläde', en: 'Rainbow sled', icon: '🌈' },
-  stjarn: { sv: 'Stjärnsläden', en: 'Star sled', icon: '⭐', pass: true },   // p4: bara i Tomtepassets guldstege (nivå 15)
+  stjarn: { sv: 'Stjärnsläden', en: 'Star sled', icon: '⭐', pass: true, tk: 'passSled' },     // p4: Tomtepassets guldstege säsong 1 (nivå 15)
+  silver: { sv: 'Silversläden', en: 'Silver sled', icon: '🥈', pass: true, tk: 'passSled2' },  // s5: guldstegen säsong 2 (Vinterspelen)
 };
 const MARK = 0x13a5e7, RAINBOW = [], STAR = [];
+const SPARK = 'vec3 sgC = floor(vSkinP * 9.0); float sgH = fract(sin(dot(sgC, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float sgD = step(0.9, sgH) * step(length(fract(vSkinP * 9.0) - 0.5), 0.3); vec4 diffuseColor = vec4( mix(diffuse, vec3(1.0), sgD), opacity );';
 // läget i släden till fragmentskuggningen (bake tar bort uv), för ränder och gnistor
 const withPos = (m, key, frag) => { m.onBeforeCompile = (sh) => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkinP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkinP = position;');
@@ -422,8 +424,11 @@ function skinMat(k) {
   if (k === 'cane') return withPos(gl(0xd9283c, { roughness: 0.35 }), 'skin-cane',   // röda och vita ränder; egen nyans: bake slår ihop lika material
     'float skinSt = step(0.5, fract((vSkinP.z * 0.8 + vSkinP.y * 0.6 + vSkinP.x * 0.3) * 3.2)); vec4 diffuseColor = vec4( mix(diffuse, vec3(0.97, 0.95, 0.92), skinSt), opacity );');
   if (k === 'stjarn') {                                 // guld med vita gnistor som glimmar (tickSkins)
-    const m = withPos(new THREE.MeshStandardMaterial({ color: 0xffcf4f, emissive: 0xffa21a, emissiveIntensity: 0.35, metalness: 0.55, roughness: 0.28 }), 'skin-stjarn',
-      'vec3 sgC = floor(vSkinP * 9.0); float sgH = fract(sin(dot(sgC, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float sgD = step(0.9, sgH) * step(length(fract(vSkinP * 9.0) - 0.5), 0.3); vec4 diffuseColor = vec4( mix(diffuse, vec3(1.0), sgD), opacity );');
+    const m = withPos(new THREE.MeshStandardMaterial({ color: 0xffcf4f, emissive: 0xffa21a, emissiveIntensity: 0.35, metalness: 0.55, roughness: 0.28 }), 'skin-stjarn', SPARK);
+    STAR.push(m); if (STAR.length > 6) STAR.shift(); return m;
+  }
+  if (k === 'silver') {                                 // blank silver med blå glöd och gnistor (s5 Vinterspelen)
+    const m = withPos(new THREE.MeshStandardMaterial({ color: 0xdfe6ef, emissive: 0x3f7fd6, emissiveIntensity: 0.3, metalness: 0.75, roughness: 0.22 }), 'skin-silver', SPARK);
     STAR.push(m); if (STAR.length > 6) STAR.shift(); return m;
   }
   return null;

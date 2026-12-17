@@ -28,10 +28,13 @@ export const OBST = {
   iskristall: { r: 1.0, hgt: 2.2, from: 1, w2: true }, igloo: { r: 1.6, hgt: 1.8, from: 1, w2: true }, isgran: { r: 0.9, hgt: 3.0, from: 1, w2: true },
   // bara i Pepparkaksbergen (w3)
   klubba: { r: 1.0, hgt: 2.6, from: 1, w3: true }, gele: { r: 1.2, hgt: 1.3, from: 1, w3: true }, pepparhus: { r: 1.7, hgt: 2.4, from: 1, w3: true }, polkastang: { r: 0.8, hgt: 2.8, from: 1, w3: true },
+  // bara i Fjällvärlden (w4)
+  snokanon: { r: 1.1, hgt: 2.6, from: 1, w4: true }, flaggor: { r: 1.6, hgt: 2.2, from: 1, w4: true },
 };
 const ALP_OBST = ['sten', 'gran', 'isblock', 'vedtrave', 'staket'];
 const NORR_OBST = ['iskristall', 'igloo', 'isgran', 'isblock', 'sten', 'snogubbe'];
 const PEP_OBST = ['klubba', 'gele', 'pepparhus', 'polkastang', 'klubba', 'gele', 'pepparkaka', 'paketstapel'];
+const FJALL_OBST = ['snokanon', 'flaggor', 'sten', 'gran', 'staket', 'snokanon', 'vedtrave', 'isblock'];
 // Norrskensglaciären: 15 banor, glaciärbana i har svårigheten av bana 5 + i
 export const W2_LEVELS = 15, W2_OPEN = 6;
 export const w2Diff = (i) => 5 + i;
@@ -40,9 +43,13 @@ export const w2Len = (i) => Math.round(levelLength(w2Diff(i)) * 0.9 / 10) * 10;
 export const W3_LEVELS = 15;
 export const w3Diff = (i) => 10 + i;
 export const w3Len = (i) => Math.round(levelLength(w3Diff(i)) * 0.82 / 10) * 10;
-// gemensamt: världens bana i (w = 2 glaciären, 3 pepparkaksbergen)
-export const wDiff = (w, i) => (w === 3 ? w3Diff(i) : w2Diff(i));
-export const wLen = (w, i) => (w === 3 ? w3Len(i) : w2Len(i));
+// Fjällvärlden (s5 Vinterspelen): 15 banor, fjällbana i har svårigheten av bana 13 + i, alltid alpint (portar, linbana)
+export const W4_LEVELS = 15;
+export const w4Diff = (i) => 13 + i;
+export const w4Len = (i) => Math.round(levelLength(w4Diff(i)) * 0.85 / 10) * 10;
+// gemensamt: världens bana i (w = 2 glaciären, 3 pepparkaksbergen, 4 fjällvärlden)
+export const wDiff = (w, i) => (w === 4 ? w4Diff(i) : w === 3 ? w3Diff(i) : w2Diff(i));
+export const wLen = (w, i) => (w === 4 ? w4Len(i) : w === 3 ? w3Len(i) : w2Len(i));
 // det som lever och rör sig i sidled: tåget över banan, renar, älgen och den rullande snöbollen
 export const MOVER = { tag: { r: 0, hgt: 3.9, len: 20.4, v: 13, RX: 48, pause: 3 }, ren: { r: 0.75, hgt: 1.7, v: 2.4 }, alg: { r: 1.15, hgt: 2.3, v: 1.6 }, snoboll: { r: 1.25, hgt: 2.5, v: 5.5 }, isbjorn: { r: 1.3, hgt: 2.0, v: 1.4 }, gris: { r: 0.95, hgt: 1.4, v: 2.1 } };
 const pingpong = (d, A) => { const L = 2 * A, m = ((d % (2 * L)) + 2 * L) % (2 * L); return m < L ? [-A + m, 1] : [A - (m - L), -1]; };
@@ -70,10 +77,10 @@ export function trainSpan(o, t) {
 // o (s3 Lavinen): { seed, len, lav: true } – en lång backe som bara går nedför, med fler stup, tåg och flockar längs hela vägen
 // o (Norrskensglaciären): { w2: i } – glaciärbana i (1–15), L ska vara w2Diff(i): natt, mer is och stup, isbjörnar, en norrskenskula
 export function makeTrack(L, o = {}) {
-  const w2 = o.w2 | 0, norr = w2 > 0, w3 = o.w3 | 0, pep = w3 > 0;
-  const seed = o.seed ?? (norr ? 770011 + w2 * 7919 : pep ? 880021 + w3 * 6911 : L * 9301 + 49297), dh = !!o.dh, gp = !!o.gp, lav = !!o.lav, jr = !!o.jr, park = !!o.park;
-  const r = rng(seed), alp = !norr && !pep && (dh || (!gp && isAlp(L)));
-  const len = o.len ?? (norr ? w2Len(w2) : pep ? w3Len(w3) : levelLength(L)), N = PRE + len + 320;
+  const w2 = o.w2 | 0, norr = w2 > 0, w3 = o.w3 | 0, pep = w3 > 0, w4 = o.w4 | 0, fj = w4 > 0;
+  const seed = o.seed ?? (norr ? 770011 + w2 * 7919 : pep ? 880021 + w3 * 6911 : fj ? 990031 + w4 * 5923 : L * 9301 + 49297), dh = !!o.dh, gp = !!o.gp, lav = !!o.lav, jr = !!o.jr, park = !!o.park;
+  const r = rng(seed), alp = fj || (!norr && !pep && (dh || (!gp && isAlp(L))));
+  const len = o.len ?? (norr ? w2Len(w2) : pep ? w3Len(w3) : fj ? w4Len(w4) : levelLength(L)), N = PRE + len + 320;
   // 1) lutning per meter: segment av utför, brant, flackt och uppför
   const segs = []; let s = 0;
   const push = (l, k, kind) => { segs.push({ s0: s, s1: s + l, k, kind }); s += l; };
@@ -146,7 +153,7 @@ export function makeTrack(L, o = {}) {
   }
 
   // 3) föremål: paket, snöhopp, fartplattor, is, hinder och polkagrisar som sticker ut från kanten
-  const kinds = norr ? NORR_OBST : pep ? PEP_OBST : (alp ? ALP_OBST : Object.keys(OBST).filter((k) => !OBST[k].w2 && !OBST[k].w3)).filter((k) => OBST[k].from <= L);
+  const kinds = norr ? NORR_OBST : pep ? PEP_OBST : fj ? FJALL_OBST : (alp ? ALP_OBST : Object.keys(OBST).filter((k) => !OBST[k].w2 && !OBST[k].w3 && !OBST[k].w4)).filter((k) => OBST[k].from <= L);
   const pObst = Math.min(0.14 + 0.028 * L, 0.46);
   const inBusy = (x) => busy.find(([a, b]) => x > a - 6 && x < b + 6);
   let p = 90;
@@ -197,7 +204,7 @@ export function makeTrack(L, o = {}) {
   // m8 (rapporten 16 dec): bana 1 hade 28 s utan hopp, hinder eller paket. På Tomtelands bana 1–3 händer något
   // ungefär var 6:e sekund (≈ 90 m i bana 1:s fart): ett litet hopp med paket i luften, en rad paket mitt i banan
   // eller (från bana 2) en renflock, så att första loppen visar allt spelet kan.
-  if (!norr && !pep && !dh && !gp && !alp && L <= 3) {
+  if (!norr && !pep && !fj && !dh && !gp && !alp && L <= 3) {
     const evS = () => objs.filter((o) => o.k !== 'gift' || o.row0).map((o) => o.s).concat(objs.filter((o) => o.k === 'gift').map((o) => o.s)).sort((a, b) => a - b);
     const GAP = 95, kinds8 = L >= 2 ? ['ramp', 'row', 'ren', 'ramp', 'row'] : ['ramp', 'row', 'ramp', 'row'];
     let cur = 60, k8 = 0;
@@ -227,7 +234,7 @@ export function makeTrack(L, o = {}) {
   ice.sort((a, b) => a.s0 - b.s0);
   ramps.sort((a, b) => a.s - b.s);
   // norrskenskulan: en per glaciärbana. Här läggs den mitt i banan; js/orb.js (placeOrb) flyttar den till ett hopp som går att nå.
-  if (norr || pep) objs.push({ k: 'gift', orb: true, s: len * 0.6, dx: 0, air: 1.5, v: 25 });
+  if (norr || pep || fj) objs.push({ k: 'gift', orb: true, s: len * 0.6, dx: 0, air: 1.5, v: 25 });
   // valv och broar över banan (bara dekor)
   const arches = []; for (let s = 150 + r() * 100; s < len - 60; s += 160 + r() * 160) if (!cross.some((c) => Math.abs(c.s - s) < 25)) arches.push({ s, kind: r() < 0.5 ? 'valv' : 'bro' });
   // s6 Julklappsrundan: hus med skorsten längs banan, var 70–100 m, oftast vartannat på var sin sida. Inte vid stup.
@@ -242,7 +249,7 @@ export function makeTrack(L, o = {}) {
   }
   objs.sort((a, b) => a.s - b.s);
   objs.forEach((o, i) => { o.id = i; });
-  return { L, alp, dh, gp, lav, jr, park, houses, w2, w3, theme: norr ? 'norr' : pep ? 'peppar' : alp ? 'alp' : 'jul', len, N, h, cx, slope, bf, objs, ramps, ice, moguls, cross, drops, arches, segs, seed };
+  return { L, alp, dh, gp, lav, jr, park, houses, w2, w3, w4, theme: norr ? 'norr' : pep ? 'peppar' : fj ? 'fjall' : alp ? 'alp' : 'jul', len, N, h, cx, slope, bf, objs, ramps, ice, moguls, cross, drops, arches, segs, seed };
 }
 
 const idx = (T, s) => { const f = clamp(s + PRE, 0, T.N - 1.001), i = f | 0; return [i, f - i]; };

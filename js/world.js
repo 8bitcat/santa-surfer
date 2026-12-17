@@ -76,8 +76,10 @@ const NIGHT = { top: 0x070b26, mid: 0x1a1d58, bot: 0x2b3a7c, fog: 0x22306a, rock
 // Pepparkaksbergen: varm solnedgång – rosa himmel, persikofärgat dis och pepparkaksbruna berg med glasyrtoppar
 const SUNSET = { top: 0xd2649a, mid: 0xffa98a, bot: 0xffe3c4, fog: 0xffdccb, rock: [0xe0a080, 0xc98266, 0xb86a50], cap: [0xfff2f6, 0xfff6fa, 0xffffff],
   hemi: [0xffe6d6, 0xd89aa8, 1.55], sun: [0xffcf9a, 2.25] };
+// Fjällvärlden (s5): klar vinterdag – djupblå himmel, höga snötäckta fjäll och starkare sol
+const FJALL = { top: 0x1c5ccc, mid: 0x7cc0f8, bot: 0xf4fbff, fog: 0xe8f4ff, rock: [0xe6eef8, 0xcbd8e8, 0xb3c3d9], sun: 1.18 };
 export function setSkyTheme(S, theme, scene, lights) {
-  const alp = theme === 'alp', norr = theme === 'norr', pep = theme === 'peppar', u = S.sky.material.uniforms;
+  const fj = theme === 'fjall', alp = theme === 'alp' || fj, norr = theme === 'norr', pep = theme === 'peppar', u = S.sky.material.uniforms;
   const hemi = lights?.hemi || scene?.children.find((o) => o.isHemisphereLight), sun = lights?.sun || scene?.children.find((o) => o.isDirectionalLight);
   // dagens värden sparas första gången, så att de kan läggas tillbaka
   if (!S.base) S.base = { fog: scene?.fog ? [scene.fog.near, scene.fog.far] : null, hemi: hemi && [hemi.color.clone(), hemi.groundColor.clone(), hemi.intensity], sun: sun && [sun.color.clone(), sun.intensity] };
@@ -89,17 +91,20 @@ export function setSkyTheme(S, theme, scene, lights) {
   } else if (pep) {
     u.top.value.set(SUNSET.top); u.mid.value.set(SUNSET.mid); u.bot.value.set(SUNSET.bot);
     S.mats.forEach(([m, , mc], i) => { m.color.set(SUNSET.rock[i]); mc.color.set(SUNSET.cap[i]); });
+  } else if (fj) {
+    u.top.value.set(FJALL.top); u.mid.value.set(FJALL.mid); u.bot.value.set(FJALL.bot);
+    S.mats.forEach(([m, , mc, cc], i) => { m.color.set(FJALL.rock[i]); mc.color.set(cc); });
   } else {
     u.top.value.set(alp ? 0x2a6fd6 : 0x3f8fe6); u.mid.value.set(alp ? 0x8cc4f5 : 0x9fd2fa); u.bot.value.set(0xeef8ff);
     S.mats.forEach(([m, c, mc, cc], i) => { m.color.set(alp ? [0xc9d6e6, 0xa9bad0, 0x8c9fba][i] : c); mc.color.set(cc); });
   }
-  S.far.scale.set(1, alp ? 1.7 : 1, 1);
+  S.far.scale.set(1, fj ? 2.1 : alp ? 1.7 : 1, 1);
   if (scene?.fog) {
-    scene.fog.color.set(norr ? NIGHT.fog : pep ? SUNSET.fog : alp ? 0xe3f0ff : 0xe9f5ff);
+    scene.fog.color.set(norr ? NIGHT.fog : pep ? SUNSET.fog : fj ? FJALL.fog : alp ? 0xe3f0ff : 0xe9f5ff);
     if (S.base.fog) { scene.fog.near = S.base.fog[0] + (norr ? 20 : 0); scene.fog.far = S.base.fog[1] + (norr ? 40 : 0); }
   }
   if (hemi && S.base.hemi) { const [c, g, k] = norr ? NIGHT.hemi : pep ? SUNSET.hemi : S.base.hemi; hemi.color.set(c); hemi.groundColor.set(g); hemi.intensity = k; }
-  if (sun && S.base.sun) { const [c, k] = norr ? NIGHT.sun : pep ? SUNSET.sun : S.base.sun; sun.color.set(c); sun.intensity = k; }
+  if (sun && S.base.sun) { const [c, k] = norr ? NIGHT.sun : pep ? SUNSET.sun : S.base.sun; sun.color.set(c); sun.intensity = fj ? k * FJALL.sun : k; }
 }
 
 // snöstruktur: mjuka ränder längs åkriktningen och små glittriga prickar (multipliceras med markens färg)
@@ -127,7 +132,7 @@ function gridMesh(T, s0, s1, ds, dx0, dx1, ddx, yFn, colFn, mat) {
 
 export function buildWorld(T, scene, opts = {}) {
   const g = new THREE.Group(); scene.add(g);
-  const r = rng(T.seed + 5), end = T.len + 300, alp = T.theme === 'alp', norr = T.theme === 'norr', pep = T.theme === 'peppar';
+  const r = rng(T.seed + 5), end = T.len + 300, fj = T.theme === 'fjall', alp = T.theme === 'alp' || fj, norr = T.theme === 'norr', pep = T.theme === 'peppar';
   const nearCross = (s, pad = 14) => (T.cross || []).some((c) => Math.abs(c.s - s) < pad);
   // ---------- marken ----------
   const rows = []; for (let s = -PRE; s <= end; s += 2) rows.push(s);
@@ -225,7 +230,7 @@ export function buildWorld(T, scene, opts = {}) {
   // ---------- norrskenskulor (gåvor med orb: true): egen modell som snurrar, guppar och glöder ----------
   const orbs = new Map();
   for (const o of T.objs) if (o.k === 'gift' && o.orb) {
-    const m = pep ? PR.heart() : PR.orb(), y = groundY(T, o.s, o.dx) + o.air + 0.75; m.group.position.copy(P(T, o.s, o.dx, y)); m.group.scale.setScalar(1.25); g.add(m.group);
+    const m = pep ? PR.heart() : fj ? PR.medal() : PR.orb(), y = groundY(T, o.s, o.dx) + o.air + 0.75; m.group.position.copy(P(T, o.s, o.dx, y)); m.group.scale.setScalar(1.25); g.add(m.group);
     orbs.set(o.id, { o, m, y, gone: 0, burst: null });
   }
   // ---------- s4 renlav (gåvor med lichen: true, märkta i main.js): en grön tuva på en snöhög med en ljus ring ----------
@@ -427,7 +432,7 @@ export function buildWorld(T, scene, opts = {}) {
   function takeGift(o) {
     const l = lichens.get(o.id); if (l) { if (!l.gone) l.gone = 0.001; return; }
     const b = orbs.get(o.id);
-    if (b) { if (!b.gone) { b.gone = 0.001; b.burst = PR.orbBurst(pep ? [0xffd36b, 0xff8ac8, 0xfff0c0, 0xffffff] : undefined); b.burst.group.position.copy(b.m.group.position); g.add(b.burst.group); } return; }
+    if (b) { if (!b.gone) { b.gone = 0.001; b.burst = PR.orbBurst(pep ? [0xffd36b, 0xff8ac8, 0xfff0c0, 0xffffff] : T.theme === 'fjall' ? [0xffd36b, 0x8fd3ff, 0xfff0c0, 0xffffff] : undefined); b.burst.group.position.copy(b.m.group.position); g.add(b.burst.group); } return; }
     const i = giftById.get(o.id); if (i !== undefined && !giftBase[i].gone) giftBase[i].gone = 0.001;
   }
   // a2 (rapporten 16 dec): ett påkört hinder flög bakåt mot kameran och täckte skärmen. Nu far det ut åt sidan (bort från

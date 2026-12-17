@@ -4,14 +4,14 @@
 import { save, persist, today, TRAILS, BOOSTS } from './save.js';
 
 export const SEASONS = [
-  { id: 's1', from: '2026-12-18', to: '2027-01-31', kop: 'pass1', icon: '🎅' },   // Julsäsongen (Norrskensveckan + Pepparkaksfesten)
+  { id: 's1', from: '2026-12-18', to: '2027-01-31', kop: 'pass1', icon: '🎅', trail: 'tomteglitter', skin: 'stjarn' },   // Julsäsongen (Norrskensveckan + Pepparkaksfesten)
+  { id: 's2', from: '2027-02-07', to: '2027-03-08', kop: 'pass2', icon: '🏅', trail: 'sportlov', skin: 'silver' },        // Vinterspelen (s5, sportlovet)
 ];
 export const TIERS = 25, STEP = 200;
-const TRAIL = TRAILS.findIndex((x) => x.id === 'tomteglitter');
 const BK = Object.keys(BOOSTS);
-// belöning: { c: mynt } | { b: 'magnet'|'shield'|'turbo'|'all', n } | { tr: spårets index } | { skin: 'stjarn' }
+// belöning: { c: mynt } | { b: 'magnet'|'shield'|'turbo'|'all', n } | { tr: spårets index } | { skin: säsongens släde }
 export const free = (i) => i === TIERS ? { c: 5000 } : i % 5 === 0 ? { b: BK[(i / 5 - 1) % 3], n: 2 } : { c: 200 + i * 20 };
-export const paid = (i) => i === 1 ? { tr: TRAIL } : i === 15 ? { skin: 'stjarn' } : i === TIERS ? { c: 15000 } : i % 5 === 0 ? { b: 'all', n: 2 } : { c: 500 + i * 40 };
+export const paid = (i, S = SEASONS[0]) => i === 1 ? { tr: TRAILS.findIndex((x) => x.id === S.trail) } : i === 15 ? { skin: S.skin } : i === TIERS ? { c: 15000 } : i % 5 === 0 ? { b: 'all', n: 2 } : { c: 500 + i * 40 };
 export const paidCoins = () => { let c = 0; for (let i = 1; i <= TIERS; i++) c += paid(i).c || 0; return c; };
 
 const dnum = (d) => Math.round(new Date(d + 'T12:00:00') / 864e5);
@@ -30,7 +30,7 @@ function claimAll(S) {
   const P = save.pass, lv = lvOf(P.pts), gold = !!save.kop[S.kop], out = [];
   for (let i = 1; i <= lv; i++) {
     if (!P.got.includes(i)) { P.got.push(i); grant(free(i), out); }
-    if (gold && !P.gotP.includes(i)) { P.gotP.push(i); grant(paid(i), out); }
+    if (gold && !P.gotP.includes(i)) { P.gotP.push(i); grant(paid(i, S), out); }
   }
   if (out.length) persist();
   return out;

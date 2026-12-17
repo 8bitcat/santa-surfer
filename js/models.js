@@ -32,6 +32,9 @@ export const SUITS = [
   // Pepparkaksbergen: Pepparkaka (pepparkaksbana 5), Polkagris (pepparkaksbana 12), Sockerkungen (bara via köpet «candy»)
   { coat: 0xb8692f, trim: 0xfffaf4, name: 'pepparkaka' }, { coat: 0xfdfbf7, trim: 0xe2223a, name: 'polkagris' },
   { coat: 0xff6fb5, trim: 0xffd34a, name: 'sockerkung', metal: true, sled: 0xffc94a },
+  // Fjällvärlden: Slalom (fjällbana 5), Backhopp (fjällbana 12), Mästartomten (bara via köpet «fjall»)
+  { coat: 0x1f5fd1, trim: 0xffcf3d, name: 'slalom' }, { coat: 0xf4f6fa, trim: 0xe0303f, name: 'backhopp' },
+  { coat: 0xf2c440, trim: 0x2f86e6, name: 'mästare', metal: true, sled: 0xdfe6ef },
 ];
 export function santa(suit = SUITS[0], tier = 5) {
   // leksaksstil: runda former, mjuk blank skuggning, stort huvud

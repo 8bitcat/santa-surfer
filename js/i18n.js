@@ -212,7 +212,12 @@ const D = {
 // de 13 andra språken (1.2): en fil per språk i js/lang/, översatta från en-ordboken ovan. Saknas en nyckel där visas engelskan.
 Object.assign(D, { da, de, es, fi, fr, it, nb, nl, pl, pt, cs, tr, id });
 // 0.7: rapportens nya texter (js/lang/rapport.js) läggs ovanpå varje språk
-for (const [k, o] of Object.entries(RAPPORT)) if (D[k]) Object.assign(D[k], o);
+// listor och uppslag (suits, tr, m) fylls på i stället för att bytas ut: { 15: '…' } lägger till plats 15 (s5, 17 dec)
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+for (const [k, o] of Object.entries(RAPPORT)) if (D[k]) for (const [kk, v] of Object.entries(o)) {
+  const b = D[k][kk];
+  D[k][kk] = isObj(v) && (isObj(b) || Array.isArray(b)) ? Object.assign(Array.isArray(b) ? [...b] : { ...b }, v) : v;
+}
 // språket: ?lang=xx, annars enhetens språk (no/nn → nb), annars engelska
 const pick = (x) => { x = String(x || '').toLowerCase(); const k = /^(no|nn|nb)/.test(x) ? 'nb' : x.slice(0, 2); return D[k] ? k : ''; };
 export const LANG = pick((location.search.match(/[?&]lang=([a-z-]+)/i) || [])[1]) || pick(navigator.language) || (navigator.languages || []).map(pick).find(Boolean) || 'en';

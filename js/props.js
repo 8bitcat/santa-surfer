@@ -953,3 +953,49 @@ export function heart() {
 
 // antal trianglar i en geometri eller ett objekt (för förhandsvisningen)
 export function triCount(o) { if (o.isBufferGeometry) return tris(o); let n = 0; o.traverse((c) => { if (c.isMesh) n += tris(c.geometry); }); return n; }
+
+// ---------- s5 Fjällvärlden: snökanon, flaggrad och guldmedaljen (samlingen) ----------
+// snökanon: medar, en stolpe och ett stort fläkthus som blåser snö snett uppåt, gult med svart galler
+function snokanonGeo() {
+  const Y = 0xf2b632, Yd = 0xc98a1c, G = 0x5a6270, K = 0x2a2530, P = [];
+  for (const x of [-0.55, 0.55]) P.push(box(0.12, 0.08, 1.6, x, 0.05, 0, G), box(0.1, 0.5, 0.1, x, 0.3, 0.25, G), box(0.1, 0.5, 0.1, x, 0.3, -0.25, G));
+  P.push(box(1.2, 0.12, 0.7, 0, 0.55, 0, G), rod(V(0, 0.6, 0), V(0, 1.45, 0), 0.09, G));
+  const tilt = -0.55;
+  P.push(cyl(0.75, 0.75, 1.0, 14, 0, 1.75, 0, Y, Math.PI / 2 + tilt), cyl(0.78, 0.78, 0.12, 14, 0, 1.75 + Math.sin(-tilt) * 0.52, -Math.cos(-tilt) * 0.52, Yd, Math.PI / 2 + tilt));
+  P.push(cyl(0.62, 0.62, 0.04, 14, 0, 1.75 + Math.sin(-tilt) * 0.56, -Math.cos(-tilt) * 0.56, K, Math.PI / 2 + tilt));
+  for (let i = 0; i < 4; i++) P.push(box(1.24, 0.05, 0.05, 0, 1.75 + Math.sin(-tilt) * 0.6, -Math.cos(-tilt) * 0.6, WH, tilt, 0, i * Math.PI / 4));
+  P.push(cone(0.3, 0.3, 10, 0, 1.75 - Math.sin(-tilt) * 0.62, Math.cos(-tilt) * 0.62, G, -Math.PI / 2 + tilt));
+  P.push(drift(1.3, 0.22, 0.6, 0, 0, 0, 77));
+  return merge(P);
+}
+// flaggrad: tre stänger med flaggor i blått, gult och rött över en snödriva
+function flaggorGeo() {
+  const P = [], C = [0x2f6fd6, 0xffcf3d, 0xe0303f];
+  [-1.2, 0, 1.2].forEach((x, i) => {
+    P.push(rod(V(x, 0, 0), V(x, 2.25, 0), 0.05, 0xe9eef5), sph(0.08, 6, 4, x, 2.28, 0, 0xffcf3d));
+    P.push(box(0.04, 0.55, 0.85, x, 1.88, 0.45, C[i]), box(0.045, 0.12, 0.86, x, 1.88, 0.45, WH));
+  });
+  P.push(drift(1.9, 0.28, 0.6, 0, 0, 0, 91));
+  return merge(P);
+}
+Object.assign(PEP_OBST, { snokanon: snokanonGeo, flaggor: flaggorGeo });
+// guldmedaljen: guldskiva med präglad stjärna och blågult band, glimmar och snurrar som guldhjärtat
+let medalMat, medalRib;
+export function medal() {
+  const group = new THREE.Group();
+  if (!medalMat) {
+    medalMat = new THREE.MeshStandardMaterial({ color: 0xffc23a, emissive: 0xb86a10, emissiveIntensity: 0.55, metalness: 0.6, roughness: 0.25 });
+    medalRib = new THREE.MeshStandardMaterial({ color: 0x2f86e6, emissive: 0x123d7a, emissiveIntensity: 0.4, roughness: 0.5 });
+  }
+  const disc = new THREE.CylinderGeometry(0.46, 0.46, 0.12, 24); disc.rotateX(Math.PI / 2);
+  const ball = new THREE.Mesh(disc, medalMat); group.add(ball);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.05, 6, 28), medalMat); ball.add(rim);
+  const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.12 : 0.28; st[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+  for (const z of [0.065, -0.065]) { const sg = new THREE.Mesh(new THREE.ExtrudeGeometry(st, { depth: 0.03, bevelEnabled: false }), medalMat); sg.position.z = z > 0 ? z : z - 0.03; ball.add(sg); }
+  for (const sd of [-1, 1]) { const rb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.03), medalRib); rb.position.set(sd * 0.16, 0.66, 0); rb.rotation.z = sd * 0.42; ball.add(rb); }
+  const halos = [glowSprite(haloTexture(), 0xffd36b, 2.3, 0.6), glowSprite(haloTexture(), 0x8fd3ff, 3.6, 0.4)];
+  halos.forEach((h) => group.add(h));
+  const ringG = new THREE.Group(); ringG.rotation.set(0.45, 0, 0.2); group.add(ringG);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, sp = glowSprite(sparkTexture(), i % 2 ? 0xffe6a0 : 0xbfe3ff, i % 3 ? 0.32 : 0.45, 0.95); sp.position.set(Math.cos(a) * 0.92, 0, Math.sin(a) * 0.92); ringG.add(sp); }
+  return { group, ball, halos, ring: ringG };
+}

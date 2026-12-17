@@ -17,7 +17,7 @@ import * as NET from './net.js';
 import { VERSION, WEB, APP_STORE_ID } from './config.js';
 import { save, persist, UNLOCKS, GOLD, suitOpen, coinMul, PRODUCTS, dailyState, dailyPreview, claimDaily, streakState, streakRace, STREAK_MILES, streakBonus,
   TRAILS, buyTrail, BOOSTS, boostCost, buyBoost, useBoosts, xpNeed, addXp, rival, dhSeed, dhToday, lavSeed, lavToday, jrSeed, jrToday, parkSeed, parkToday,
-  SUIT_W2, POLAR, W2_N, W2_OPEN, w2Open, takeOrb, ORB_REWARD, MISSIONS, SUIT_W3, SUGAR, W3_N, w3Open, WORLD, wsave, wOpen, checkMissions, claimMission, missionsReady,
+  SUIT_W2, POLAR, W2_N, W2_OPEN, w2Open, takeOrb, ORB_REWARD, MISSIONS, SUIT_W3, SUGAR, W3_N, w3Open, SUIT_W4, CHAMP, W4_N, w4Open, WORLD, wsave, wOpen, checkMissions, claimMission, missionsReady,
   eventState, eventProgress, eventClaimTask, eventClaimGift, eventGiftC, EVENT_TASK_C, skinOwned } from './save.js';
 import * as PS from './pass.js';
 import { buy, restore, canBuy, priceText, startShop, showProduct } from './shop.js';
@@ -200,7 +200,7 @@ function setupLevel(L, opts = {}) {
   if (G.world) G.world.dispose();
   clearRiders();
   CLIP.reset();
-  G.dh = !!opts.dh; G.lav = !!opts.lav; G.jr = !!opts.jr; G.park = !!opts.park; G.gp = opts.gp != null; G.L = L; G.wn = G.dh || G.gp || G.lav || G.jr || G.park ? 0 : opts.w3 ? 3 : opts.w2 ? 2 : 0; G.wl = G.wn ? (opts.w3 || opts.w2) | 0 : 0; G.orbNew = null; G.giftN = 0;
+  G.dh = !!opts.dh; G.lav = !!opts.lav; G.jr = !!opts.jr; G.park = !!opts.park; G.gp = opts.gp != null; G.L = L; G.wn = G.dh || G.gp || G.lav || G.jr || G.park ? 0 : opts.w4 ? 4 : opts.w3 ? 3 : opts.w2 ? 2 : 0; G.wl = G.wn ? (opts.w4 || opts.w3 || opts.w2) | 0 : 0; G.orbNew = null; G.giftN = 0;
   G.T = G.park ? makeTrack(PARK_L, parkOpts()) : G.jr ? makeTrack(jrLevel(), jrOpts()) : G.lav ? makeTrack(LAV_L, lavOpts()) : G.dh ? makeTrack(L, dhOpts()) : G.gp ? makeTrack(L, gpOpts(opts.gp, L)) : G.wn ? placeOrb(makeTrack(wDiff(G.wn, G.wl), { ['w' + G.wn]: G.wl }), save.up) : makeTrack(L);
   G.lichenRun = 0; if (!opts.online && save.level >= ST.STALL_FROM) markLichen(G.T);   // s4: renlav till stallet
   G.world = buildWorld(G.T, scene, { finishText: G.lav ? t('lavFinish') : t('finish') }); setSkyTheme(sky, G.T.theme, scene, { hemi, sun }); AU.setTheme?.(G.T.theme);
@@ -222,7 +222,7 @@ function setupLevel(L, opts = {}) {
   } else if (!opts.online && !G.lav && !G.jr && !G.park) {
     // startfältet: banans rival, andra figurer man mött och vanliga tomtar. Fler åkare = tätare lopp och fler tacklingar.
     const names = t('bots'); const off = (L * 3) % names.length;
-    const n = L <= 1 && !G.dh ? 3 : 5, lr = mulberry(L * 77 + (G.dh ? G.T.seed : 0) + G.wl * 1013 + (G.wn === 3 ? 50000 : 0)), cast = lineup(G.dh ? dhLevel() : L, n, lr, G.wl, G.wn);
+    const n = L <= 1 && !G.dh ? 3 : 5, lr = mulberry(L * 77 + (G.dh ? G.T.seed : 0) + G.wl * 1013 + (G.wn === 3 ? 50000 : G.wn === 4 ? 60000 : 0)), cast = lineup(G.dh ? dhLevel() : L, n, lr, G.wl, G.wn);
     const SK = n === 3 ? [[0.92, 1.05], [0.55, 0.85], [0.75, 0.95]] : [[0.95, 1.05], [0.58, 0.85], [0.72, 0.92], [0.84, 0.98], [0.66, 0.9]];
     const LL = G.dh ? dhLevel() : L; G.rivalR = null;
     SK.forEach(([sk, f], i) => {
@@ -244,7 +244,7 @@ function setupLevel(L, opts = {}) {
   $('levelTitle').textContent = G.park ? `🤸 ${t('parkT')}` : G.jr ? `🎁 ${t('jrT')}` : G.lav ? `🏔️ ${t('lavT')}` : G.gp ? `🏁 ${t('gpT')}` : G.dh ? `⛷️ ${t('dhT')}` : G.wn ? `${WORLD[G.wn].icon} ${t(`w${G.wn}Level`, { n: G.wl })} · ${t(`w${G.wn}Name`)}` : `${t('level', { n: L })} · ${tier(L).name} ${tier(L).face}`;
 }
 // vald värld och bana: Tomteland (save.sel), Norrskensglaciären (save.w2.sel) eller Pepparkaksbergen (save.w3.sel)
-const curW = () => (save.world === 3 && w3Open() ? 3 : save.world === 2 && w2Open() ? 2 : 1);
+const curW = () => (save.world === 4 && w4Open() ? 4 : save.world === 3 && w3Open() ? 3 : save.world === 2 && w2Open() ? 2 : 1);
 const inW2 = () => curW() > 1;                         // i en extra värld
 const curSel = () => inW2() ? wsave(curW()).sel : save.sel;
 function setupSel() { const w = curW(); if (w > 1) setupLevel(wDiff(w, wsave(w).sel), { ['w' + w]: wsave(w).sel }); else setupLevel(save.sel); }
@@ -644,16 +644,16 @@ function endRace() {
   const stars = !fin ? 0 : (place === 1 && n > 1) ? 3 : (place <= 2 && n > 1) ? 2 : 1;
   const msgs = [], wn = G.wn, wl = G.wl, Wd = WORLD[wn], W = wn ? wsave(wn) : save.w2, K = wl || L, ST = wn ? W.stars : save.stars, BE = wn ? W.best : save.best;
   save.coins += earned;
-  const firstFin = fin && !(ST[K] >= 1), wasOpen = w2Open(), wasOpen3 = w3Open();
+  const firstFin = fin && !(ST[K] >= 1), wasOpen = w2Open(), wasOpen3 = w3Open(), wasOpen4 = w4Open();
   if (stars > (ST[K] || 0)) ST[K] = stars;
   const dist = Math.min(R.s, G.T.len); if (dist > (BE[K] || 0)) { if (BE[K]) msgs.push(t('newBest')); BE[K] = Math.round(dist); }
   let happy = fin && place === 1 && n > 1 ? 'win' : '';
   if (wn) {
     // de extra världarna: nästa bana öppnas, världens två dräkter (bana 5 och 12), samlingen (kulor / guldhjärtan)
-    const h3 = wn === 3;
-    if (G.orbNew) { msgs.push(G.orbNew.done ? t(h3 ? 'heartAll' : 'orbAll', { c: fmt(Wd.reward) }) : t(h3 ? 'heartGot' : 'orbGot', { n: G.orbNew.n })); happy = happy || 'orb'; }
+    const h3 = wn === 3, ck = wn === 4 ? 'medal' : h3 ? 'heart' : 'orb';
+    if (G.orbNew) { msgs.push(G.orbNew.done ? t(ck + 'All', { c: fmt(Wd.reward) }) : t(ck + 'Got', { n: G.orbNew.n })); happy = happy || 'orb'; }
     if (firstFin) {
-      if ([1, 5, 15].includes(wl)) st8(`${h3 ? 'pepparkaka' : 'glaciar'}${wl}_klar`);
+      if ([1, 5, 15].includes(wl)) st8(`${wn === 4 ? 'fjall' : h3 ? 'pepparkaka' : 'glaciar'}${wl}_klar`);
       for (const [si, lv] of Object.entries(Wd.suits)) if (lv === wl && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[si] })); save.suit = +si; happy = 'suit'; }
       if (wl === Wd.n) msgs.push(t(`w${wn}Done`));
     }
@@ -663,6 +663,7 @@ function endRace() {
   else if (fin && save.sel === L && L < save.level) save.sel = Math.min(save.level, L + 1);
   if (!wasOpen && w2Open()) { msgs.push(t('w2Opened')); AU.sfx.unlock?.(); happy = happy || 'world'; st8('glaciar_oppnad'); }
   if (!wasOpen3 && w3Open()) { msgs.push(t('w3Opened')); AU.sfx.unlock?.(); happy = happy || 'world'; st8('pepparkaka_oppnad'); }
+  if (!wasOpen4 && w4Open()) { msgs.push(t('w4Opened')); AU.sfx.unlock?.(); happy = happy || 'world'; st8('fjall_oppnad'); }
   save.hints.steer = 1; save.races++; if (place === 1 && n > 1 && fin) save.wins++;
   const sk = streakRace(); if (sk.bonus) { msgs.push(t('streakMile', { n: sk.n, c: fmt(sk.bonus) })); happy = happy || 'streak'; } else if (sk.up && sk.n >= 2) msgs.push(t('streakUp', { n: sk.n }));
   rivalsAfter(fin, list, msgs); xpAfter(fin, place, n, msgs); afterRace(fin, place, n, msgs); ghostsAfter(fin, msgs);
@@ -686,7 +687,7 @@ function rivalsAfter(fin, list, msgs) {
 // efter varje lopp: händelsens dagliga uppdrag (Norrskensveckan) och uppdragen/prestationerna
 function afterRace(fin, place, n, msgs) {
   const R = G.me.R;
-  if (eventProgress({ w2race: G.wn === 2 && fin ? 1 : 0, w3race: G.wn === 3 && fin ? 1 : 0, flips: R.flips || 0, gifts: G.giftN || 0, win: fin && place === 1 && n > 1 ? 1 : 0, tackles: R.tackles || 0 })) msgs.push(t('evDone'));
+  if (eventProgress({ w2race: G.wn === 2 && fin ? 1 : 0, w3race: G.wn === 3 && fin ? 1 : 0, w4race: G.wn === 4 && fin ? 1 : 0, flips: R.flips || 0, gifts: G.giftN || 0, win: fin && place === 1 && n > 1 ? 1 : 0, tackles: R.tackles || 0 })) msgs.push(t('evDone'));
   for (const m of checkMissions()) msgs.push(t('mDone', { m: t('m')[m.id] }));
   if (G.lichenRun) { ST.stallOf(save).lichen += G.lichenRun; msgs.push(t('lichenGot', { n: G.lichenRun })); st8('renlav'); G.lichenRun = 0; }
   for (const r of ST.claimRens(save)) { const m = t('renNew', { n: renName(r.id) }); msgs.push(m); G.lvMsgs?.add(m); st8('ren_ny'); }
@@ -1062,14 +1063,14 @@ const starsHtml = (n) => [1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}">
 function renderMenu() {
   $('menuCoins').textContent = fmt(save.coins);
   const wn = curW(), W2 = wn > 1, L = curSel(), tr = tier(L), W = W2 ? wsave(wn) : save.w2, Wd = WORLD[wn];
-  $('menu').classList.toggle('w2', wn === 2); $('menu').classList.toggle('w3', wn === 3);
+  $('menu').classList.toggle('w2', wn === 2); $('menu').classList.toggle('w3', wn === 3); $('menu').classList.toggle('w4', wn === 4);
   if (W2) {
     $('lvlName').textContent = t(`w${wn}Level`, { n: L }); $('lvlFace').textContent = Wd.icon;
     $('lvlInfo').textContent = `${W.orbs.includes(L) ? Wd.coll + '✓' : Wd.coll} · ${wLen(wn, L)} m`;
     $('lvlStars').innerHTML = starsHtml(W.stars[L] || 0);
     $('lvlPrev').disabled = L <= 1; $('lvlNext').disabled = L >= W.level;
     const allFin = (W.stars[Wd.n] || 0) >= 1, su = Object.entries(Wd.suits).find(([i, lv]) => !(W.stars[lv] >= 1) && !save.kop.allsuits);
-    $('goal').innerHTML = (allFin ? t(`w${wn}Done`) : `<b>${t('next')}:</b> ${t(`nextW${wn}`, { n: W.level, m: wLen(wn, W.level) })}`) + ` · ${t(wn === 3 ? 'heartsN' : 'orbsN', { n: W.orbs.length })}` + (su && !allFin ? ` · 🎅 ${t(`unlockW${wn}`, { suit: t('suits')[su[0]], n: su[1] })}` : '');
+    $('goal').innerHTML = (allFin ? t(`w${wn}Done`) : `<b>${t('next')}:</b> ${t(`nextW${wn}`, { n: W.level, m: wLen(wn, W.level) })}`) + ` · ${t(wn === 4 ? 'medalsN' : wn === 3 ? 'heartsN' : 'orbsN', { n: W.orbs.length })}` + (su && !allFin ? ` · 🎅 ${t(`unlockW${wn}`, { suit: t('suits')[su[0]], n: su[1] })}` : '');
   } else {
     $('lvlName').textContent = t('level', { n: L }); $('lvlFace').textContent = tr.face;
     $('lvlInfo').textContent = `${tr.name} · ${levelLength(L)} m`;
@@ -1136,16 +1137,17 @@ function pickLevel(n) {
   n = Math.max(1, Math.min(save.level, n)); if (n === save.sel) return; AU.sfx.click(); save.sel = n; persist(); setupLevel(n); renderMenu();
 }
 // byt värld: 1 Tomteland, 2 Norrskensglaciären, 3 Pepparkaksbergen (låst: rutan som säger hur den öppnas)
-const WSEEN = { 2: 'glaciar_sedd', 3: 'pepparkaka_sedd' };
+const WSEEN = { 2: 'glaciar_sedd', 3: 'pepparkaka_sedd', 4: 'fjall_sedd' };
 function markSeen(w) { if (w > 1 && wOpen(w) && !wsave(w).seen) { wsave(w).seen = true; persist(); st8(WSEEN[w]); } }
 function nextWorld() {
   const w = curW();
-  if (w === 1) return w3Open() && !save.w3.seen ? 3 : 2;
+  if (w === 1) return w4Open() && !save.w4.seen ? 4 : w3Open() && !save.w3.seen ? 3 : 2;
   if (w === 2) return w3Open() ? 3 : 1;
+  if (w === 3) return w4Open() ? 4 : 1;
   return 1;
 }
 function setWorld(w) {
-  if (w > 1 && !wOpen(w)) { openPanel(w === 3 ? 'candy' : 'aurora'); return; }
+  if (w > 1 && !wOpen(w)) { openPanel(w === 4 ? 'fjall' : w === 3 ? 'candy' : 'aurora'); return; }
   if (curW() === w) return;
   save.world = w; markSeen(w);
   persist(); AU.sfx.click(); if (w > 1) AU.sfx.unlock?.(); setupSel(); renderMenu();
@@ -1176,7 +1178,7 @@ let mapW = 1;
 // from: varifrån rutan öppnades (mätningen av butiken: meny, mynt, lapp, tomte, resultat, erbjudande …)
 function openPanel(name, from = '') {
   $('toast').hidden = true; clearTimeout(toastT);                  // m4: myntlappen ligger inte kvar över rutan
-  if (name === 'aurora') { name = 'map'; mapW = 2; } else if (name === 'candy') { name = 'map'; mapW = 3; } else if (name === 'map') mapW = curW();
+  if (name === 'aurora') { name = 'map'; mapW = 2; } else if (name === 'candy') { name = 'map'; mapW = 3; } else if (name === 'fjall') { name = 'map'; mapW = 4; } else if (name === 'map') mapW = curW();
   if (name === 'map') markSeen(mapW);
   if (name === 'shop' && panel !== 'shop') { st8('butik_oppnad'); st8('butik_fran:' + (from || 'annat')); }
   if (name === 'map' && mapW > 1 && !wOpen(mapW) && showProduct(WORLD[mapW].buy)) st8('erbjudande_visat:' + WORLD[mapW].buy);
@@ -1215,7 +1217,7 @@ const PANELS = {
     title: () => t('tabMap'),
     html() {
       const tab = (w) => `<button data-w="${w}" class="${mapW === w ? 'on' : ''}">${w === 1 ? '🎄' : wOpen(w) ? WORLD[w].icon : '🔒'} ${t(`w${w}${w === 1 ? 'Name' : 'Short'}`)}${w > 1 && wOpen(w) && !wsave(w).seen ? ` <i class="newtag">${t('newTag')}</i>` : ''}</button>`;
-      const tabs = `<div class="wtabs">${tab(1)}${tab(2)}${tab(3)}</div>`;
+      const tabs = `<div class="wtabs">${tab(1)}${tab(2)}${tab(3)}${tab(4)}</div>`;
       if (mapW > 1) return tabs + wMapHtml(mapW);
       const max = Math.max(save.level + 4, 12); let out = tabs + '<div class="map">', lastTier = '';
       for (let n = 1; n <= max; n++) {
@@ -1245,15 +1247,15 @@ const PANELS = {
     title: () => t('tabSantas'),
     html() {
       return '<div class="santas">' + MD.SUITS.map((s, i) => {
-        const open = suitOpen(i), lock = i === GOLD ? t('goldHow') : i === POLAR ? t('polarHow') : i === SUGAR ? t('sugarHow') : SUIT_W2[i] ? t('suitW2', { n: SUIT_W2[i] }) : SUIT_W3[i] ? t('suitW3', { n: SUIT_W3[i] }) : t('levelN', { n: UNLOCKS[i] });
-        return `<button class="santa ${i === save.suit ? 'sel' : ''} ${open ? '' : 'locked'}" data-i="${i}">${i === GOLD || i === POLAR || i === SUGAR ? `<span class="tag">${t('exclusive')}</span>` : ''}<span class="av" style="--c:${hex(s.coat)};--t:${hex(s.trim)}"></span><b>${t('suits')[i]}</b><small>${i === save.suit ? '✓ ' + t('chosen') : open ? '' : '🔒 ' + lock}</small></button>`;
+        const open = suitOpen(i), lock = i === GOLD ? t('goldHow') : i === POLAR ? t('polarHow') : i === SUGAR ? t('sugarHow') : i === CHAMP ? t('champHow') : SUIT_W4[i] ? t('suitW4', { n: SUIT_W4[i] }) : SUIT_W2[i] ? t('suitW2', { n: SUIT_W2[i] }) : SUIT_W3[i] ? t('suitW3', { n: SUIT_W3[i] }) : t('levelN', { n: UNLOCKS[i] });
+        return `<button class="santa ${i === save.suit ? 'sel' : ''} ${open ? '' : 'locked'}" data-i="${i}">${i === GOLD || i === POLAR || i === SUGAR || i === CHAMP ? `<span class="tag">${t('exclusive')}</span>` : ''}<span class="av" style="--c:${hex(s.coat)};--t:${hex(s.trim)}"></span><b>${t('suits')[i]}</b><small>${i === save.suit ? '✓ ' + t('chosen') : open ? '' : '🔒 ' + lock}</small></button>`;
       }).join('') + `</div>${save.kop.allsuits ? '' : `<div class="perk"><span class="ic">🎨</span><span><b>${t('pAllsuits')}</b><small>${t('pAllsuitsD')}</small></span>${priceBtn('allsuits')}</div>`}` +
         `<h3>🛷 ${t('sledsH')}</h3><div class="sledlist">${SLEDS.map((x, i) => `<div class="${i === mySled() ? 'on' : i > mySled() ? 'lock' : ''}">${i === mySled() ? '✓ ' : i > mySled() ? '🔒 ' : ''}${sledLabel(i)}<small>${t('sled')} ${t('sledLvl', { n: x.at + 1 })}</small></div>`).join('')}</div>`;
     },
     bind(b) {
       on(b, '.santa', (el) => {
         const i = +el.dataset.i;
-        if (!suitOpen(i)) { AU.sfx.no(); el.classList.add('shake'); if (i === GOLD || i === POLAR || i === SUGAR) { openPanel('shop', 'tomte'); } else toast(SUIT_W2[i] ? `🎅 ${t('suits')[i]}: ${t('suitW2', { n: SUIT_W2[i] })}` : SUIT_W3[i] ? `🎅 ${t('suits')[i]}: ${t('suitW3', { n: SUIT_W3[i] })}` : t('unlockAt', { suit: t('suits')[i], n: UNLOCKS[i] })); return; }
+        if (!suitOpen(i)) { AU.sfx.no(); el.classList.add('shake'); if (i === GOLD || i === POLAR || i === SUGAR || i === CHAMP) { openPanel('shop', 'tomte'); } else toast(SUIT_W4[i] ? `🎅 ${t('suits')[i]}: ${t('suitW4', { n: SUIT_W4[i] })}` : SUIT_W2[i] ? `🎅 ${t('suits')[i]}: ${t('suitW2', { n: SUIT_W2[i] })}` : SUIT_W3[i] ? `🎅 ${t('suits')[i]}: ${t('suitW3', { n: SUIT_W3[i] })}` : t('unlockAt', { suit: t('suits')[i], n: UNLOCKS[i] })); return; }
         AU.sfx.buy(); save.suit = i; persist(); setupSel(); renderPanel();
       });
       bindBuy(b);
@@ -1271,18 +1273,18 @@ const PANELS = {
       const perk = (k, nm, d, cls = '') => `<div class="perk ${cls}"><span class="ic">${P[k].icon}</span><span><b>${t(nm)}</b><small>${t(d, { c: fmt(P[k].coins || 0) })}</small></span>${priceBtn(k)}</div>`;
       if (!save.kop.starter) h += offerOn() ? offerHtml('butik') : `<div class="offer"><span class="ribbon-mini">${t('bestDeal')}</span><span class="big">🎅</span><span><b>${t('pStarter')}</b><p>${t('pStarterD', { c: fmt(P.starter.coins) })}</p>${priceBtn('starter')}</span></div>`;
       if (!save.kop.double) h += `<div class="perk dbl"><span class="ic">×2</span><span><b>${t('pDouble')}</b><small>${t('pDoubleD')}</small></span>${priceBtn('double')}</div>`;
-      const worlds = [['aurora', 'pAurora', 'pAuroraD', 'aurora'], ['candy', 'pCandy', 'pCandyD', 'candy']].filter(([k]) => showProduct(k) && !save.kop[k]);
+      const worlds = [['aurora', 'pAurora', 'pAuroraD', 'aurora'], ['candy', 'pCandy', 'pCandyD', 'candy'], ['fjall', 'pFjall', 'pFjallD', 'fjall']].filter(([k]) => showProduct(k) && !save.kop[k]);
       if (worlds.length) h += `<h3>🌍 ${t('worldsH')}</h3>` + worlds.map(([k, nm, d, cls]) => perk(k, nm, d, cls)).join('');
       h += `<h3>${t('coinsH')}</h3><div class="packs">` + ['coins1', 'coins2', 'coins3', 'coins4'].filter((k) => showProduct(k)).map((k) =>
         `<div class="pack">${P[k].tag ? `<span class="ribbon-mini">${t(P[k].tag)}</span>` : ''}<span class="ic">${P[k].icon}</span><b><i class="coin"></i> ${fmt(P[k].coins)}</b>${priceBtn(k)}</div>`).join('') + '</div>';
       const more = [['sweetkit', 'pSweet', 'pSweetD', 'candy'], ['frostkit', 'pFrost', 'pFrostD', 'aurora'], ['explorer', 'pExplorer', 'pExplorerD', '']].filter(([k]) => showProduct(k));
       // p4 Tomtepasset: guldstegen under säsongen (knappen öppnar passet)
-      { const ps = PS.passState(); if (ps && !ps.gold && showProduct(ps.S.kop)) h += `<h3>🎅 ${t('passT')}</h3><div class="perk pass"><span class="ic">🎅</span><span><b>${t('passGold')}</b><small>${t('passGoldD', { c: fmt(PS.paidCoins()) })}</small></span><button class="btn gold small" id="toPass">${t('passShow')}</button></div>`; }
+      { const ps = PS.passState(); if (ps && !ps.gold && showProduct(ps.S.kop)) h += `<h3>🎅 ${t('passT')}</h3><div class="perk pass"><span class="ic">🎅</span><span><b>${t('passGold')}</b><small>${t('passGoldD', { c: fmt(PS.paidCoins()), tr: t('tr')[ps.S.trail], sled: t(SKINS[ps.S.skin].tk) })}</small></span><button class="btn gold small" id="toPass">${t('passShow')}</button></div>`; }
       // p5 Slädutseenden: köp, och välj bland dem man har
       const skins = Object.keys(SKINS).filter((s) => SKINS[s].pass ? skinOwned(s) : showProduct('skin' + s));
       if (skins.length) {
         h += `<h3>🛷 ${t('skinsH')}</h3>` + skins.map((s) => { const k = 'skin' + s, own = skinOwned(s), on = own && save.skin === s;
-          return `<div class="perk skin ${on ? 'on' : ''}"><span class="ic">${SKINS[s].icon}</span><span><b>${SKINS[s].pass ? t('passSled') : t('skinN')[s]}</b><small>${SKINS[s].pass ? t('passSledD') : t('skinD')[s]}</small></span>${own ? `<button class="btn ${on ? 'gold' : 'blue'} small" data-skin="${on ? '' : s}">${on ? '✓ ' + t('skinOn') : t('skinUse')}</button>` : priceBtn(k)}</div>`; }).join('');
+          return `<div class="perk skin ${on ? 'on' : ''}"><span class="ic">${SKINS[s].icon}</span><span><b>${SKINS[s].pass ? t(SKINS[s].tk) : t('skinN')[s]}</b><small>${SKINS[s].pass ? t('passSledD') : t('skinD')[s]}</small></span>${own ? `<button class="btn ${on ? 'gold' : 'blue'} small" data-skin="${on ? '' : s}">${on ? '✓ ' + t('skinOn') : t('skinUse')}</button>` : priceBtn(k)}</div>`; }).join('');
       }
       h += `<h3>${t('foreverH')}</h3>` + more.map(([k, nm, d, cls]) => perk(k, nm, d, cls)).join('') + perk('allsuits', 'pAllsuits', 'pAllsuitsD');
       if (save.kop.double) h += `<div class="perk dbl"><span class="ic">×2</span><span><b>${t('pDouble')}</b><small>${t('pDoubleD')}</small></span>${priceBtn('double')}</div>`;
@@ -1430,7 +1432,7 @@ const PANELS = {
         return `<button class="rcard mode ${lk ? 'locked' : ''}" data-mode="${id}"><span class="rav" style="--c:#d6ebff">${icon}</span><span class="grow"><b>${name}</b><small>${lk ? t('lavLock', { n: from }) : desc}</small>${lk ? '' : `<small class="mst">${status}</small>`}</span><span class="st">${lk ? '🔒' : ready ? '<b class="mdot">!</b>' : '›'}</span></button>`; };
       const L = save.level >= LIGA_FROM ? ligaTick() : null, lr = L ? LG.rankOf(LG.group(L, ligaName())) : 0;
       const ps = PS.passState();
-      return `<div class="rivals">${ps ? card('pass', '🎅', t('passT'), t('modePassD'), 1, `${t('passLv', { l: ps.lv, n: PS.TIERS })} · ${t('passLeft', { d: ps.left })}`, ps.ready > 0) : ''}${card('liga', L ? LG.DIV_ICON[L.div] : '🏆', t('ligaT'), t('modeLigaD'), LIGA_FROM, L ? `${t('ligaDivs')[L.div]} · ${t('ligaRank', { r: lr, n: LG.SIZE })} · ${ligaLeft()}` : '', ligaUnseen())}
+      return `<div class="rivals">${ps ? card('pass', ps.S.icon, t('passT'), t('modePassD'), 1, `${t('passLv', { l: ps.lv, n: PS.TIERS })} · ${t('passLeft', { d: ps.left })}`, ps.ready > 0) : ''}${card('liga', L ? LG.DIV_ICON[L.div] : '🏆', t('ligaT'), t('modeLigaD'), LIGA_FROM, L ? `${t('ligaDivs')[L.div]} · ${t('ligaRank', { r: lr, n: LG.SIZE })} · ${ligaLeft()}` : '', ligaUnseen())}
         ${card('downhill', '⛷️', t('dhT'), t('modeDhD'), DH_FROM, d.best ? t('dhBest', { t: d.best.toFixed(1) + ' s' }) + (d.medal ? ' ' + ['', '🥉', '🥈', '🥇'][d.medal] : '') : t('dhNone'), !d.runs)}
         ${card('lavin', '🏔️', t('lavT'), t('modeLavD'), LAV_FROM, l.best ? t('lavBest', { m: fmt(l.best) }) : t('lavNone'), !l.runs)}
         ${card('jr', '🎁', t('jrT'), t('modeJrD'), JR_FROM, j.runs ? t('jrBestN', { n: j.best }) : t('jrNone'), !j.runs)}
@@ -1444,18 +1446,18 @@ const PANELS = {
     html() {
       const ps = PS.passState();
       if (!ps) return `<div class="dhbox"><div class="big">🎅</div><p>${t('passOff')}</p></div><button class="btn blue" id="passOk">${t('ok')}</button>`;
-      const lbl = (r) => r.c ? `<i class="coin"></i> ${fmt(r.c)}` : r.b ? `${(r.b === 'all' ? Object.keys(BOOSTS) : [r.b]).map((k) => BOOSTS[k].icon).join('')} ×${r.n}` : r.tr !== undefined ? `✨ ${t('passTrail')}` : r.skin ? `${SKINS[r.skin].icon} ${t('passSled')}` : '';
+      const lbl = (r) => r.c ? `<i class="coin"></i> ${fmt(r.c)}` : r.b ? `${(r.b === 'all' ? Object.keys(BOOSTS) : [r.b]).map((k) => BOOSTS[k].icon).join('')} ×${r.n}` : r.tr !== undefined ? `✨ ${t('tr')[TRAILS[r.tr].id]}` : r.skin ? `${SKINS[r.skin].icon} ${t(SKINS[r.skin].tk)}` : '';
       const big = (r) => r.tr !== undefined || r.skin || r.c >= 5000;
-      let h = `<div class="passhead"><span class="pic">🎅</span><span class="grow"><b>${t('passLv', { l: ps.lv, n: PS.TIERS })}</b><span class="pbar"><i style="width:${Math.round(ps.into / PS.STEP * 100)}%"></i></span><small>${ps.lv >= PS.TIERS ? t('passMax') : t('passNext', { p: PS.STEP - ps.into })} · ${t('passLeft', { d: ps.left })}</small></span></div>`;
+      let h = `<div class="passhead"><span class="pic">${ps.S.icon}</span><span class="grow"><b>${t('passLv', { l: ps.lv, n: PS.TIERS })}</b><span class="pbar"><i style="width:${Math.round(ps.into / PS.STEP * 100)}%"></i></span><small>${ps.lv >= PS.TIERS ? t('passMax') : t('passNext', { p: PS.STEP - ps.into })} · ${t('passLeft', { d: ps.left })}</small></span></div>`;
       if (ps.ready) h += `<button class="btn green" id="passClaim">${t('passClaim', { n: ps.ready })}</button>`;
-      if (!ps.gold) h += showProduct(ps.S.kop) ? `<div class="perk pass gold"><span class="ic">👑</span><span><b>${t('passGold')}</b><small>${t('passGoldD', { c: fmt(PS.paidCoins()) })}</small></span>${priceBtn(ps.S.kop)}</div>` : `<p class="passown">👑 ${t('passGoldSoon')}</p>`;
+      if (!ps.gold) h += showProduct(ps.S.kop) ? `<div class="perk pass gold"><span class="ic">👑</span><span><b>${t('passGold')}</b><small>${t('passGoldD', { c: fmt(PS.paidCoins()), tr: t('tr')[ps.S.trail], sled: t(SKINS[ps.S.skin].tk) })}</small></span>${priceBtn(ps.S.kop)}</div>` : `<p class="passown">👑 ${t('passGoldSoon')}</p>`;
       else h += `<p class="passown">👑 ${t('passGoldOwn')}</p>`;
       h += `<div class="ptiers"><div class="prow phead"><b></b><span>${t('passFree')}</span><span>👑 ${t('passGoldCol')}</span></div>`;
       for (let i = 1; i <= PS.TIERS; i++) {
-        const f = PS.free(i), g = PS.paid(i), on = i <= ps.lv, gf = ps.got.includes(i), gg = ps.gotP.includes(i);
+        const f = PS.free(i), g = PS.paid(i, ps.S), on = i <= ps.lv, gf = ps.got.includes(i), gg = ps.gotP.includes(i);
         h += `<div class="prow ${on ? 'on' : ''} ${i === ps.lv + 1 ? 'next' : ''}"><b>${i}</b><span class="${gf ? 'got' : ''} ${big(f) ? 'big' : ''}">${gf ? '✓ ' : ''}${lbl(f)}</span><span class="${ps.gold ? '' : 'lock'} ${gg ? 'got' : ''} ${big(g) ? 'big' : ''}">${gg ? '✓ ' : ps.gold ? '' : '🔒 '}${lbl(g)}</span></div>`;
       }
-      return h + `</div><p class="passd">${t('passD')}</p>`;
+      return h + `</div><p class="passd">${t('passD', { end: new Date(ps.S.to + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }) })}</p>`;
     },
     bind(b) {
       const o = b.querySelector('#passOk'); if (o) o.onclick = closePanel;
@@ -1608,7 +1610,7 @@ const PANELS = {
     html() {
       const s = eventState(); if (!s) return `<p style="text-align:center">${t('evD')}</p><button class="btn blue" id="evOk">${t('ok')}</button>`;
       const task = t('evk')[s.task.k].replace('{n}', s.task.n), tk = s.ev.tk;
-      return `<div class="dhbox evbox ${s.ev.w === 3 ? 'ev3' : ''}"><div class="big">${s.ev.icon}</div><p>${t(tk + 'D')}</p><p><b>${t('evDay', { d: s.day })}</b></p></div>
+      return `<div class="dhbox evbox ${s.ev.w === 3 ? 'ev3' : s.ev.w === 4 ? 'ev4' : ''}"><div class="big">${s.ev.icon}</div><p>${t(tk + 'D')}</p><p><b>${t('evDay', { d: s.day })}</b></p></div>
         <div class="box"><h3>🎁 ${t('dailyT')}</h3>${s.gift ? `<button class="btn green" id="evGift">${t('evGift', { c: fmt(eventGiftC()) })}</button>` : `<p>${t('evGiftDone')}</p>`}</div>
         <div class="box"><h3>🎯 ${t('evTaskH')}</h3><p><b>${task}</b> · ${s.p}/${s.task.n}</p><span class="mbar"><i style="width:${Math.min(100, s.p / s.task.n * 100)}%"></i></span>
         ${s.done && !s.claimed ? `<button class="btn green" id="evTask">${t('evClaim', { c: fmt(EVENT_TASK_C) })}</button>` : s.claimed ? `<p>${t('evClaimed')}</p>` : `<button class="btn blue" id="evGo">${t('playBtn')}</button>`}</div>`;
@@ -1618,7 +1620,7 @@ const PANELS = {
       if (q('#evOk')) q('#evOk').onclick = closePanel;
       if (q('#evGift')) q('#evGift').onclick = () => { const c = eventClaimGift(); if (c) { AU.sfx.gold(); toast(`+${fmt(c)} ${t('coins')}`); st8('handelse_gava'); } renderPanel(); renderMenu(); };
       if (q('#evTask')) q('#evTask').onclick = () => { const c = eventClaimTask(); if (c) { AU.sfx.gold(); toast(`+${fmt(c)} ${t('coins')}`); st8('handelse_uppdrag'); } renderPanel(); renderMenu(); };
-      if (q('#evGo')) q('#evGo').onclick = () => { const s = eventState(), w = s?.task.k === 'w2race' ? 2 : s?.task.k === 'w3race' ? 3 : 0; if (w && wOpen(w) && curW() !== w) { save.world = w; persist(); setupSel(); } closePanel(); startSolo(); };
+      if (q('#evGo')) q('#evGo').onclick = () => { const s = eventState(), w = s?.task.k === 'w2race' ? 2 : s?.task.k === 'w3race' ? 3 : s?.task.k === 'w4race' ? 4 : 0; if (w && wOpen(w) && curW() !== w) { save.world = w; persist(); setupSel(); } closePanel(); startSolo(); };
     },
   },
   settings: {
@@ -1695,15 +1697,15 @@ const MORE = [
 
 // en extra världs karta (2 Norrskensglaciären, 3 Pepparkaksbergen): 15 banor, samlingen och dräkterna – eller hur den öppnas
 function wMapHtml(w) {
-  const W = wsave(w), Wd = WORLD[w], h3 = w === 3, buyK = Wd.buy;
+  const W = wsave(w), Wd = WORLD[w], h3 = w === 3, h4 = w === 4, buyK = Wd.buy;
   if (!wOpen(w)) {
-    // glaciären: bana 5 i Tomteland; pepparkaksbergen: glaciärbana 5 (eller bana 15 i Tomteland)
-    const prog = h3 ? `${t('w2Level', { n: Math.min(save.w2.level - 1, 5) })} / 5` : `${t('level', { n: Math.min(save.level, W2_OPEN - 1) })} / ${W2_OPEN - 1}`;
-    const [nm, d] = h3 ? ['pCandy', 'pCandyD'] : ['pAurora', 'pAuroraD'];
+    // glaciären: bana 5 i Tomteland; pepparkaksbergen: glaciärbana 5 (eller bana 15 i Tomteland); fjällvärlden: pepparkaksbana 5 (eller bana 20)
+    const prog = h4 ? `${t('w3Level', { n: Math.min(save.w3.level - 1, 5) })} / 5` : h3 ? `${t('w2Level', { n: Math.min(save.w2.level - 1, 5) })} / 5` : `${t('level', { n: Math.min(save.level, W2_OPEN - 1) })} / ${W2_OPEN - 1}`;
+    const [nm, d] = h4 ? ['pFjall', 'pFjallD'] : h3 ? ['pCandy', 'pCandyD'] : ['pAurora', 'pAuroraD'];
     return `<div class="dhbox w${w}lock"><div class="big">${Wd.icon}🔒</div><p>${t(`w${w}Lock`)}</p><p><b>${prog}</b></p></div>` +
-      (showProduct(buyK) ? `<div class="perk ${h3 ? 'candy' : 'aurora'}"><span class="ic">${Wd.icon}</span><span><b>${t(nm)}</b><small>${t(d, { c: fmt(PRODUCTS[buyK].coins) })}</small></span>${priceBtn(buyK)}</div>` : '');
+      (showProduct(buyK) ? `<div class="perk ${h4 ? 'fjall' : h3 ? 'candy' : 'aurora'}"><span class="ic">${Wd.icon}</span><span><b>${t(nm)}</b><small>${t(d, { c: fmt(PRODUCTS[buyK].coins) })}</small></span>${priceBtn(buyK)}</div>` : '');
   }
-  let out = `<div class="map w${w}map"><div class="tierh">${Wd.icon} ${t(`w${w}Name`)} · ${t(h3 ? 'heartsN' : 'orbsN', { n: W.orbs.length })}</div>`;
+  let out = `<div class="map w${w}map"><div class="tierh">${Wd.icon} ${t(`w${w}Name`)} · ${t(h4 ? 'medalsN' : h3 ? 'heartsN' : 'orbsN', { n: W.orbs.length })}</div>`;
   for (let n = 1; n <= Wd.n; n++) {
     const locked = n > W.level, st = W.stars[n] || 0, su = Object.entries(Wd.suits).find(([, lv]) => lv === n);
     const dot = su && !save.kop.allsuits ? `<span class="unl" style="background:${hex(MD.SUITS[su[0]].coat)}">🎅</span>` : W.orbs.includes(n) ? `<span class="orb">${Wd.coll}</span>` : '';
@@ -2074,7 +2076,7 @@ function frame(now) {
 // ---------- texter i HTML ----------
 document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
 document.documentElement.lang = LANG;
-save.sel = Math.min(save.sel, save.level); save.w2.sel = Math.max(1, Math.min(save.w2.sel, save.w2.level)); save.w3.sel = Math.max(1, Math.min(save.w3.sel, save.w3.level)); setupSel(); G.mode = 'menu'; showMenu(true);
+save.sel = Math.min(save.sel, save.level); save.w2.sel = Math.max(1, Math.min(save.w2.sel, save.w2.level)); save.w3.sel = Math.max(1, Math.min(save.w3.sel, save.w3.level)); save.w4.sel = Math.max(1, Math.min(save.w4.sel, save.w4.level)); setupSel(); G.mode = 'menu'; showMenu(true);
 requestAnimationFrame(frame);
 
 // ---------- appen: köp, notiser, vänner, länkar ----------
@@ -2087,6 +2089,7 @@ function openFromNotice(d = {}) {
   else if (d.open === 'friends') openPanel('friends');
   else if (d.open === 'aurora') openPanel('aurora');
   else if (d.open === 'candy') openPanel('candy');
+  else if (d.open === 'fjall') openPanel('fjall');
   else if (d.open === 'downhill') openPanel('downhill');
   else if (d.open === 'lavin') openPanel('lavin');
   else if (d.open === 'jr') openPanel('jr');
@@ -2117,7 +2120,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 function openLink(o) {
   o = String(o || '').toLowerCase();
   if (o === 'event') { const es = eventState(); if (es) return openFromNotice({ open: 'event' }); return openFromNotice({ open: w3Open() || !w2Open() ? 'candy' : 'aurora' }); }
-  if (o === 'aurora' || o === 'candy' || o === 'daily' || o === 'friends') openFromNotice({ open: o });
+  if (o === 'aurora' || o === 'candy' || o === 'fjall' || o === 'daily' || o === 'friends') openFromNotice({ open: o });
 }
 function linkTarget(url) {
   try { const u = new URL(url); return u.searchParams.get('open') || (u.host || '') || u.pathname.replace(/^\/+|\/+$/g, ''); } catch { return ''; }

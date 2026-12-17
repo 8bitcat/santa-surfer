@@ -621,3 +621,12 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .prow.next > b { color: var(--gold-d); }
 .prow.on > b { color: var(--green-d); }
 .prow.phead > span { background: none; box-shadow: none; color: var(--ink2); font-weight: 700; justify-content: center; min-height: 0; padding: 0; }
+/* s5 Fjällvärlden */
+#menu.w4 .lvlribbon { background: linear-gradient(#3d8ff0, #1748a8); color: #fff; border-color: #ffd34a; }
+#menu.w4 .lvlribbon small { color: #e3f0ff; }
+#menu.w4 .lvlbar .arrow { color: #123d7a; }
+.w4map .node:not(.locked):not(.cur) { background: linear-gradient(#5fb0ff, #1f5fd1); color: #fff; border-color: #ffd34a; box-shadow: 0 4px 0 #123d7a; }
+.w4map .node:not(.locked):not(.cur) small { color: rgba(255,255,255,.35); }
+.w4lock .big, .evbox.ev4 .big { filter: drop-shadow(0 0 10px rgba(255,211,74,.7)); }
+.perk.fjall { border-color: #5fb0ff; background: linear-gradient(90deg, #eef6ff, #fff8dc); }
+.wtabs button { font-size: 13px; }
