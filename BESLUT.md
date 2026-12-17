@@ -141,6 +141,27 @@
 - **Ändrad ordning (rekommenderat val, 18 dec):** s5 Vinterspelen (ny värld och sportlovshändelse), p4 Tomtepasset och
   p5 slädar att köpa kräver nytt bygge och nya köp. De samlas därför i bygge 1.3 efter självuppdateringarna (s8 Trick,
   s9 Dela hoppet). 1.3 skickas in när 1.2 inte längre ligger i granskning.
+- **Omgång 7: p5 Slädutseenden och p4 Tomtepasset som självuppdatering 0.13.0 (17 dec), köpen i App Store Connect.**
+  - **Slädutseenden** (p5): Neonsläde $0.99, Polkagrissläde $0.99 och Regnbågssläde $1.99 (`skinneon`, `skincane`,
+    `skinrainbow`). Priserna är rekommenderat val på spelets befintliga trappa. Utseendet målar om den släde man har,
+    på alla tio slädnivåer, och bara den egna släden (rivalerna och figurerna påverkas inte). Butiken har en ny del,
+    «🛷 Slädutseenden», med «Använd» och «✓ Används». Ett tryck på «Används» tar av utseendet.
+  - **Tomtepasset** (p4), säsong 1, 18 dec–31 jan:
+    - 25 nivåer à 200 poäng. Poängen räknas som i Veckoligan (mål 20, placering, volter, lägen), ungefär 110 lopp till nivå 25.
+    - Gratisstegen ger mynt och kraftsaker (14 000 mynt totalt).
+    - Guldstegen (`pass1`, $4.99, rekommenderat val på trappan) ger glitterspåret Tomteglitter direkt, Stjärnsläden
+      (guld med gnistor) på nivå 15, kraftsaker och 34 460 mynt. Köper man sent får man allt man redan nått.
+    - Det man inte hämtat läggs in av sig själv när säsongen är slut.
+    - Kortet ligger först i Lägen, med en prick när något finns att hämta. Butiken har raden «Tomtepasset – Visa».
+  - **Gratisstegen går ut nu som självuppdatering**, så den är igång när säsongen börjar 18 dec. Köpen är
+    READY_TO_SUBMIT och följer med app 1.3. I app 1.2 och på webben syns de inte, eftersom köp utan pris i App Store
+    döljs. Passet visar i stället «Guldstegen går snart att låsa upp i appen».
+  - Att göra efter säsongen: ta bort `pass1` från försäljning efter 31 jan. Säsong 2 (Vinterspelen) får ett nytt köp, `pass2`.
+  - Prov:
+    - nya `tools/skin-test.mjs` 12/12 och `tools/pass-test.mjs` 21/21 (sv 390 och en 430)
+    - rapport-test 55/55, batch2 14/14, guide grönt, liga 18/18, trick 15/15, jr 13/13, lavin 15/15, stall 17/17,
+      hopp 9/9 och ghost 5/5
+    - granskningsbilderna `app/store/iap/granskning-skin.jpg` och `granskning-pass.jpg` är uppladdade (COMPLETE)
 
 ## 2026-12-16 – UX-kontroll och försäljningsanalys (Kontrolltornet start-1797446202710, session santa-surfer-30)
 
