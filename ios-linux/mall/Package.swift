@@ -18,6 +18,8 @@ let package = Package(
         .package(name: "CapacitorPushNotifications", path: "plugins/push-notifications"),
         .package(name: "CapgoCapacitorUpdater", path: "plugins/capacitor-updater"),
         .package(name: "CapgoNativePurchases", path: "plugins/native-purchases"),
+        .package(name: "CapacitorShare", path: "plugins/share"),            // 1.3: dela hoppfilmen (s9)
+        .package(name: "CapacitorFilesystem", path: "plugins/filesystem"),
     ],
     targets: [
         .target(
@@ -31,6 +33,8 @@ let package = Package(
                 .product(name: "CapacitorPushNotifications", package: "CapacitorPushNotifications"),
                 .product(name: "CapgoCapacitorUpdater", package: "CapgoCapacitorUpdater"),
                 .product(name: "CapgoNativePurchases", package: "CapgoNativePurchases"),
+                .product(name: "CapacitorShare", package: "CapacitorShare"),
+                .product(name: "CapacitorFilesystem", package: "CapacitorFilesystem"),
             ]
         ),
     ]

@@ -2,6 +2,8 @@
 // himlen, snöberg och yrande snö – samma figur och färger som i spelet. Renderad med three.js i Playwright, gjord
 // till RGB med PIL (Apple nekar ikoner med alfakanal).
 //   node app/tools/ikon.mjs [--suit 0] [--vinkel 0.55] [--lutning -0.35]
+//   node app/tools/ikon.mjs --alt AppIcon-Fart --fart   andra ikonen (produktsidetestet p3): tomten i fart med fartstreck,
+//     bara AppIcon-Fart.appiconset skrivs (huvudikonen och startbilden rörs inte). Bygget: ALT_IKONER=AppIcon-Fart.
 //   - ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png   1024×1024 RGB
 //   - Splash.imageset/splash-2732x2732*.png                               himmelsblå startbild
 //   - app/out/ikon.png                                                    för granskning
@@ -15,7 +17,7 @@ import { fileURLToPath } from 'url';
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ROOT = path.resolve(APP, '..');
 const XC = path.join(APP, 'ios/App/App/Assets.xcassets'), OUT = path.join(APP, 'out');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : d; };
-const SUIT = +arg('suit', 0), VINKEL = +arg('vinkel', 0.55), LUT = +arg('lutning', -0.35);
+const SUIT = +arg('suit', 0), VINKEL = +arg('vinkel', 0.55), LUT = +arg('lutning', -0.35), ALT = arg('alt', ''), FART = process.argv.includes('--fart');
 fs.mkdirSync(OUT, { recursive: true });
 
 const SIDA = `<!doctype html><meta charset="utf-8">
@@ -29,6 +31,7 @@ const SIDA = `<!doctype html><meta charset="utf-8">
 <path d="M-40 1024 C 200 840, 520 760, 1080 700 L1080 1024Z" fill="#cfeaff"/>
 <path d="M-40 1024 C 260 880, 560 800, 1080 760" stroke="#9fd2fa" stroke-width="18" fill="none" opacity=".7"/>
 ${Array.from({ length: 70 }, (_, i) => { const r = (n) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); }; return `<circle cx="${(r(1) * 1024) | 0}" cy="${(r(2) * 700) | 0}" r="${(3 + r(3) * 7) | 0}" fill="#fff" opacity="${(0.55 + r(4) * 0.45).toFixed(2)}"/>`; }).join('')}
+${FART ? Array.from({ length: 9 }, (_, i) => `<path d="M${700 + (i % 4) * 30} ${250 + i * 62} L${990 - (i % 3) * 25} ${250 + i * 62 + 18}" stroke="#fff" stroke-width="${10 + (i % 3) * 4}" stroke-linecap="round" opacity="${0.55 + (i % 3) * 0.15}"/>`).join('') : ''}
 </svg><canvas id="c" width="1024" height="1024"></canvas></div>
 <script type="module">
 import * as THREE from 'three';
@@ -40,9 +43,9 @@ sc.add(new THREE.HemisphereLight(0xffffff, 0x9cc0e8, 1.7));
 const sol = new THREE.DirectionalLight(0xfffaf0, 2.6); sol.position.set(-5, 9, 7); sc.add(sol);
 const m = santa(SUITS[${SUIT}]); sc.add(m.root);
 m.root.rotation.y = Math.PI; m.pivot.rotation.x = ${LUT};
-for (const [i, a] of m.arms.entries()) a.rotation.z = (i ? 1 : -1) * 1.9;   // armarna i luften: hoppet
+for (const [i, a] of m.arms.entries()) a.rotation.z = (i ? 1 : -1) * (${FART} ? 0.5 : 1.9);   // armarna i luften: hoppet (i fart: bakåt)
 m.flame.visible = true; m.flame.scale.setScalar(1.3);
-m.hat.rotation.x = 0.45;
+m.hat.rotation.x = ${FART} ? 0.9 : 0.45; if (${FART}) { m.flame.scale.setScalar(2.2); m.root.rotation.z = -0.18; }
 const box = new THREE.Box3().setFromObject(m.root), mid = box.getCenter(new THREE.Vector3()), stor = box.getSize(new THREE.Vector3()).length();
 const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 200);
 const d = stor * 2.2, a = ${VINKEL};
@@ -81,7 +84,13 @@ from PIL import Image
 src, xc, out = sys.argv[1:4]
 im = Image.open(src).convert('RGB').resize((1024, 1024))
 im.save(out + '/ikon.png')
-if os.path.isdir(xc):
+alt = sys.argv[4] if len(sys.argv) > 4 else ''
+if alt:
+    d = xc + '/' + alt + '.appiconset'; os.makedirs(d, exist_ok=True)
+    im.save(d + '/AppIcon-512@2x.png', optimize=True); im.save(out + '/' + alt + '.png')
+    open(d + '/Contents.json', 'w').write('{"images":[{"filename":"AppIcon-512@2x.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}')
+    print('andra ikonen klar:', d)
+elif os.path.isdir(xc):
     im.save(xc + '/AppIcon.appiconset/AppIcon-512@2x.png', optimize=True)
     sp = Image.new('RGB', (2732, 2732), (159, 210, 250))
     for f in ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']:
@@ -90,5 +99,5 @@ if os.path.isdir(xc):
 else:
     print('bara app/out/ikon.png (iOS-projektet finns inte än)')
 `;
-execFileSync('python', ['-c', py, raw, XC, OUT], { stdio: 'inherit' });
+execFileSync('python', ['-c', py, raw, XC, OUT, ALT], { stdio: 'inherit' });
 console.log(`granska: ${path.join(OUT, 'ikon.png')}`);

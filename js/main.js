@@ -1043,6 +1043,15 @@ async function shareJump() {
   const c = CLIP.best; if (!c) return; st8('dela_hopp');
   const text = `${t('shareJumpText', { n: G.me.R.flips || c.flips || 5 })} ${FR.inviteLink?.() || WEB}`;
   const file = new File([c.blob], `santa-surfer.${c.mime.includes('mp4') ? 'mp4' : 'webm'}`, { type: c.mime });
+  // app 1.3: filen skrivs till appens cache (@capacitor/filesystem) och delas med iOS delningsruta (@capacitor/share)
+  const P = IS_APP ? window.Capacitor?.Plugins : null;
+  if (P?.Share && P?.Filesystem) {
+    try {
+      const b64 = await new Promise((ok, fel) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = fel; r.readAsDataURL(c.blob); });
+      const { uri } = await P.Filesystem.writeFile({ path: file.name, data: b64, directory: 'CACHE' });
+      await P.Share.share({ title: 'Santa Surfer', text, files: [uri] }); st8('dela_hopp_film'); return;
+    } catch (e) { if (/abort|cancel/i.test(String(e?.message || e?.code || e))) { st8('dela_hopp_avbruten'); return; } }
+  }
   try {
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text, title: 'Santa Surfer' }); st8('dela_hopp_film'); return; }
   } catch (e) { if (/abort|cancel/i.test(String(e?.name || e?.message))) { st8('dela_hopp_avbruten'); return; } }
@@ -2094,7 +2103,7 @@ function openFromNotice(d = {}) {
   else if (d.open === 'lavin') openPanel('lavin');
   else if (d.open === 'jr') openPanel('jr');
   else if (d.open === 'spok' && d.bana) {                          // s2: «X slog din tid på bana 7» – banan väljs, KÖR! tar revansch
-    const m = String(d.bana).match(/^t(\d+)$/), w = String(d.bana).match(/^w([23]):(\d+)$/);
+    const m = String(d.bana).match(/^t(\d+)$/), w = String(d.bana).match(/^w([234]):(\d+)$/);
     if (m && +m[1] <= save.level) { save.sel = +m[1]; save.world = 1; persist(); toMenu(+m[1]); }
     else if (w && wsave(+w[1]).level >= +w[2]) { const W = wsave(+w[1]); W.sel = +w[2]; save.world = +w[1]; persist(); toMenu(); }
   }
