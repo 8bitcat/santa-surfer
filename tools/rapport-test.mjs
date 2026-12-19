@@ -16,7 +16,7 @@ const SAVE = who === 'ny' ? {} : { level: 7, sel: 7, coins: 2400, up: { hill: 5,
 await p.addInitScript((s) => {
   localStorage.setItem('santasurfer.save', JSON.stringify(s));
   window.__h = [];
-  let real; Object.defineProperty(window, 'stats8', { configurable: true, get: () => real, set: (v) => { real = { ...v, h: (n) => window.__h.push(n) }; } });
+  let real; Object.defineProperty(window, 'stats8', { configurable: true, get: () => real, set: (v) => { const P = (n) => window.__h.push(n), S = (x) => String(x || '').split('.').pop(); real = { ...v, h: P, butik: () => P('butik_oppnad'), kopStart: (k) => P('kop_start:' + S(k)), kop: (k) => P('kop:' + S(k)), kopAvbrutet: (k) => P('kop_avbrutet:' + S(k)), kopFel: (k) => P('kop_fel:' + S(k)), kopVantar: (k) => P('kop_vantar:' + S(k)), aterstall: () => P('aterstall'), flerSpel: () => P('fler_spel_tryck'), betyg: (x) => P('betyg_' + (x === 'visad' ? 'fragad' : x)) }; } });
 }, SAVE);
 await p.goto(`http://localhost:8964/?lang=${lang}&testkop=1`);
 await p.waitForSelector('#menu:not([hidden]), #panel:not([hidden])', { timeout: 60000 });

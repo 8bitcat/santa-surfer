@@ -1,6 +1,6 @@
 {
-  "version": "0.14.0",
-  "title": "Fjällvärlden",
-  "zip": "app-paket/santasurfer-0.14.0.zip",
-  "sha256": "edc1cef9bedd184739f5f859cd52d2178abcac7152785562669506ae99ca3143"
+  "version": "0.14.1",
+  "title": "Köp- och felmätning",
+  "zip": "app-paket/santasurfer-0.14.1.zip",
+  "sha256": "ee20f7f92e4ceac11a87a4e30a6f081de3cbba6af632ab2d6f95e4af9303bcd9"
 }

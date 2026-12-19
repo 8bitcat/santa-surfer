@@ -34,6 +34,13 @@ startaAppuppdatering();                                        // tidigt: Capgo 
 // anonym statistik (stats.8bitcat.io, js/stats8.js): befintlig = har åkt innan statistiken fanns, forsta = första speldagen
 window.stats8?.start('santa-surfer', { version: VERSION, befintlig: save.races > 0, forsta: save.firstDay });
 const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
+// köpplatserna (stats8 version 2): butik_oppnad med varifrån spelaren möter ett köp (meny, mynt, lapp, tomte, resultat,
+// verkstan, resultat_startpaket, efter_vinst, karta_aurora, pass, tomtar …). Köpen som trycks där får samma plats.
+const butik8 = (plats) => { try { window.stats8?.butik(plats); } catch { /* ingen statistik */ } };
+// var spelaren ser startpaketet (butiken, butiken med nedräkning, resultatet, nedräkningen på Butik-knappen i menyn)
+let butikSedd = null, offerTagSedd = false;                       // rutan som redan räknats som köpplats, nedräkningen i menyn
+const BUTIK8 = { santas: 'tomtar', workshop: 'verkstan', event: 'handelse', modes: 'lagen' };
+const startpaket8 = (plats) => { try { window.stats8?.h('startpaket_visat', { sku: 'io.eightbitcat.santasurfer.starter', plats }); } catch { /* ingen statistik */ } };
 const $ = (id) => document.getElementById(id);
 const IS_APP = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
 const TIERS = [[1, '🙂', 'Mjuk start', 'Easy start'], [3, '😀', 'Pudersnö', 'Powder snow'], [5, '😮', 'Isiga backar', 'Icy slopes'], [7, '😬', 'Stupen', 'The drops'],
@@ -671,7 +678,8 @@ function endRace() {
   if (happy === 'win' && save.wins === 1) FR.firstWin?.();          // värvningen: den som bjöd in får 500 mynt
   if (save.races === 1) st8('intro_klar');                          // första loppet åkt (styrtipset är avklarat)
   if (happy === 'win' && save.wins === 1) st8('forsta_vinst');
-  setTimeout(() => { if (save.races >= 1) askOnce(); if (happy) happyMoment(happy, save.days); }, 2600);
+  // betygsfrågan inte samtidigt som notisfrågan (som kommer efter första loppet): då väntar den till nästa glada ögonblick
+  setTimeout(() => { const notisNu = save.races >= 1 && !save.notisAsked && notifyApp(); if (save.races >= 1) askOnce(); if (happy && !notisNu) happyMoment(happy, save.days); }, 2600);
   G.results = { fin, place, n, earned, stars, msgs, offer: !G.online && maybeStartOffer(fin && place === 1 && n > 1) };
   if (G.online) G.online.send({ t: 'res', s: Math.round(R.s), ft: R.finishT || 0 });
   setTimeout(showResults, fin ? 1900 : 1100);
@@ -955,7 +963,7 @@ function offerHtml(where) {
   return `<div class="offer" data-where="${where}"><span class="ribbon-mini">${t('bestDeal')}</span><span class="big">🎅</span><span><i class="timer" data-timer>⏱ ${t('offerLeft', { t: hhmm(offerLeft()) })}</i><b>${t('pStarter')}</b><p>${t('pStarterD', { c: fmt(P.coins) })}</p>${priceBtn('starter')}</span></div>`;
 }
 setInterval(() => { document.querySelectorAll('[data-timer]').forEach((el) => { el.textContent = '⏱ ' + t('offerLeft', { t: hhmm(offerLeft()) }); }); if (G.mode === 'menu' && !$('menu').hidden) renderOfferTag(); }, 30e3);
-function renderOfferTag() { const on = offerOn(); $('offerTag').hidden = !on; if (on) $('offerTag').textContent = `${Math.ceil(offerLeft() / 3600e3)} h`; }
+function renderOfferTag() { const on = offerOn(); $('offerTag').hidden = !on; if (on) { $('offerTag').textContent = `${Math.ceil(offerLeft() / 3600e3)} h`; if (!offerTagSedd) { offerTagSedd = true; startpaket8('meny_nedrakning'); } } }
 
 // ---------- u3: kort väg efter åket ----------
 // Slut på fart eller inte först: föreslå den uppgradering som hjälper mest, köp den direkt i rutan.
@@ -984,8 +992,11 @@ function renderResExtra() {
     if (save.coins < c) { AU.sfx.no(); st8('resultat_uppgradera_brist'); hideResults(); toMenu(); openPanel('shop', 'resultat'); return; }
     save.coins -= c; save.up[k]++; persist(); st8('uppgradering'); st8('resultat_uppgradera'); AU.sfx.buy(); r.upDone = k; renderResExtra();
   };
-  if (el.querySelector('.offer')) st8('erbjudande_visat:resultat');
-  if (el.querySelector('.resdbl')) st8('erbjudande_visat:dubbla');
+  // köpplatserna i statistiken (stats8.butik): startpaketet som erbjudande, och Dubbla mynt efter en vinst. En gång per resultat.
+  if (!r.st8) {
+    if (el.querySelector('.offer')) { r.st8 = 1; st8('erbjudande_visat:resultat'); butik8('resultat_startpaket'); startpaket8('resultat'); }
+    if (el.querySelector('.resdbl')) { r.st8 = 1; st8('erbjudande_visat:dubbla'); butik8('efter_vinst'); }
+  }
 }
 
 function showResults(quiet = false) {
@@ -1189,9 +1200,9 @@ function openPanel(name, from = '') {
   $('toast').hidden = true; clearTimeout(toastT);                  // m4: myntlappen ligger inte kvar över rutan
   if (name === 'aurora') { name = 'map'; mapW = 2; } else if (name === 'candy') { name = 'map'; mapW = 3; } else if (name === 'fjall') { name = 'map'; mapW = 4; } else if (name === 'map') mapW = curW();
   if (name === 'map') markSeen(mapW);
-  if (name === 'shop' && panel !== 'shop') { st8('butik_oppnad'); st8('butik_fran:' + (from || 'annat')); }
-  if (name === 'map' && mapW > 1 && !wOpen(mapW) && showProduct(WORLD[mapW].buy)) st8('erbjudande_visat:' + WORLD[mapW].buy);
-  AU.unlock(); AU.sfx.click(); panel = name;
+  if (name === 'shop' && panel !== 'shop') { st8('butik_fran:' + (from || 'annat')); butik8(from || 'annat'); }   // butik_oppnad med plats
+  if (name === 'map' && mapW > 1 && !wOpen(mapW) && showProduct(WORLD[mapW].buy)) { st8('erbjudande_visat:' + WORLD[mapW].buy); butik8('karta_' + WORLD[mapW].buy); }
+  AU.unlock(); AU.sfx.click(); panel = name; butikSedd = name === 'shop' || name === 'map' ? name : null;
   $('panel').hidden = false; $('menu').hidden = true;
   renderPanel();
 }
@@ -1208,7 +1219,9 @@ function renderPanel() {
   $('panelTitle').textContent = f.title();
   const keep = body.scrollTop; body.innerHTML = ptabsHtml(panel) + f.html(); body.scrollTop = keep;
   f.bind?.(body);
-  on(body, '[data-ptab]', (el) => { const k = el.dataset.ptab; if (k === panel) return; AU.sfx.click(); if (k === 'shop') { st8('butik_oppnad'); st8('butik_fran:verkstan'); } panel = k; body.scrollTop = 0; renderPanel(); });
+  // köp i andra rutor än butiken och kartan (passet, tomtarna, verkstan …): en butiksplats per öppning
+  if (butikSedd !== panel && body.querySelector('[data-buy]')) { butikSedd = panel; butik8(BUTIK8[panel] || panel); }
+  on(body, '[data-ptab]', (el) => { const k = el.dataset.ptab; if (k === panel) return; AU.sfx.click(); if (k === 'shop') { st8('butik_fran:verkstan'); butik8('verkstan'); butikSedd = 'shop'; } panel = k; body.scrollTop = 0; renderPanel(); });
 }
 // u1: Rivalerna är en flik i Tomtar och Verkstan en flik i Butik (3 + 3 sidoknappar i stället för 4 + 4)
 const PTABS = { santas: ['santas', 'rivals'], rivals: ['santas', 'rivals'], shop: ['shop', 'workshop'], workshop: ['shop', 'workshop'] };
@@ -1306,7 +1319,7 @@ const PANELS = {
       { const x = b.querySelector('#toPass'); if (x) x.onclick = () => { AU.sfx.click(); st8('pass_oppnad'); G.passScrolled = false; openPanel('pass', 'butik'); }; }
       on(b, '[data-skin]', (el) => { save.skin = el.dataset.skin; persist(); AU.sfx.click(); st8('slade_utseende:' + (save.skin || 'vanlig')); setupSel(); renderPanel(); });
       bindBuy(b); b.querySelector('#toWorkshop').onclick = () => { AU.sfx.click(); panel = 'workshop'; b.scrollTop = 0; renderPanel(); };
-      if (b.querySelector('.offer')) st8(offerOn() ? 'erbjudande_visat:butik' : 'startpaket_visat');
+      if (b.querySelector('.offer')) { if (offerOn()) st8('erbjudande_visat:butik'); startpaket8(offerOn() ? 'butik_nedrakning' : 'butik'); }
       const r = b.querySelector('#btnRestore'); if (r) r.onclick = async () => { const n = await restore(); toast(n === 'error' ? t('buyErr') : t('restored', { n: n | 0 })); afterBuy(); };
     },
   },
@@ -1661,6 +1674,9 @@ const PANELS = {
       const gu = b.querySelector('#btnGuide'); if (gu) gu.onclick = () => { AU.sfx.click(); closePanel(); setTimeout(showGuide, 250); };
       const r = b.querySelector('#btnRestore2'); if (r) r.onclick = async () => { const n = await restore(); toast(n === 'error' ? t('buyErr') : t('restored', { n: n | 0 })); afterBuy(); };
       loadMore(b);
+      const ru = b.querySelector('#btnRateUs'); if (ru) ru.addEventListener('click', () => { try { window.stats8?.betyg('knapp'); } catch { /* ingen statistik */ } });
+      const mg = b.querySelector('#moreGames');
+      if (mg) mg.addEventListener('click', (ev) => { const a = ev.target.closest?.('a[data-app]'); if (a) { try { window.stats8?.flerSpel(a.dataset.app); } catch { /* ingen statistik */ } } });
     },
   },
 };
@@ -1673,12 +1689,15 @@ let moreList = null;   // senast hämtade listan [{ id, namn, ikon, url }]
 const moreReserv = () => MORE.filter((g) => !g.bara || g.bara === LANG).map((g) => ({
   id: g.id, namn: g[LANG] || g.en, ikon: `img/more/${g.id}.jpg`, url: `https://apps.apple.com/app/id${g.id}?pt=129555837&ct=santasurfer-flerspel&mt=8`,
 }));
+// «Fler spel» i statistiken: målappens namn (bundle-id utan io.eightbitcat., annars App Store-id), och kampanjkoden på länken
+const moreApp = (g) => String(g.bundle || '').replace(/^io\.eightbitcat\./, '').replace(/[^a-z0-9_.-]/gi, '').toLowerCase().slice(0, 40) || 'id' + String(g.id || '').replace(/\D/g, '');
+const moreUrl = (u) => { u = String(u || ''); return /[?&]ct=/.test(u) ? u : u + (u.includes('?') ? '&' : '?') + 'pt=129555837&ct=santasurfer-flerspel&mt=8'; };
 const localIcon = (id) => MORE.some((g) => g.id === id) ? `img/more/${id}.jpg` : '';
 function moreHtml() {
   return (moreList || moreReserv()).map((g) => {
     const lok = localIcon(String(g.id));
     const fel = lok && g.ikon !== lok ? `this.onerror=null;this.src='${lok}'` : `this.style.visibility='hidden'`;
-    return `<a href="${esc(g.url)}" target="_blank" rel="noopener"><img src="${esc(g.ikon || lok)}" alt="" loading="lazy" onerror="${fel}">${esc(g.namn)}</a>`;
+    return `<a href="${esc(moreUrl(g.url))}" data-app="${esc(moreApp(g))}" target="_blank" rel="noopener"><img src="${esc(g.ikon || lok)}" alt="" loading="lazy" onerror="${fel}">${esc(g.namn)}</a>`;
   }).join('');
 }
 async function loadMore(b) {

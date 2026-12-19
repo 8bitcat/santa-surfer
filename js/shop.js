@@ -10,10 +10,13 @@ const TEST = new URLSearchParams(location.search).has('testkop');
 const plug = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.NativePurchases || null : null; } catch { return null; } };
 export const canBuy = () => !!plug() || TEST;
 const prices = {};
+const belopp = {}, valuta = {};                         // kundpriset som tal och valutan, från App Store (getProducts)
 const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
-const cent = (k) => String(PRODUCTS[k]?.usd || '').replace(/\D/g, '');
-// ett genomfört köp: «kop» i tratten, och produkt + prisnivå för sig
-const kopKlar = (k) => { st8('kop'); st8('kop:' + k); st8('kop_pris:' + cent(k)); };
+// köpflödet i statistiken (stats8 version 2, 19 dec): kop_start → kop / kop_avbrutet / kop_fel / kop_vantar, med sku,
+// pris, valuta och plats (varifrån: senaste stats8.butik() eller platsen som skickas med)
+const S8 = (fn, ...a) => { try { window.stats8?.[fn]?.(...a); } catch { /* ingen statistik */ } };
+// ett genomfört köp: kundpriset i spelarens valuta när App Store har gett det, annars dollarpriset appen visar
+const kopKlar = (k, plats) => S8('kop', PFX + k, belopp[k] ?? PRODUCTS[k]?.usd, valuta[k] || (belopp[k] == null ? 'USD' : undefined), plats);
 let kopPagar = false;                                   // ett köp via buy() pågår (statistiken räknar det där)
 export const priceText = (k) => prices[k] || PRODUCTS[k].usd;
 // nya köp (fresh) visas i appen först när App Store har gett ett pris – innan 1.1 är granskad finns de inte att köpa
@@ -33,31 +36,34 @@ function book(tx) {
 }
 
 // → 'ok' | 'cancel' | 'pending' | 'error' | 'web' | 'owned'
-export async function buy(k) {
+// plats: varifrån köpet trycktes (resultat_startpaket, efter_vinst, karta_aurora …); utan plats gäller senaste butik()
+export async function buy(k, plats) {
   const p = PRODUCTS[k];
   if (!p) return 'error';
   if (p.once && save.kop[k]) return 'owned';
   const NP = plug();
-  // mätningen (G1): vilket köp som trycks, och hur det går. Priset i dollar står i namnet (199 = $1.99), så att
-  // statistiken visar vilken prisnivå som säljer, oavsett valutan i spelarens land.
-  st8('kop_start:' + k);
-  if (!NP) { if (TEST) { grantProduct(k); kopKlar(k); return 'ok'; } return 'web'; }
+  // mätningen: vilket köp som trycks (före StoreKit-rutan), och hur det går
+  S8('kopStart', PFX + k, plats);
+  if (!NP) { if (TEST) { grantProduct(k); kopKlar(k, plats); return 'ok'; } return 'web'; }
   kopPagar = true;
   try {
     const tx = await NP.purchaseProduct({ productIdentifier: PFX + k, productType: 'inapp', quantity: 1, isConsumable: consumable(k) });
     if (!book(tx) && !tx?.transactionId) grantProduct(k);
-    kopKlar(k);
+    kopKlar(k, plats);
     return 'ok';
   } catch (e) {
     const m = String(e?.message || e || '');
     const r = /pending|deferred/i.test(m) ? 'pending' : /cancel/i.test(m) ? 'cancel' : 'error';
-    st8((r === 'cancel' ? 'kop_avbrutet:' : r === 'pending' ? 'kop_vantar:' : 'kop_fel:') + k);
+    if (r === 'cancel') S8('kopAvbrutet', PFX + k, plats, 'avbrutet');
+    else if (r === 'pending') S8('kopVantar', PFX + k, plats);
+    else S8('kopFel', PFX + k, plats, m.slice(0, 80));
     return r;
   } finally { kopPagar = false; }
 }
 // → antal engångsköp som kom tillbaka, eller 'web' / 'error'
 export async function restore(quiet = false) {
   const NP = plug();
+  if (!quiet) S8('aterstall');                            // bara när spelaren trycker, inte den tysta vid start
   if (!NP) return TEST ? 0 : 'web';
   try {
     if (!quiet) await NP.restorePurchases();
@@ -74,7 +80,8 @@ export function startShop(onBought) {
   // köp som blir klara senare (t.ex. förälder godkänner) räknas här; under ett vanligt köp räknar buy() det
   try { NP.addListener?.('transactionUpdated', (tx) => { const k = book(tx); if (k) { if (!kopPagar) kopKlar(k); onBought?.(k); } }); } catch { /* ok */ }
   NP.getProducts({ productIdentifiers: Object.keys(PRODUCTS).map((k) => PFX + k), productType: 'inapp' })
-    .then((r) => { for (const pr of r?.products || []) { const k = String(pr.identifier || pr.productIdentifier || '').slice(PFX.length); if (PRODUCTS[k] && pr.priceString) prices[k] = pr.priceString; }
+    .then((r) => { for (const pr of r?.products || []) { const k = String(pr.identifier || pr.productIdentifier || '').slice(PFX.length); if (!PRODUCTS[k]) continue; if (pr.priceString) prices[k] = pr.priceString;
+        const n = Number(pr.price); if (Number.isFinite(n) && n > 0) belopp[k] = n; if (pr.currencyCode) valuta[k] = String(pr.currencyCode); }
       st8(Object.keys(prices).length ? 'priser_hamtade' : 'priser_saknas'); onBought?.(null); })
     .catch(() => st8('priser_fel'));
   setTimeout(() => { restore(true).then((n) => { if (n > 0) onBought?.(null); }).catch(() => {}); }, 3000);

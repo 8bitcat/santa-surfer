@@ -1,5 +1,21 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+## 2026-12-19 – Köp- och felmätningen (stats8 version 2), självuppdatering 0.14.1
+
+- **Uppdrag via «Flytt av iPhone-appar»:** ny js/stats8.js (oförändrad från stats-server/klient). Köpflödet i js/shop.js: kop_start → kop
+  (sku, pris och valuta från App Store) / kop_avbrutet / kop_fel / kop_vantar, aterstall bara vid tryck. De gamla kop:<produkt>, kop_pris:<cent>
+  och kop_start:<produkt> är borta. JS-fel skickas av sig själva (högst 5 per dag). App Privacy: Other Diagnostic Data tillagd och publicerad
+  (privacy-statistik.rb) före släppet.
+- **Butiksplatserna (stats8.butik):** butiken med varifrån (meny, mynt, lapp, tomte, resultat, verkstan), resultat_startpaket (erbjudandet med
+  nedräkning), efter_vinst (Dubbla mynt), karta_aurora/candy/fjall (låst värld), och rutorna med köp: pass, tomtar, verkstan, handelse, lagen.
+  Startpaketet mäts för sig: startpaket_visat med plats butik, butik_nedrakning, resultat och meny_nedrakning (nedräkningen på Butik-knappen).
+- **«Fler spel»:** fler_spel_tryck med målappen vid tryck, kampanjkoden santasurfer-flerspel finns på alla länkar (behölls, så att
+  tidigare siffror i App Store Connect hänger ihop).
+- **Betygsfrågan, rekommenderat val:** ställs vid första vinsten och från andra speldagen (förut 3 speldagar eller 4 glada ögonblick; 5 av 63
+  spelare fick den), men inte samtidigt som notisfrågan efter första loppet. Betygsätt-knappen mäts (betyg_knapp).
+- **Prov:** tools/stats8-test.mjs (18/18, tratten skickad till provappen på stats.8bitcat.io och läst tillbaka), skin-test 12/12.
+  rapport-test stannar på #btnMenu utanför skärmen mitt i loppet, även på 0.14.0 (fanns före den här ändringen).
+- **Nästa bygge:** Stats8Brygga (TestFlight-kanalen, README steg 4) tas med i nästa App Store-bygge, inte nu.
 ## 2026-12-16 – Rapportens förslag byggs (Kontrolltornet start-1797458498670, session santa-surfer-b3)
 
 - **Omgång 1 = självuppdatering 0.7.0** «Paus, ny startskärm och kort väg efter loppet» (p1, u1, u2, u3, u4, p2):

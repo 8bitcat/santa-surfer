@@ -13,7 +13,7 @@ const c = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true
 const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message));
 await p.addInitScript(() => {
   if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', 1); localStorage.clear(); localStorage.setItem('santasurfer.save', JSON.stringify({ level: 5, sel: 3, coins: 3000, races: 9, up: { sled: 4 }, hints: { guide: 1, steer: 1, flip: 1, tackle: 1 } })); }
-  window.__h = []; let real; Object.defineProperty(window, 'stats8', { configurable: true, get: () => real, set: (v) => { real = { ...v, h: (n) => window.__h.push(n) }; } });
+  window.__h = []; let real; Object.defineProperty(window, 'stats8', { configurable: true, get: () => real, set: (v) => { const P = (n) => window.__h.push(n), S = (x) => String(x || '').split('.').pop(); real = { ...v, h: P, butik: () => P('butik_oppnad'), kopStart: (k) => P('kop_start:' + S(k)), kop: (k) => P('kop:' + S(k)), kopAvbrutet: (k) => P('kop_avbrutet:' + S(k)), kopFel: (k) => P('kop_fel:' + S(k)), kopVantar: (k) => P('kop_vantar:' + S(k)), aterstall: () => P('aterstall'), flerSpel: () => P('fler_spel_tryck'), betyg: (x) => P('betyg_' + (x === 'visad' ? 'fragad' : x)) }; } });
 });
 await p.goto(`http://localhost:8964/?lang=${lang}&api=http://127.0.0.1:1&snabb=2&testkop=1`);
 await p.waitForSelector('#menu:not([hidden]), #panel:not([hidden])'); await p.waitForTimeout(1500);
