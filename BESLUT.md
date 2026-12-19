@@ -1,5 +1,15 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+
+## 2026-12-19 – 1.3 (5) inskickad (tornets appvakt 02:33)
+
+- **1.2 var READY_FOR_SALE**, så 1.3 skickades in 02:39: version 1.3 skapad, texter och nyheter på 15 språk, granskningsnoter,
+  bygge 5 kopplat, Game Center på 1.3, bilder på alla 15 språk (ärvda från 1.2). AFTER_APPROVAL. Inskick a9514726, WAITING_FOR_REVIEW.
+- Med i inskicket: köpen skinneon, skincane, skinrainbow, pass1 och fjall samt händelsen Vinterspelen 2027. **pass2 hålls utanför**
+  (rekommenderat val, se 1.3-avsnittet nedan) och skickas när säsongen börjar 7 feb.
+- Kollen före inskick: namnvalet «behåll», bygge 5 klarade inskickskoll.py i bygget, de nya raderna i APPLE-FEL.md (widgettillägg,
+  4.3-spam) gäller inte appen, och TestFlight: bygge 5 IN_BETA_TESTING, Carl INSTALLED.
+- **Nästa:** när 1.3 är ute skapas ikonprovet med AppIcon-Fart (p3).
 ## 2026-12-19 – Köp- och felmätningen (stats8 version 2), självuppdatering 0.14.1
 
 - **Uppdrag via «Flytt av iPhone-appar»:** ny js/stats8.js (oförändrad från stats-server/klient). Köpflödet i js/shop.js: kop_start → kop
