@@ -10,10 +10,10 @@
 - **Självuppdatering:** 0.15.0–0.15.2. 0.14.1 (köp- och felmätning) hade aldrig pushats av den förra sessionen och gick ut först nu, med 0.15.0.
 - **Rekommenderade val:** Game Center-bilderna är fristående symboler, inte spelgrafik, och behölls. Appikonen (båda) och App Store-bilderna på
   15 språk visade den gamla tomten, så **1.4 (6)** byggdes hemma med nya bilder. Stats8Brygga (TestFlight-kanalen) följer med. Namnet behålls (NAMNVAL).
-  `pass2` hålls utanför inskicket (väntar till 7 feb).
+  `pass2` hålls utanför inskicket (väntar till 7 feb). Inskick 81eba213, AFTER_APPROVAL.
 - **Prov:** guide, w3, stats8 18/18, fjall 20/20, pass 21/21, skin 12/12, stall 17, lavin 15, jr 13, trick 15, hopp 9, ghost, gp och ljud0 gröna. e, v4, batch2
   och liga har röda rader även mot den gamla koden. mp-test (två spelare i samma rum) är rättat och grönt.
-  dela kunde inte provas helt: servern gav ingen vänkod. rapport-test stannar som förut. mp-gp-test kördes inte.
+  dela grönt vid omkörning. rapport-test stannar som förut. mp-gp-test kördes inte.
 - **Släppa när mappen har andras ocommittade filer:** `bash tools/slapp-egna.sh <version> "<rubrik>" "<vad>"` tar bara med spelets egna filer.
 - **Tornsidan:** https://kingensdator.taildec823.ts.net/rapport/santa-surfer-omritning/
 

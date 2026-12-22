@@ -1,39 +1,31 @@
-# Överlämning – Santa Surfer (avslutande, kingensdator-compressed-spark, 2026-12-22 em: inget pågår, omritningen tas av en session med Opus 5.6)
+# Överlämning – Santa Surfer (omritningen klar 2026-12-22, Opus 5.6)
 
 > **⚠ Kör inte `tools/slapp.mjs` och inte `git add -A` förrän mappen är ren.** Ocommittade filer från andra sessioner ligger
 > kvar: `app/ios/App/CapApp-SPM/Package.swift`, `app/tools/asc-ppo.mjs`, `ios-linux/macho-sdk.py`, `ios-linux/mall/Info.plist`,
-> `tools/storebilder.mjs` och bilderna i `app/store/event/candy/` och `app/store/event/fjall/`. Rör dem inte. Släpp för hand och
-> committa bara spelets egna filer (`git commit -- <sökvägar>`).
+> `tools/storebilder.mjs` och bilderna i `app/store/event/candy/` och `app/store/event/fjall/`. Rör dem inte. Släpp med
+> `bash tools/slapp-egna.sh <version> "<rubrik>" "<vad>"`, som bara tar med spelets egna filer.
 
 ## Läget nu
 
-Inget arbete pågår. Sessionen har inget bakgrundsskal, ingen vakt, ingen loop och inget jobb i byggkön eller på grafikkortet.
-Det som väntar är inskicket av pass2 7 feb 2027 och ikonprovet nu när 1.3 är ute.
+All grafik är omritad (BESLUT 22 dec). Före och efter: https://kingensdator.taildec823.ts.net/rapport/santa-surfer-omritning/
 
 | Del | Läge |
 |---|---|
-| Spelet (självuppdatering) | 0.14.1 «Köp- och felmätning» ute (79d1f05) |
-| App Store 1.2 (Pepparkaksbergen) | READY_FOR_SALE (19 dec) |
-| App Store 1.3 (5) | Ute (App Store-läget 22 dec). Köpen skinneon, skincane, skinrainbow, pass1 och fjall APPROVED |
-| Köpet pass2 | READY_TO_SUBMIT, granskningsnot satt 22 dec, skickas 7 feb 2027 |
+| Spelet (självuppdatering) | 0.15.2 «Helt ny grafik» ute |
+| App Store 1.3 (5) | Ute |
+| App Store 1.4 (6) | Inskickad 22 dec sent (inskick 81eba213), AFTER_APPROVAL. Ny appikon och nya App Store-bilder på 15 språk |
+| Köpet pass2 | READY_TO_SUBMIT, skickas 7 feb 2027 (hålls utanför 1.4) |
 | Rapporten | https://kingensdator.taildec823.ts.net/rapport/santa-surfer/, 37/37 valda delar klara |
-
-Ikonprovet (p3) är inte gjort. `app/tools/asc-ppo.mjs` har ocommittade ändringar från en annan session, så kolla först att ingen
-annan session redan arbetar med produktsidetestet.
 
 ## Nästa steg (när tornet väcker)
 
-1. **1.3 är ute (22 dec):** skapa ikonprovet med AppIcon-Fart (p3). Apple kräver att den andra ikonen finns i versionen som är ute.
-2. **7 feb 2027 (Vinterspelen börjar):** `node app/tools/asc-iap.mjs skicka pass2`. Köpet står READY_TO_SUBMIT med en egen
-   granskningsnot (satt 22 dec). Det skickas inte förr, eftersom granskaren inte kan hitta guldstegen före säsongen (BESLUT 22 dec).
-   Kolla först att högst ett annat inskick väntar.
-3. **Omritningen (OMRITNING.md, tornets start-1797944677166, 22 dec 14:02) är INTE påbörjad.** Uppdraget kräver modellen
-   Opus 5.6 (claude-opus-5-6). Sessionen som väcktes (kingensdator-compressed-spark) kör Opus 5.5 (claude-opus-5-5), så den ritade
-   inget. Väck en session med Opus 5.6 och följ D:\GamesProjects\OMRITNING.md. Tornsidan:
-   `kontrolltorn\app\rapporter\santa-surfer-omritning\index.html`. När den är klar:
-   `node D:/GamesProjects/kontrolltorn/app/tools/framsteg.mjs --id omritning --klar santa-surfer`, och svara KLAR till «Mapp för implementerade rapporter».
-4. **Nästa App Store-bygge:** ta med Stats8Brygga (TestFlight-kanalen, README steg 4), enligt BESLUT 19 dec.
-5. Läs `D:\GamesProjects\NAMNVAL.md` före varje nytt inskick (står «behåll» 19 dec).
+1. **När 1.4 är ute: produktsidetestet «Ikon och nya världar (1.3)»** (f4bcfe8a, PREPARE_FOR_SUBMISSION, inte startat). Varianten «Nya världar
+   först» har bilder med den gamla grafiken. Ta nya med `PPO=1 node tools/storebilder.mjs all` (servern på 8964), sedan
+   `node app/tools/asc-ppo.mjs skapa --om`, `skicka` och `starta`. AppIcon-Fart finns omritad i 1.4.
+   `app/tools/asc-ppo.mjs` har ocommittade ändringar från en annan session.
+2. **7 feb 2027 (Vinterspelen börjar):** `node app/tools/asc-iap.mjs skicka pass2`. Kolla först att högst ett annat inskick väntar.
+3. **App Store-bilder på alla språk:** `node tools/storebilder-alla.mjs en,sv,… 4` (stänger webbläsare som hänger), sedan `asc-app.mjs bilder --om`.
+4. Läs `D:\GamesProjects\NAMNVAL.md` före varje nytt inskick (står «behåll» 22 dec).
 
 ## Öppet
 
