@@ -187,7 +187,10 @@ function sleigh(o) {
   g.add(M(rbox(1.04, o.back - 0.35, 0.07, 0.03, 1), o.body, 0, (o.back + 0.3) / 2, 0.86));
   g.add(M(rbox(0.98, 0.12, 1.1, 0.05), o.cushion, 0, 0.43, 0.25));
   g.add(M(rbox(0.9, o.back - 0.52, 0.1, 0.05), o.cushion, 0, (o.back + 0.5) / 2 + 0.01, 0.8));
-  g.add(M(new THREE.CapsuleGeometry(0.06, 1.0, 4, 8).rotateZ(Math.PI / 2), o.roll, 0, o.back, 0.86));
+  g.add(M(new THREE.CapsuleGeometry(0.075, 1.0, 5, 12).rotateZ(Math.PI / 2), o.roll, 0, o.back, 0.86));
+  { // ryggtavlan syns hela loppet: guldlist runt om och en snöstjärna i mitten
+    const h = o.back - 0.42, y = (o.back + 0.27) / 2, z = 0.905; for (const sy of [-1, 1]) g.add(M(rbox(0.92, 0.035, 0.03, 0.012, 1), o.trim, 0, y + sy * h / 2, z)); for (const sx of [-1, 1]) g.add(M(rbox(0.035, h, 0.03, 0.012, 1), o.trim, sx * 0.46, y, z), M(new THREE.SphereGeometry(0.035, 8, 6), o.trim, sx * 0.33, y, z));
+    for (let k = 0; k < 3; k++) { const b = M(rbox(0.32, 0.03, 0.026, 0.01, 1), o.roll, 0, y, z + 0.006); b.rotation.z = k * Math.PI / 3; g.add(b); } g.add(M(new THREE.SphereGeometry(0.04, 10, 8), o.trim, 0, y, z + 0.012)); }
   return g;
 }
 

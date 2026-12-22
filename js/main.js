@@ -11,6 +11,7 @@ import { finishBonus, placeBonus } from './rules.js';
 import { buildSky, buildWorld, setSkyTheme, snowfall, sprayer, P } from './world.js';
 import { SLEDS, sledTier, gallop, SKINS, tickSkins } from './sleds.js';
 import * as MD from './models.js';
+import { environment } from './look.js';
 import { t, LANG, LOCALE } from './i18n.js';
 import * as AU from './audio.js';
 import * as NET from './net.js';
@@ -62,7 +63,7 @@ renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enable
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xe9f5ff, 90, 340);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 2000);
-const sky = buildSky(scene);
+const sky = buildSky(scene); environment(renderer, scene);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x9cc0e8, 1.6); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfffaf0, 2.3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 }); sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
@@ -74,6 +75,11 @@ trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3)); trail
 // glittersläpet: färgen köps i Verkstan (TRAILS), och med uppgraderingen «Glitter» syns bandet även i luften
 const trailCol = new Float32Array(TRAIL * 6); trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
 const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
+{ // två spår efter medarna och ett svagt band emellan (glittret köps i Verkstan och syns i hela bredden)
+  const u = new Float32Array(TRAIL * 4); for (let i = 0; i < TRAIL; i++) u.set([0, i / 6, 1, i / 6], i * 4); trailGeo.setAttribute('uv', new THREE.BufferAttribute(u, 2));
+  const c = document.createElement('canvas'); c.width = 64; c.height = 4; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 64, 0);
+  for (const [k, v] of [[0, 0], [0.05, 0.2], [0.12, 1], [0.22, 1], [0.32, 0.3], [0.68, 0.3], [0.78, 1], [0.88, 1], [0.95, 0.2], [1, 0]]) g.addColorStop(k, `rgb(${v * 255},${v * 255},${v * 255})`); x.fillStyle = g; x.fillRect(0, 0, 64, 4);
+  trail.material.alphaMap = new THREE.CanvasTexture(c); trail.material.opacity = 0.7; trail.material.needsUpdate = true; }
 trail.frustumCulled = false; scene.add(trail); let trailPts = [];
 const tcol = new THREE.Color();
 function trailColor(i, k) { const tr = TRAILS[save.trail] || TRAILS[0], c = tr.c; if (tr.stripe) return tcol.setHex(c[(i >> 2) % 2]); const f = ((i * 0.08 + k) % c.length + c.length) % c.length, a = f | 0; return tcol.setHex(c[a]).lerp(new THREE.Color(c[(a + 1) % c.length]), f - a); }
@@ -592,7 +598,7 @@ function camFollow(dt, snap) {
     const H = r.tower.H, lip = r.tower.group.position;
     if (G.mode === 'drop') { want.copy(lip).addScaledVector(side, 7 + H * 0.35).addScaledVector(fwd, 4 + H * 0.2); want.y = lip.y + 3 + H * 0.45; look.copy(F); look.y -= 1; }
     else if (G.mode === 'intro') { want.copy(F).addScaledVector(fwd, -12 - H * 0.2).addScaledVector(side, 2); want.y = F.y + 7 + H * 0.15; look.copy(lip).addScaledVector(fwd, 10); look.y = lip.y - 2; }   // a9: alla torn i bild
-    else { want.copy(F).addScaledVector(fwd, -5.6).addScaledVector(side, 0.9); want.y = F.y + 5.2; look.copy(F).addScaledVector(fwd, 7).addScaledVector(side, -0.9); look.y = F.y - 3.4; }
+    else { want.copy(F).addScaledVector(fwd, -6.7).addScaledVector(side, 1.05); want.y = F.y + 5.9; look.copy(F).addScaledVector(fwd, 7).addScaledVector(side, -0.9); look.y = F.y - 3.4; }
   }
   const kr = fin ? 9 : G.mode === 'intro' ? 3.2 : 7;
   let k = snap ? 1 : 1 - Math.exp(-dt * kr), ky = snap ? 1 : 1 - Math.exp(-dt * (fin ? 6 : run ? (R.air ? 6 : 3.5) : kr));

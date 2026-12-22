@@ -3,8 +3,9 @@
 // rider(id, tier) ger samma form som santa() i models.js, så spelet kan använda dem om vartannat.
 // Ramen är tomtens: framåt är -z, sitsen runt y≈0.52, axlarna y≈1.18, huvudet y≈1.66 (före figurens skala).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sledModel } from './sleds.js';
+import { furSurface } from './look.js';
 
 // coat/trim fungerar som SUITS i models.js (prick i framstegsfältet m.m.), sled = släden färg.
 // play = förslag på spelstil (1 = som tomten) för den som kopplar in botarna; används inte här.
@@ -74,7 +75,8 @@ function gl(c, o = {}) {
   if (!m) { m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.42, ...o }); MATS.set(k, m); }
   return m;
 }
-const furM = (c) => gl(c, { roughness: 0.85, flatShading: true });
+const FURS = new Map();
+const furM = (c) => { if (!FURS.has(c)) FURS.set(c, furSurface(new THREE.MeshStandardMaterial({ color: c, roughness: 0.92 }), 1.2)); return FURS.get(c); };   // mjuk päls med strån (look.js)
 const glowM = (c, i = 1) => gl(c, { emissive: c, emissiveIntensity: i, roughness: 0.3 });
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 function M(geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
@@ -97,7 +99,7 @@ function lumpy(geo, amt, seed = 1, f = 9) {
   }
   geo.computeVertexNormals(); return geo;
 }
-const shag = (r, amt, seed, d = 2) => lumpy(new THREE.IcosahedronGeometry(r, d), amt, seed, 7 / r);
+const shag = (r, amt, seed, d = 2) => { const g = new THREE.IcosahedronGeometry(r, d + 2); g.deleteAttribute('uv'); g.deleteAttribute('normal'); return lumpy(mergeVertices(g, 1e-4), amt, seed, 7 / r); };
 // böj en geometri (bas i y=0, höjd H) bakåt mot +z, totalt `ang` radianer
 function bend(geo, ang, H) {
   const p = geo.attributes.position, R = H / ang;

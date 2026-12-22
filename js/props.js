@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAT } from './models.js';
+import { pineGeo } from './natur.js';
 
 // ---------- hjälpare (samma mönster som i models.js) ----------
 function col(geo, c) {
@@ -600,26 +601,7 @@ export function gondola() {
   const m = new THREE.Mesh(merge(P), MAT.vcol); m.castShadow = true; group.add(m);
   return group;
 }
-// alpin bergstopp: vass, grå, snö på övre halvan och på flacka ytor. Radie ≈ 1, botten i y=0
-// ice = true: glaciärens istoppar (blå is i stället för grå sten)
-export function peakGeo(seed = 7, ice = false) {
-  const R = rng(seed);
-  const lump = (r, x, z, hs, sd) => {
-    const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { let X = p.getX(i), Y = p.getY(i), Zz = p.getZ(i); Y = Y < 0 ? Y * 0.12 : Y * hs; const t = Math.max(0, Y) / (r * hs); X *= 1 - 0.55 * t; Zz *= 1 - 0.55 * t; p.setXYZ(i, X + x, Y, Zz + z); }
-    return noisy(g, 0.11 * r, sd, 0.08 * r);
-  };
-  const parts = [lump(1, 0, 0, 1.75, seed), lump(0.55, 0.62, 0.3, 1.5, seed + 1), lump(0.5, -0.6, -0.25, 1.3, seed + 2), lump(0.42, 0.1, 0.72, 1.2, seed + 3)];
-  const g = merge(parts.map((x) => { x = x.index ? x.toNonIndexed() : x; x.deleteAttribute('uv'); return x; }));
-  g.deleteAttribute('color');
-  const out = colourBy(g, (cx, cy, cz, nx, ny) => {
-    const n = (Math.sin(cx * 7.1 + cz * 3.3) + Math.sin(cz * 5.7 - cx * 2.1)) * 0.12, r = R();
-    if ((cy > 0.85 + n && ny > -0.1) || (cy > 0.5 + n && ny > 0.55)) return r < 0.5 ? 0xffffff : r < 0.8 ? CAP : 0xe3ecf7;
-    if (ice) return r < 0.3 ? 0x5f9fe0 : r < 0.6 ? 0x7bb6ee : r < 0.85 ? 0x4b86cf : 0x9fd0f7;
-    return r < 0.35 ? 0x7d8698 : r < 0.7 ? RK : r < 0.9 ? 0x6c7385 : 0x9ea8ba;
-  });
-  out.translate(0, -0.02, 0); out.computeBoundingSphere(); out.computeBoundingBox(); return out;
-}
+export { peakGeo } from './natur.js';   // alptoppen ritas i natur.js
 // målområdets flaggrad: flaggstänger var 4:e meter med fanor och vimplar emellan, längs z
 export function bannerGeo(len) {
   const P = [], n = Math.max(1, Math.round(len / 4)), H = 4.0, cols = [RD, GO, GR, BL, WH], pen = [RD, WH, GO, GR, BL];
@@ -725,22 +707,11 @@ function iglooGeo() {
   return merge(P);
 }
 
-// isgran: mörk blågrön gran tung av snö och rimfrost, istappar längs varven och en isstjärna i toppen
+// isgran: mörk blågrön gran tung av snö, med istappar och en isstjärna i toppen
 function frostPineGeo() {
-  const P = [], ND = 0x1d5a62, NL = 0x2a7478;
-  P.push(cyl(0.13, 0.18, 0.62, 6, 0, 0.31, 0, 0x4a3228));
-  const tiers = [[0.95, 1.1, 0.95], [0.76, 0.95, 1.55], [0.56, 0.82, 2.08], [0.36, 0.64, 2.52]];
-  tiers.forEach(([r, h, y], i) => {
-    const t = noisy(new THREE.ConeGeometry(r, h, 9, 1), 0.03, 223 + i); t.translate(0, y, 0);
-    P.push(shade(col(t, i % 2 ? NL : ND), 230 + i, 0.82, 1.12, 0x9fe0e0));
-    // snötäcket: ett skal utanpå varvets synliga del (under nästa varv), med en vågig nederkant; toppvarvet får en hel snömössa
-    const top = i === tiers.length - 1, z0 = h * 0.3, z1 = top ? h : h * 0.72, rr = (z) => r * (1 - z / h) * 1.07 + 0.025;
-    const s = noisy(new THREE.CylinderGeometry(top ? 0.02 : rr(z1), rr(z0), z1 - z0, 9, 1, true), 0.04, 240 + i, 0.05); s.translate(0, y - h / 2 + (z0 + z1) / 2, 0);
-    P.push(shade(col(s, SN), 250 + i, 0.9, 1.04, 0xd8f0ff));
-    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + i * 0.5; P.push(cone(0.035, 0.1 + ((k + i) % 3) * 0.05, 4, Math.sin(a) * r * 0.9, y - h / 2 - 0.04, Math.cos(a) * r * 0.9, 0xc9f1ff, Math.PI)); }
-  });
-  P.push(col(at(new THREE.OctahedronGeometry(0.15, 0), 0, 2.98, 0, 0, 0.4, 0), 0xbff6ff), col(at(new THREE.OctahedronGeometry(0.09, 0), 0, 2.98, 0, 0.8, 0, 0.8), 0xffffff));
-  P.push(drift(1.0, 0.16, 0.9, 0, 0, 0, 259));
+  const g = pineGeo({ g1: 0x17505e, g2: 0x2f8088, snow: 0xf4f9ff, sh: 0xb4d0fa, bark: 0x4a3a40, seed: 12, tiers: [[1.05, 1.0, 0.5], [0.84, 0.95, 1.08], [0.62, 0.88, 1.64], [0.4, 0.82, 2.14]] }), P = [g];
+  for (const [r, y] of [[1.05, 0.28], [0.84, 0.86], [0.62, 1.42]]) for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + y; P.push(cone(0.04, 0.16 + (k % 3) * 0.07, 4, Math.sin(a) * r * 0.9, y - 0.02, Math.cos(a) * r * 0.9, 0xc9f1ff, Math.PI)); }
+  P.push(col(at(new THREE.OctahedronGeometry(0.17, 0), 0, 3.06, 0, 0, 0.4, 0), 0xbff6ff), col(at(new THREE.OctahedronGeometry(0.1, 0), 0, 3.06, 0, 0.8, 0, 0.8), 0xffffff), drift(1.0, 0.18, 0.9, 0, 0, 0, 259));
   return merge(P);
 }
 // dekor längs glaciärbanan: ispelare med en lysande kristall överst (kristallen ritas för sig, olitt, med lanternGlowGeo)

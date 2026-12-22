@@ -1,46 +1,17 @@
 // Bygger 3D-världen för en bana: dalen, himlen, snön, föremålen, det som lever och dekoren.
 import * as THREE from 'three';
-import { PRE, W, baseY, groundY, cxAt, hAt, yawAt, rampH, mogulH, rng, bank, bankF, moverPos, MOVER } from './track.js';
+import { PRE, W, baseY, groundY, cxAt, hAt, yawAt, rampH, mogulH, rng, bank, bankF, bankSlope, slopeAt, moverPos, MOVER } from './track.js';
 import * as MD from './models.js';
 import * as PR from './props.js';
+import * as LK from './look.js';
+import * as NA from './natur.js';
 
 export const P = (T, s, dx, y) => new THREE.Vector3(cxAt(T, s) + dx, y, -s);
 const COLS = [-72, -54, -40, -30, -23, -18.5, -15, -12.5, -10.5, -8.8, -7, -5, -2.5, 0, 2.5, 5, 7, 8.8, 10.5, 12.5, 15, 18.5, 23, 30, 40, 54, 72];
 
-// norrsken i himlens shader: tre ridåer runt hela horisonten med en skarp ljus underkant, strålar och veck som rör sig.
-// night = 0 hoppar över allt nattligt, så att dagshimlen blir exakt som förut.
-const SKY_FRAG = `uniform vec3 top, mid, bot; uniform float night, t; varying vec3 vp;
-vec3 curtain(float az, float h, float i) {
-  float base = 0.13 + 0.06 * i + 0.045 * sin(az * 2.0 + t * 0.06 + i * 2.1) + 0.02 * sin(az * 5.3 - t * 0.09 + i * 1.3);
-  float y = h - base, H = 0.2 + 0.08 * sin(az * 1.6 + i * 0.7 + t * 0.04), v = max(y, 0.0) / H;
-  float body = smoothstep(-0.015, 0.004, y) * (exp(-v * 1.7) + 0.8 * exp(-v * 12.0));
-  float rays = 0.55 + 0.45 * sin(az * 36.0 + 3.0 * sin(az * 6.0 + t * 0.22 + i) + t * 0.45 + i * 4.0);
-  rays *= 0.7 + 0.3 * sin(az * 91.0 - t * 0.8 + i * 7.0);
-  float fold = smoothstep(0.1, 0.9, 0.5 + 0.5 * sin(az * 2.7 - t * 0.11 + i * 2.4));
-  float shim = 0.8 + 0.2 * sin(t * 1.3 + az * 11.0 + i * 5.0);
-  vec3 g = i < 0.5 ? vec3(0.25, 1.0, 0.62) : i < 1.5 ? vec3(0.2, 0.95, 0.8) : vec3(0.45, 0.95, 0.7);
-  vec3 c = mix(g, vec3(0.6, 0.32, 1.0), smoothstep(0.15, 0.85, v));
-  c = mix(c, vec3(1.0, 0.42, 0.85), smoothstep(0.8, 1.6, v) * 0.7);
-  return c * body * rays * (0.25 + 0.75 * fold) * shim;
-}
-void main(){
-  vec3 d = normalize(vp); float h = vp.y;
-  vec3 c = h > 0.12 ? mix(mid, top, smoothstep(0.12, 0.7, h)) : mix(bot, mid, smoothstep(-0.05, 0.12, h));
-  if (night > 0.0) {
-    float az = atan(d.x, -d.z);
-    vec3 a = curtain(az, d.y, 0.0) * 1.6 + curtain(az + 1.3, d.y, 1.0) * 1.25 + curtain(az - 2.2, d.y, 2.0) * 1.0;
-    c += a * night * smoothstep(-0.02, 0.06, h);
-  }
-  gl_FragColor = vec4(c, 1.0);
-}`;
+// himlen, bergen och ljuset ritas i look.js; här väljs världens färger (THEMES)
 export function buildSky(scene) {
-  // dagsljus: klarblå himmel som bleknar mot ett ljust dis vid horisonten
-  const geo = new THREE.SphereGeometry(900, 32, 16), tU = { value: 0 };
-  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(0x3f8fe6) }, mid: { value: new THREE.Color(0x9fd2fa) }, bot: { value: new THREE.Color(0xeef8ff) }, night: { value: 0 }, t: tU },
-    vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: SKY_FRAG });
-  const sky = new THREE.Mesh(geo, mat); sky.renderOrder = -10; scene.add(sky);
+  const sky = LK.skyDome(); scene.add(sky); const U = sky.material.uniforms, tU = U.t;
   // stjärnor (bara i natten): följer himlen, eftersom de sitter i den
   const NS = 1400, sp = new Float32Array(NS * 3), sc = new Float32Array(NS * 3), sr = rng(91), cc = new THREE.Color();
   for (let i = 0; i < NS; i++) {
@@ -51,72 +22,23 @@ export function buildSky(scene) {
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(sc, 3));
   const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 3.2, sizeAttenuation: false, map: dot(), vertexColors: true, transparent: true, depthWrite: false, fog: false }));
   stars.renderOrder = -9; stars.visible = false; stars.frustumCulled = false; sky.add(stars);
-  // berg långt bort i tre lager: blekare ju längre bort
-  const far = new THREE.Group(); scene.add(far);
-  const r = rng(77), mats = [];
-  const layers = [[760, 0xd7e9fa, 0xffffff, 26], [620, 0xbcd9f3, 0xf4faff, 22], [500, 0xa9cdee, 0xffffff, 18]];
-  for (const [R, rock, cap, n] of layers) {
-    const mr = new THREE.MeshBasicMaterial({ color: rock, fog: false }), mc = new THREE.MeshBasicMaterial({ color: cap, fog: false }); mats.push([mr, rock, mc, cap]);
-    for (let i = 0; i < n; i++) {
-      const a = -Math.PI * 0.95 + (i / n) * Math.PI * 1.9 + r() * 0.1, h = 70 + r() * 150, w = 90 + r() * 120;
-      const m = new THREE.Mesh(new THREE.ConeGeometry(w, h, 5 + (r() * 3 | 0)), mr); m.position.set(Math.sin(a) * R, h / 2 - 60, -Math.cos(a) * R); m.rotation.y = r() * 6; m.renderOrder = -8; far.add(m);
-      const c = new THREE.Mesh(new THREE.ConeGeometry(w * 0.4, h * 0.36, m.geometry.parameters.radialSegments), mc); c.position.copy(m.position); c.position.y += h * 0.33; c.rotation.y = m.rotation.y; c.renderOrder = -8; far.add(c);
-    }
-  }
-  // norrskenet rör sig av sig självt: himlen räknar upp sin klocka varje gång den ritas (S.update(dt) går också)
-  const S = { sky, far, mats, stars, theme: 'jul', aurora: { uniforms: mat.uniforms }, clock: 0, manual: false,
-    update(dt) { S.manual = true; S.clock += Math.min(dt || 0, 0.1); tU.value = S.clock; } };
+  const far = LK.mountains(); scene.add(far);
+  // himlen räknar upp sin klocka varje gång den ritas (moln och norrsken rör sig)
+  const S = { sky, far, stars, theme: 'jul', aurora: { uniforms: U }, clock: 0, manual: false, update(dt) { S.manual = true; S.clock += Math.min(dt || 0, 0.1); tU.value = S.clock; } };
   sky.onBeforeRender = () => { if (!S.manual) tU.value = performance.now() / 1000; };
   return S;
 }
-// himlens tema: jul (dag), alp (djupare blå, högre gråa berg) eller norr (natt med stjärnor och norrsken).
-// lights = { hemi, sun } från main.js; utelämnas de letas ljusen upp i scenen. Allt återställs när man byter tillbaka.
-const NIGHT = { top: 0x070b26, mid: 0x1a1d58, bot: 0x2b3a7c, fog: 0x22306a, rock: [0x34448a, 0x2a3878, 0x222e66], cap: [0x6a80bf, 0x8095cb, 0x98acd9],
-  hemi: [0xb4c8ff, 0x4a5aa8, 1.45], sun: [0xd2deff, 1.75] };
-// Pepparkaksbergen: varm solnedgång – rosa himmel, persikofärgat dis och pepparkaksbruna berg med glasyrtoppar
-const SUNSET = { top: 0xd2649a, mid: 0xffa98a, bot: 0xffe3c4, fog: 0xffdccb, rock: [0xe0a080, 0xc98266, 0xb86a50], cap: [0xfff2f6, 0xfff6fa, 0xffffff],
-  hemi: [0xffe6d6, 0xd89aa8, 1.55], sun: [0xffcf9a, 2.25] };
-// Fjällvärlden (s5): klar vinterdag – djupblå himmel, höga snötäckta fjäll och starkare sol
-const FJALL = { top: 0x1c5ccc, mid: 0x7cc0f8, bot: 0xf4fbff, fog: 0xe8f4ff, rock: [0xe6eef8, 0xcbd8e8, 0xb3c3d9], sun: 1.18 };
 export function setSkyTheme(S, theme, scene, lights) {
-  const fj = theme === 'fjall', alp = theme === 'alp' || fj, norr = theme === 'norr', pep = theme === 'peppar', u = S.sky.material.uniforms;
+  const T = LK.THEMES[theme] || LK.THEMES.jul, u = S.sky.material.uniforms, raw = (k, h) => u[k].value.setHex(h, THREE.LinearSRGBColorSpace);
   const hemi = lights?.hemi || scene?.children.find((o) => o.isHemisphereLight), sun = lights?.sun || scene?.children.find((o) => o.isDirectionalLight);
-  // dagens värden sparas första gången, så att de kan läggas tillbaka
-  if (!S.base) S.base = { fog: scene?.fog ? [scene.fog.near, scene.fog.far] : null, hemi: hemi && [hemi.color.clone(), hemi.groundColor.clone(), hemi.intensity], sun: sun && [sun.color.clone(), sun.intensity] };
-  S.theme = theme; u.night.value = norr ? 1 : 0; S.stars.visible = norr;
-  if (norr) {
-    // ShaderMaterial skriver färgen rakt ut: sätt värdena som de ska synas
-    u.top.value.setHex(NIGHT.top, THREE.LinearSRGBColorSpace); u.mid.value.setHex(NIGHT.mid, THREE.LinearSRGBColorSpace); u.bot.value.setHex(NIGHT.bot, THREE.LinearSRGBColorSpace);
-    S.mats.forEach(([m, , mc], i) => { m.color.set(NIGHT.rock[i]); mc.color.set(NIGHT.cap[i]); });
-  } else if (pep) {
-    u.top.value.set(SUNSET.top); u.mid.value.set(SUNSET.mid); u.bot.value.set(SUNSET.bot);
-    S.mats.forEach(([m, , mc], i) => { m.color.set(SUNSET.rock[i]); mc.color.set(SUNSET.cap[i]); });
-  } else if (fj) {
-    u.top.value.set(FJALL.top); u.mid.value.set(FJALL.mid); u.bot.value.set(FJALL.bot);
-    S.mats.forEach(([m, , mc, cc], i) => { m.color.set(FJALL.rock[i]); mc.color.set(cc); });
-  } else {
-    u.top.value.set(alp ? 0x2a6fd6 : 0x3f8fe6); u.mid.value.set(alp ? 0x8cc4f5 : 0x9fd2fa); u.bot.value.set(0xeef8ff);
-    S.mats.forEach(([m, c, mc, cc], i) => { m.color.set(alp ? [0xc9d6e6, 0xa9bad0, 0x8c9fba][i] : c); mc.color.set(cc); });
-  }
-  S.far.scale.set(1, fj ? 2.1 : alp ? 1.7 : 1, 1);
-  if (scene?.fog) {
-    scene.fog.color.set(norr ? NIGHT.fog : pep ? SUNSET.fog : fj ? FJALL.fog : alp ? 0xe3f0ff : 0xe9f5ff);
-    if (S.base.fog) { scene.fog.near = S.base.fog[0] + (norr ? 20 : 0); scene.fog.far = S.base.fog[1] + (norr ? 40 : 0); }
-  }
-  if (hemi && S.base.hemi) { const [c, g, k] = norr ? NIGHT.hemi : pep ? SUNSET.hemi : S.base.hemi; hemi.color.set(c); hemi.groundColor.set(g); hemi.intensity = k; }
-  if (sun && S.base.sun) { const [c, k] = norr ? NIGHT.sun : pep ? SUNSET.sun : S.base.sun; sun.color.set(c); sun.intensity = fj ? k * FJALL.sun : k; }
+  S.theme = theme; const norr = theme === 'norr'; u.night.value = norr ? 1 : 0; S.stars.visible = norr; u.moln.value = T.moln;
+  raw('top', T.top); raw('mid', T.mid); raw('bot', T.bot); raw('sunC', T.sun); raw('cl', T.cl); raw('cs', T.cs);
+  S.far.userData.paint(T); S.far.userData.bowl.color.set(T.haze);
+  if (scene) { scene.environmentIntensity = T.env; if (scene.fog) { scene.fog.color.set(T.fog); scene.fog.near = norr ? 110 : 95; scene.fog.far = norr ? 400 : 380; } }
+  if (hemi) { hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2]; }
+  if (sun) { sun.color.set(T.key[0]); sun.intensity = T.key[1]; }
 }
 
-// snöstruktur: mjuka ränder längs åkriktningen och små glittriga prickar (multipliceras med markens färg)
-let snowTex;
-function snowTexture() {
-  if (snowTex) return snowTex;
-  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), r = rng(9);
-  x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 40; i++) { const px = r() * 256, w = 2 + r() * 6; x.fillStyle = `rgba(150,190,235,${0.04 + r() * 0.07})`; x.fillRect(px, 0, w, 256); }
-  for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(170,205,240,${r() * 0.35})`; x.fillRect(r() * 256, r() * 256, 2, 2); }
-  snowTex = new THREE.CanvasTexture(c); snowTex.wrapS = snowTex.wrapT = THREE.RepeatWrapping; snowTex.anisotropy = 4; snowTex.colorSpace = THREE.SRGBColorSpace; return snowTex;
-}
 // ett rutnät över (s, dx) med höjd och färg per punkt – snöhoppen och puckelpisten
 function gridMesh(T, s0, s1, ds, dx0, dx1, ddx, yFn, colFn, mat) {
   const rows = [], cols = []; for (let s = s0; s <= s1 + 1e-6; s += ds) rows.push(s); for (let d = dx0; d <= dx1 + 1e-6; d += ddx) cols.push(d);
@@ -148,29 +70,26 @@ export function buildWorld(T, scene, opts = {}) {
   }));
   for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < nc - 1; j++) { const a = i * nc + j, b = a + nc; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gg.setAttribute('color', new THREE.BufferAttribute(colr, 3)); gg.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); gg.setIndex(idx); gg.computeVertexNormals();
-  const snowMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: snowTexture(), roughness: norr ? 0.42 : 0.55, metalness: 0.02 });
+  const snowO = norr ? { shade: 0x6f93e0, glint: 0xd8f0ff } : pep ? { shade: 0xf7b9c0, glint: 0xfff4d8 } : {}, snowMat = LK.snowSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: norr ? 0.5 : 0.72, metalness: 0 }), snowO);
   const ground = new THREE.Mesh(gg, snowMat); ground.receiveShadow = true; g.add(ground);
   // klippor längs dalväggarna: bruna med snötoppar, i alperna grå toppar som reser sig högt
   const cliffs = [];
   for (let s = -PRE; s < end; s += 9 + r() * 8) for (const side of [-1, 1]) if (r() < 0.7 && !nearCross(s, 16) && !T.houses?.some((h) => h.side === side && Math.abs(h.s - s) < 24)) cliffs.push([s, side * (19 + r() * 16), 5 + r() * 7, (6 + r() * 12) * (alp ? 1.7 : norr ? 1.35 : 1), r() * 6]);
   const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sv = new THREE.Vector3(), yax = new THREE.Vector3(0, 1, 0);
-  if (alp || norr) {
-    // alperna: grå toppar. Glaciären: istoppar som lyser svagt (MAT_GLOW)
-    const pk = new THREE.InstancedMesh(norr ? PR.peakGeo(7, true) : PR.peakGeo(), norr ? PR.MAT_GLOW : MD.MAT.vcol, cliffs.length); pk.castShadow = true; pk.receiveShadow = true;
-    // toppen är ~1.25·w bred åt varje håll – håll innerkanten utanför näten (dx 10.2)
-    cliffs.forEach(([s, dx, w, h, ry], i) => { dx = Math.sign(dx) * Math.max(Math.abs(dx), 12.5 + w * 1.3); qq.setFromAxisAngle(yax, ry); m4.compose(P(T, s, dx, baseY(T, s, dx) - 1.5), qq, sv.set(w, h, w)); pk.setMatrixAt(i, m4); });
-    g.add(pk);
-  } else {
-    const rockG = new THREE.IcosahedronGeometry(1, 1); { const p = rockG.attributes.position; for (let i = 0; i < p.count; i++) { const n = 0.8 + 0.35 * Math.sin(p.getX(i) * 5.1 + p.getY(i) * 3.7 + p.getZ(i) * 4.3); p.setXYZ(i, p.getX(i) * n, p.getY(i) * n, p.getZ(i) * n); } rockG.computeVertexNormals(); }
-    const capG = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.42);
-    const rockM = new THREE.InstancedMesh(rockG, new THREE.MeshStandardMaterial({ color: pep ? 0xa8622e : 0xc2895a, roughness: 0.85, flatShading: true }), cliffs.length);
-    const capM = new THREE.InstancedMesh(capG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), cliffs.length);
-    cliffs.forEach(([s, dx, w, h, ry], i) => {
-      const base = P(T, s, dx, baseY(T, s, dx) - 1.5); qq.setFromAxisAngle(yax, ry);
-      m4.compose(base.clone().setY(base.y + h * 0.45), qq, sv.set(w, h, w * 0.9)); rockM.setMatrixAt(i, m4);
-      m4.compose(base.clone().setY(base.y + h * 0.45 + h * 0.62), qq, sv.set(w * 0.82, h * 0.5, w * 0.74)); capM.setMatrixAt(i, m4);
-    });
-    rockM.castShadow = true; rockM.receiveShadow = capM.receiveShadow = true; g.add(rockM, capM);
+  // tre olika former per värld, instansierade: lagrade klippor med snöhyllor (Tomteland och Pepparkaksbergen med glasyr), taggiga toppar i alperna och isberg i glaciären
+  {
+    const pal = NA.CLIFF[pep ? 'peppar' : norr ? 'norr' : alp ? 'alp' : 'jul'], tagg = alp || norr, G3 = [0, 1, 2].map((k) => (tagg ? NA.peakGeo(7 + k * 5, pal) : NA.cliffGeo(11 + k * 6, pal, { steps: 3 + (k > 0), spire: k === 1 ? 1 : 0 })));
+    for (let k = 0; k < 3; k++) {
+      const L = cliffs.filter((_, i) => i % 3 === k); if (!L.length) continue;
+      const im = new THREE.InstancedMesh(G3[k], norr ? PR.MAT_GLOW : MD.MAT.vcol, L.length); im.castShadow = im.receiveShadow = true;
+      // toppen är ~1.25·w bred åt varje håll – håll innerkanten utanför näten (dx 10.2)
+      L.forEach(([s, dx, w, h, ry], i) => { dx = Math.sign(dx) * Math.max(Math.abs(dx), 12.5 + w * (tagg ? 1.3 : 1.15)); qq.setFromAxisAngle(yax, ry); m4.compose(P(T, s, dx, baseY(T, s, dx) - 1.5), qq, sv.set(w, tagg ? h : h * 1.15, w)); im.setMatrixAt(i, m4); });
+      g.add(im);
+    }
+    // snövallen längs kanten: drivor i olika storlek där pistmaskinen lagt upp snön
+    const br = rng(T.seed + 91), B = []; for (let s = -PRE + 4; s < end; s += 3.4 + br() * 3.4) for (const side of [-1, 1]) if (!nearCross(s, 8)) B.push([s, side * (W + 2.3 + br() * 1.1), 1.0 + br() * 1.1, 0.32 + br() * 0.4, 1.6 + br() * 2.2]);
+    const bm = new THREE.InstancedMesh(NA.bankGeo(3, norr ? 0xe6eeff : pep ? 0xfff6f0 : 0xffffff, norr ? 0x9db6ee : pep ? 0xf6cfd2 : 0xcbdff6), MD.MAT.soft, B.length); bm.receiveShadow = true;
+    B.forEach(([s, dx, w, h, l], i) => { qq.setFromEuler(new THREE.Euler(Math.atan(slopeAt(T, s)), -yawAt(T, s), Math.atan(bankSlope(dx) * bankF(T, s)), 'YXZ')); m4.compose(P(T, s, dx, baseY(T, s, dx) - 0.1), qq, sv.set(w, h, l)); bm.setMatrixAt(i, m4); }); g.add(bm);
   }
   // remsor längs banan (is och fartplattor)
   const strip = (s0, s1, dx0, dx1, lift, mat, vScale = 0) => {
@@ -190,7 +109,7 @@ export function buildWorld(T, scene, opts = {}) {
   const bt = MD.boostTexture(); const boostMat = new THREE.MeshBasicMaterial({ map: bt, polygonOffset: true, polygonOffsetFactor: -3 });
   for (const o of T.objs) if (o.k === 'boost') strip(o.s, o.s + o.len, o.dx - 1.6, o.dx + 1.6, 0.05, boostMat, 1.75);
   // ---------- snöhopp: packad snö med en blå linje vid kanten och flaggor på sidorna ----------
-  const kickMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: snowTexture(), roughness: 0.5 });
+  const kickMat = LK.snowSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68 }), snowO);
   const flagG = PR.flagGeo ? PR.flagGeo() : null;
   for (const o of T.ramps) {
     const s0 = o.s - o.len - 0.3, s1 = o.s + o.back + 0.3, x0 = o.dx - o.w / 2 - 1.5, x1 = o.dx + o.w / 2 + 1.5;
@@ -296,6 +215,8 @@ export function buildWorld(T, scene, opts = {}) {
   // Pepparkaksbergen: klubbor i stället för granar
   const treeM = new THREE.InstancedMesh(norr ? PR.obstGeo('isgran') : pep ? PR.obstGeo('klubba') : MD.pineGeo(), MD.MAT.vcol, trees.length); treeM.castShadow = !opts.low;
   const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const julM = !norr && !pep && !alp ? trees.filter((x, i) => Math.abs(x[1]) < 22 && i % 5 === 0) : [];
+  if (julM.length) { for (const x of julM) trees.splice(trees.indexOf(x), 1); const jm = new THREE.InstancedMesh(NA.pineGeo({ jul: true, seed: 8 }), MD.MAT.vcol, julM.length); jm.castShadow = !opts.low; julM.forEach(([s, dx, k, ry], i) => { q.setFromAxisAngle(up, ry); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.2), q, sc.setScalar(k * 1.1)); jm.setMatrixAt(i, mm); }); g.add(jm); treeM.count = trees.length; }
   trees.forEach(([s, dx, k, ry], i) => { q.setFromAxisAngle(up, ry); sc.setScalar(norr ? k * 1.15 : pep ? k * 1.25 : k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.2), q, sc); treeM.setMatrixAt(i, mm); });
   g.add(treeM);
   // s6 Julklappsrundan: husen man kastar paket till (T.houses), framsidan mot banan och en ring över skorstenen
@@ -346,8 +267,8 @@ export function buildWorld(T, scene, opts = {}) {
     }
   } else {
     const lamps = []; for (let s = 20; s < end; s += 34) for (const side of [-1, 1]) if (!nearCross(s + (side > 0 ? 17 : 0), 10)) lamps.push([s + (side > 0 ? 17 : 0), side * 9.6]);
-    const lampM = new THREE.InstancedMesh(MD.lampGeo(), MD.MAT.vcol, lamps.length);
-    lamps.forEach(([s, dx], i) => { mm.compose(P(T, s, dx, baseY(T, s, dx)), q.identity(), sc.setScalar(1)); lampM.setMatrixAt(i, mm); }); g.add(lampM);
+    const lampM = new THREE.InstancedMesh(MD.lampGeo(), MD.MAT.vcol, lamps.length), glasM = new THREE.InstancedMesh(NA.lampGlowGeo(), new THREE.MeshBasicMaterial({ color: 0xffdf8a }), lamps.length);
+    lamps.forEach(([s, dx], i) => { mm.compose(P(T, s, dx, baseY(T, s, dx)), q.identity(), sc.setScalar(1)); lampM.setMatrixAt(i, mm); glasM.setMatrixAt(i, mm); }); lampM.castShadow = true; g.add(lampM, glasM);
     for (let s = 40; s < end - 20; s += 70 + r() * 40) for (const side of [-1, 1]) { if (nearCross(s, 10)) continue; const c = MD.candyCane(2.4); c.position.copy(P(T, s, side * 8.4, baseY(T, s, side * 8.4))); c.rotation.y = side > 0 ? Math.PI : 0; g.add(c); }
   }
   const lift = alp ? gondolaLift(T, g, end, r) : null;
