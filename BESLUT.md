@@ -1,5 +1,16 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+## 2026-12-22 – pass2 väntar till 7 feb (uppdrag från App Store-läget, Carl: «dessa kan du släppa eller göra resterande»)
+
+- Koden för pass2 finns i 1.3 och självuppdateringen 0.14.1 (js/pass.js säsong s2, js/save.js). Appen har godkända förbrukningsköp
+  (coins1–4 APPROVED), så pass2 kan skickas ensamt utan appversion.
+- **Rekommenderat val: skicka inte nu.** Guldstegen syns i spelet först 7 feb (säsongen s2, 7 feb–8 mars), så en granskare kan inte hitta
+  köpet i dag och det skulle avvisas (2.1 «could not locate the IAP»). Ett förköp före säsongen byggdes inte: det säljer något som inte
+  går att använda än.
+- Förberett: en egen granskningsnot på pass2 (Butik → Tomtepasset → Visa → Guldstegen, och Dagens lägen från bana 2), och
+  `asc-iap.mjs skicka <slut>` som skickar ett READY_TO_SUBMIT-köp ensamt (stoppar om köpet är tillgängligt i Kina).
+- **Nästa:** 7 feb 2027 `node app/tools/asc-iap.mjs skicka pass2`. Pris $4.99 som pass1, oförändrat.
+
 
 ## 2026-12-19 – 1.3 (5) inskickad (tornets appvakt 02:33)
 

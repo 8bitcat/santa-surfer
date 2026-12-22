@@ -7,7 +7,8 @@
 //   node app/tools/asc-iap.mjs allt             skapa det som saknas: produkter, språk, pris, länder (+ bild och
 //                                               Review Notes om app/store/iap/granskning.jpg och REVIEW finns)
 //   node app/tools/asc-iap.mjs bild <fil> [del av produkt-id]   byt/lägg granskningsbild (JPEG, t.ex. 2208×1242)
-//   node app/tools/asc-iap.mjs not "<text>"     Review Notes på alla köp (ersätter)
+//   node app/tools/asc-iap.mjs not "<text>" [del av produkt-id]   Review Notes på alla köp eller de valda (ersätter)
+//   node app/tools/asc-iap.mjs skicka <slut>    ett READY_TO_SUBMIT-köp ensamt till granskning (t.ex. pass2; Carls ja 22 dec)
 //   node app/tools/asc-iap.mjs versioner        köpens versioner och läge
 import fs from 'fs';
 import crypto from 'crypto';
@@ -159,10 +160,25 @@ if (cmd === 'bild') {
     console.log(iap.attributes.productId, await laddaUppBild(iap.id, fil));
   }
 }
+// Ett köp ensamt till granskning (appen har redan godkända köp, så inAppPurchaseSubmissions går; det första köpet måste följa med en appversion).
+if (cmd === 'skicka') {
+  const filt = process.argv[3];
+  if (!filt) throw new Error('ange köpet: node app/tools/asc-iap.mjs skicka <slutet av produkt-id, t.ex. pass2>');
+  const iap = (await befintliga()).find((x) => x.attributes.productId === PFX + filt);
+  if (!iap) throw new Error(`hittar inte ${PFX + filt}`);
+  const s = await status(iap);
+  console.log(s);
+  if (s.state !== 'READY_TO_SUBMIT') throw new Error(`${s.sku} står ${s.state}, inte READY_TO_SUBMIT – skickar inte`);
+  if (s.lander.includes('MED KINA')) throw new Error(`${s.sku} är tillgängligt i Kina – stäng av CHN först`);
+  const r = await call('POST', '/v1/inAppPurchaseSubmissions', { data: { type: 'inAppPurchaseSubmissions', relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: iap.id } } } } });
+  console.log(`✓ inskickat: ${s.sku} (inskick ${r?.data?.id})`);
+  const efter = (await call('GET', `/v2/inAppPurchases/${iap.id}`)).data.attributes.state;
+  console.log(`  läge nu: ${efter}`);
+}
 if (cmd === 'not') {
-  const text = process.argv[3];
-  if (!text) throw new Error('ange texten: node app/tools/asc-iap.mjs not "…"');
-  for (const iap of await befintliga()) {
+  const text = process.argv[3], filt = process.argv[4] || '';   // [del av produkt-id] = bara de köpen
+  if (!text) throw new Error('ange texten: node app/tools/asc-iap.mjs not "…" [del av produkt-id]');
+  for (const iap of (await befintliga()).filter((x) => x.attributes.productId.includes(filt))) {
     await call('PATCH', `/v2/inAppPurchases/${iap.id}`, { data: { type: 'inAppPurchases', id: iap.id, attributes: { reviewNote: text } } });
     console.log(`✓ Review Notes: ${iap.attributes.productId}`);
   }
