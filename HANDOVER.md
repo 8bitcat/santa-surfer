@@ -1,4 +1,4 @@
-# Överlämning – Santa Surfer (avslutande, santa-surfer-50, 2026-12-22, efter pass2-uppdraget; fönstret stängs av tornet)
+# Överlämning – Santa Surfer (avslutande, kingensdator-compressed-spark, 2026-12-22 em: inget pågår, omritningen tas av en session med Opus 5.6)
 
 > **⚠ Kör inte `tools/slapp.mjs` och inte `git add -A` förrän mappen är ren.** Ocommittade filer från andra sessioner ligger
 > kvar: `app/ios/App/CapApp-SPM/Package.swift`, `app/tools/asc-ppo.mjs`, `ios-linux/macho-sdk.py`, `ios-linux/mall/Info.plist`,
