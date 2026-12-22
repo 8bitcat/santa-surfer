@@ -27,6 +27,11 @@ annan session redan arbetar med produktsidetestet.
 2. **7 feb 2027 (Vinterspelen börjar):** `node app/tools/asc-iap.mjs skicka pass2`. Köpet står READY_TO_SUBMIT med en egen
    granskningsnot (satt 22 dec). Det skickas inte förr, eftersom granskaren inte kan hitta guldstegen före säsongen (BESLUT 22 dec).
    Kolla först att högst ett annat inskick väntar.
+3. **Omritningen (OMRITNING.md, tornets start-1797944677166, 22 dec 14:02) är INTE påbörjad.** Uppdraget kräver modellen
+   Opus 5.6 (claude-opus-5-6). Sessionen som väcktes (kingensdator-compressed-spark) kör Opus 5.5 (claude-opus-5-5), så den ritade
+   inget. Väck en session med Opus 5.6 och följ D:\GamesProjects\OMRITNING.md. Tornsidan:
+   `kontrolltorn\app\rapporter\santa-surfer-omritning\index.html`. När den är klar:
+   `node D:/GamesProjects/kontrolltorn/app/tools/framsteg.mjs --id omritning --klar santa-surfer`, och svara KLAR till «Mapp för implementerade rapporter».
 4. **Nästa App Store-bygge:** ta med Stats8Brygga (TestFlight-kanalen, README steg 4), enligt BESLUT 19 dec.
 5. Läs `D:\GamesProjects\NAMNVAL.md` före varje nytt inskick (står «behåll» 19 dec).
 
