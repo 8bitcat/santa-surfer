@@ -387,7 +387,7 @@ function candyBar(T, o) {
   for (let i = 0; i <= n; i++) { const dx = sd * 11.6 + (tip - sd * 11.6) * (i / n); pts.push(P(T, o.s, dx, y0 + 0.15 * Math.sin(i / n * Math.PI))); }
   const end = pts[pts.length - 1], inw = -sd;
   pts.push(end.clone().add(new THREE.Vector3(inw * 0.35, 0.3, 0)), end.clone().add(new THREE.Vector3(inw * 0.75, 0.05, 0)), end.clone().add(new THREE.Vector3(inw * 0.8, -0.4, 0)));
-  const t = MD.stripes().clone(); t.repeat.set(1, o.l * 2.2); t.needsUpdate = true;
+  const t = MD.stripes().clone(); t.repeat.set(1, o.l * 0.8); t.needsUpdate = true;
   const g = new THREE.Group();
   const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.24, 10), new THREE.MeshStandardMaterial({ map: t, roughness: 0.35 })); m.castShadow = true; g.add(m);
   const lump = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 7), MD.MAT.snow); lump.position.copy(P(T, o.s, sd * 10.9, baseY(T, o.s, sd * 10.9) + 0.4)); lump.scale.set(1, 0.7, 1); g.add(lump);

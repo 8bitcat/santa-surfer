@@ -12,6 +12,7 @@ import { buildSky, buildWorld, setSkyTheme, snowfall, sprayer, P } from './world
 import { SLEDS, sledTier, gallop, SKINS, tickSkins } from './sleds.js';
 import * as MD from './models.js';
 import { environment } from './look.js';
+import { startaIkoner, portratt } from './ikoner.js';
 import { t, LANG, LOCALE } from './i18n.js';
 import * as AU from './audio.js';
 import * as NET from './net.js';
@@ -108,6 +109,7 @@ addEventListener('resize', resize); resize();
 // ---------- spelläget ----------
 const G = { mode: 'menu', T: null, world: null, riders: [], me: null, count: 0, endT: 0, online: null, results: null, t: 0, acc: 0, camPos: new THREE.Vector3(), camLook: new THREE.Vector3(), shake: 0, slow: 1 };
 window.__ss = { G, save, VERSION, clip: CLIP };
+startaIkoner();                                                // egna ikoner i stället för telefonens emojier (ikoner.js)
 const BOT_SLOTS = [-5, 5, -9.5, 9.5, -2.5, 2.5, -7.5];
 const castName = (c) => t('cast')[c.id] || c.id;
 const voiceOf = (r) => r.char || 'santa';
@@ -458,6 +460,7 @@ function flyCoin(from, to, n = 1, after) {
 }
 // m5/m6: tipsen kommer när spelaren kan göra det – en hand som drar åt sidan efter landningen, uppåt vid nästa hopp
 function teach(kind, text, dur) {
+  { const h = document.querySelector('#teach .hand'), e = kind === 'grab' ? '✌️' : '👆'; if (h.textContent !== e) h.textContent = e; }
   const el = $('teach'); el.className = kind; el.querySelector('p').textContent = text; el.hidden = false;
   clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, dur * 1000);
 }
@@ -598,7 +601,7 @@ function camFollow(dt, snap) {
     const H = r.tower.H, lip = r.tower.group.position;
     if (G.mode === 'drop') { want.copy(lip).addScaledVector(side, 7 + H * 0.35).addScaledVector(fwd, 4 + H * 0.2); want.y = lip.y + 3 + H * 0.45; look.copy(F); look.y -= 1; }
     else if (G.mode === 'intro') { want.copy(F).addScaledVector(fwd, -12 - H * 0.2).addScaledVector(side, 2); want.y = F.y + 7 + H * 0.15; look.copy(lip).addScaledVector(fwd, 10); look.y = lip.y - 2; }   // a9: alla torn i bild
-    else { want.copy(F).addScaledVector(fwd, -6.7).addScaledVector(side, 1.05); want.y = F.y + 5.9; look.copy(F).addScaledVector(fwd, 7).addScaledVector(side, -0.9); look.y = F.y - 3.4; }
+    else { want.copy(F).addScaledVector(fwd, -9.6).addScaledVector(side, 1.5); want.y = F.y + 7.4; look.copy(F).addScaledVector(fwd, 7).addScaledVector(side, -0.9); look.y = F.y - 3.4; }
   }
   const kr = fin ? 9 : G.mode === 'intro' ? 3.2 : 7;
   let k = snap ? 1 : 1 - Math.exp(-dt * kr), ky = snap ? 1 : 1 - Math.exp(-dt * (fin ? 6 : run ? (R.air ? 6 : 3.5) : kr));
@@ -1276,7 +1279,7 @@ const PANELS = {
     html() {
       return '<div class="santas">' + MD.SUITS.map((s, i) => {
         const open = suitOpen(i), lock = i === GOLD ? t('goldHow') : i === POLAR ? t('polarHow') : i === SUGAR ? t('sugarHow') : i === CHAMP ? t('champHow') : SUIT_W4[i] ? t('suitW4', { n: SUIT_W4[i] }) : SUIT_W2[i] ? t('suitW2', { n: SUIT_W2[i] }) : SUIT_W3[i] ? t('suitW3', { n: SUIT_W3[i] }) : t('levelN', { n: UNLOCKS[i] });
-        return `<button class="santa ${i === save.suit ? 'sel' : ''} ${open ? '' : 'locked'}" data-i="${i}">${i === GOLD || i === POLAR || i === SUGAR || i === CHAMP ? `<span class="tag">${t('exclusive')}</span>` : ''}<span class="av" style="--c:${hex(s.coat)};--t:${hex(s.trim)}"></span><b>${t('suits')[i]}</b><small>${i === save.suit ? '✓ ' + t('chosen') : open ? '' : '🔒 ' + lock}</small></button>`;
+        return `<button class="santa ${i === save.suit ? 'sel' : ''} ${open ? '' : 'locked'}" data-i="${i}">${i === GOLD || i === POLAR || i === SUGAR || i === CHAMP ? `<span class="tag">${t('exclusive')}</span>` : ''}<span class="av ny" style='background-image:${portratt(s.coat, s.trim)}'></span><b>${t('suits')[i]}</b><small>${i === save.suit ? '✓ ' + t('chosen') : open ? '' : '🔒 ' + lock}</small></button>`;
       }).join('') + `</div>${save.kop.allsuits ? '' : `<div class="perk"><span class="ic">🎨</span><span><b>${t('pAllsuits')}</b><small>${t('pAllsuitsD')}</small></span>${priceBtn('allsuits')}</div>`}` +
         `<h3>🛷 ${t('sledsH')}</h3><div class="sledlist">${SLEDS.map((x, i) => `<div class="${i === mySled() ? 'on' : i > mySled() ? 'lock' : ''}">${i === mySled() ? '✓ ' : i > mySled() ? '🔒 ' : ''}${sledLabel(i)}<small>${t('sled')} ${t('sledLvl', { n: x.at + 1 })}</small></div>`).join('')}</div>`;
     },

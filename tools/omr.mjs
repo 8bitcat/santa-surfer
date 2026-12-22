@@ -9,7 +9,7 @@ const srv = spawn(process.execPath, [path.join(ROOT, fas === 'fore' ? 'tools/out
 const w = (l, o = {}) => ({ level: l, sel: Math.max(1, l - 1), stars: { 1: 3, 2: 2, 3: 3 }, best: {}, orbs: [1, 2, 3], seen: true, ...o });
 const BAS = { level: 14, sel: 9, coins: 24800, races: 60, name: 'Du', plv: 8, xp: 300, up: { sled: 7, hill: 7, trail: 5, income: 5 }, stars: { 1: 3, 2: 3, 3: 2, 4: 3, 5: 3, 6: 2, 7: 3, 8: 1 }, world: 1, w2: w(9), w3: w(9), w4: w(7), boost: { magnet: 2, shield: 1, turbo: 3 },
   hints: { guide: 1, steer: 1, flip: 1, tackle: 1 }, daily: { step: 3, last: '2099-01-01' } };
-const S = [{ n: 'zoom-tomte', url: '/tools/chars-preview.html?view=trio&only=santa', vp: [1800, 440] }];
+const S = [{ n: 'zoom-ikoner', url: '/tools/ikoner.html', vp: [1500, 1200] }, { n: 'zoom-tomte', url: '/tools/chars-preview.html?view=trio&only=santa', vp: [1800, 440] }];
 const ui = (n, o = {}) => S.push({ n: 'ui-' + n, ...o });
 ui('meny-tomteland', { panel: '' });
 for (const [k, wd] of [['norr', 2], ['peppar', 3], ['fjall', 4]]) ui('meny-' + k, { save: { world: wd }, panel: '' });

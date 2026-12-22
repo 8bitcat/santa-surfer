@@ -136,7 +136,7 @@ export function mountains() {
   for (const [li, [R, n, hMin, hMax]] of [[500, 19, 40, 92], [630, 21, 95, 175], [770, 19, 150, 265]].entries()) {
     const pos = [], meta = [];                               // meta per triangel: [höjd 0–1, lutning, ljus, slump]
     for (let i = 0; i < n; i++) {
-      const a = -Math.PI + (i + r() * 0.7) / n * Math.PI * 2, mitt = Math.abs(a) < 0.3 ? (li === 2 ? 1.15 : li ? 0.75 : 0.42) : 1;     // lägre närmast rakt fram, så att man ser djupet
+      const a = -Math.PI + (i + r() * 0.7) / n * Math.PI * 2, mitt = Math.abs(a) < 0.3 ? (li === 2 ? 0.8 : li ? 0.6 : 0.42) : 1;     // lägre närmast rakt fram, så att man ser djupet
       const H = (hMin + r() * (hMax - hMin)) * mitt, wd = H * (0.62 + r() * 0.35) + 26, seg = 11, rings = [1, 0.9, 0.74, 0.56, 0.36, 0.14, -0.35], ph = r() * 9, cx = Math.sin(a) * R, cz = -Math.cos(a) * R, topX = (r() - 0.5) * wd * 0.2;
       const P = rings.map((y, k) => Array.from({ length: seg }, (_, j) => {
         const b = j / seg * Math.PI * 2 + ph, as = j % 2 ? 0.72 : 1.12, rr = k === 0 ? 0 : wd * Math.pow(1 - Math.max(0, y), 0.86) * (0.86 + 0.28 * Math.sin(b * 3 + ph + k * 0.9)) * (k > 3 ? 1 : as) * (0.9 + r() * 0.2) + (y < 0 ? wd * 0.5 : 0);
