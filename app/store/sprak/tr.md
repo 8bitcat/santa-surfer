@@ -53,14 +53,10 @@ noel,yılbaşı,noel baba,kar,kayak,atlama,rampa,kış,takla,çok oyunculu,arkad
 
 **What's New**
 ```
-YENİ DÜNYA: DAĞLAR
-• Açık kış havasında 15 alp yarışı ve toplanacak altın madalyalar
-• 4 yeni rakip: Tilki Rask, Porsuk, Dağ Keçisi ve güçlü Misk Öküzü
-• Noel Baba Kartı: her sezon 25 ödül seviyesi
-• Kızak boyaları: Neon, Baston Şeker ve Gökkuşağı
-• Kendi hayaletine ve arkadaşlarının en iyi yarışlarına karşı yarış
-• Çığ: her gün yeni bir yokuştan kaç, günlük liderlik tablosuyla
-• Ren Geyiği Ahırı, havada numaralar ve haftalık lig
-• En iyi atlayışını video olarak paylaş
-• 7 Şubat’tan itibaren Kış Oyunları: her gün yeni bir görev ve hediye
+YEPYENİ GRAFİKLER
+• Her şey yeniden çizildi: Noel Baba, rakipler, pistler ve köyler
+• Dört dünyada da yeni gökyüzü, dağlar ve kar
+• Pist boyunca karlı çamlar, sıcacık kulübeler ve parlayan fenerler
+• Menülerde 100’den fazla yeni simge
+• Yeni uygulama simgesi
 ```

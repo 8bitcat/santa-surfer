@@ -53,14 +53,10 @@ vánoce,vánoční,sáňky,sáňkování,sníh,skoky,můstek,lyže,zima,salto,mu
 
 **What's New**
 ```
-NOVÝ SVĚT: HORY
-• 15 alpských závodů za jasného zimního počasí a zlaté medaile k získání
-• 4 noví soupeři: Liška Rask, Rosomák, Kozorožec a mocný Pižmoň
-• Santova permanentka: 25 úrovní odměn každou sezónu
-• Barvy saní: Neon, Lízátko a Duha
-• Závoď se svým vlastním duchem – i s nejlepšími jízdami přátel
-• Lavina: utíkej každý den z nového svahu, s denním žebříčkem
-• Sobí stáj, triky ve vzduchu a týdenní liga
-• Sdílej svůj nejlepší skok jako video
-• Zimní hry od 7. února: každý den nový úkol a dárek
+ÚPLNĚ NOVÁ GRAFIKA
+• Vše je překreslené: Santa, soupeři, svahy i vesničky
+• Nové nebe, hory a sníh ve všech čtyřech světech
+• Zasněžené smrky, útulné chaty a zářící lucerny podél trati
+• Více než 100 nových ikon v nabídkách
+• Nová ikona aplikace
 ```

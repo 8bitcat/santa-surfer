@@ -55,14 +55,10 @@ tomte,jul,släde,pulka,snö,backhoppning,racing,lopp,vinter,julspel,volt,flerspe
 
 **What's New**
 ```
-NY VÄRLD: FJÄLLVÄRLDEN
-• 15 alpina lopp i klart vinterväder, med guldmedaljer att ta
-• 4 nya rivaler: Räven Rask, Järven, Stenbocken och den mäktiga Myskoxen
-• Tomtepasset: 25 nivåer med belöningar varje säsong
-• Slädfärger: Neon, Polkagris och Regnbåge
-• Kör mot ditt eget spöke – och dina vänners bästa lopp
-• Lavinen: fly nedför en ny backe varje dag, med en topplista för dagen
-• Renstallet, trick i luften och en veckoliga
-• Dela ditt bästa hopp som film
-• Vinterspelen från 7 februari: ett nytt uppdrag och en gåva varje dag
+HELT NY GRAFIK
+• Allt är omritat: tomten, rivalerna, backarna och byarna
+• Ny himmel, nya berg och ny snö i alla fyra världar
+• Snötunga granar, ombonade stugor och lysande lyktor längs banan
+• Över 100 nya ikoner i menyerna
+• Ny appikon
 ```

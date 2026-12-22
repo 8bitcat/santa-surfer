@@ -53,14 +53,10 @@ julenisse,jul,slede,ake,snø,hoppbakke,skihopp,racing,vinter,julespill,salto,fle
 
 **What's New**
 ```
-NY VERDEN: FJELLVERDENEN
-• 15 alpine løp i klart vintervær, med gullmedaljer å ta
-• 4 nye rivaler: Reven Rask, Jerven, Steinbukken og den mektige Moskusoksen
-• Nissepasset: 25 nivåer med belønninger hver sesong
-• Kjelkefarger: Neon, Polkagris og Regnbue
-• Kjør mot ditt eget spøkelse – og vennenes beste løp
-• Snøskredet: flykt ned en ny bakke hver dag, med dagens toppliste
-• Reinstallen, triks i lufta og en ukeliga
-• Del ditt beste hopp som video
-• Vinterlekene fra 7. februar: et nytt oppdrag og en gave hver dag
+HELT NY GRAFIKK
+• Alt er tegnet på nytt: julenissen, rivalene, bakkene og landsbyene
+• Ny himmel, nye fjell og ny snø i alle fire verdener
+• Snøtunge graner, koselige hytter og lysende lykter langs banen
+• Over 100 nye ikoner i menyene
+• Nytt appikon
 ```

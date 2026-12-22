@@ -37,6 +37,8 @@ cp "$MALL/XtoolPluginer.swift" "$UT/Sources/$APPNAMN/"
 tr -d '\r' < "$IOS/SceneDelegate.swift" > "$UT/Sources/$APPNAMN/SceneDelegate.swift"
 # Game Center (EXPANSION.md E5): eget plugin i appens modul, så det läggs till i packageClassList här nedan
 tr -d '\r' < "$MALL/GameCenterPlugin.swift" > "$UT/Sources/$APPNAMN/GameCenterPlugin.swift"
+# Stats8Brygga: säger kanalen (testflight/appstore) till stats8.js; SceneDelegate använder den som rotvy
+tr -d '\r' < "$IOS/Stats8Brygga.swift" > "$UT/Sources/$APPNAMN/Stats8Brygga.swift"
 
 mkdir -p "$UT/plugins"
 for p in @capacitor-community/in-app-review @capacitor/app @capacitor/local-notifications @capacitor/push-notifications \

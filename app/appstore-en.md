@@ -55,16 +55,12 @@ santa,christmas,sled,sledding,snow,ski jump,racing,race,winter,xmas,flip,multipl
 
 **What's New**
 ```
-NEW WORLD: THE MOUNTAINS
-• 15 alpine races in clear winter weather, with gold medals to grab
-• 4 new rivals: Rask the Fox, the Wolverine, the Ibex and the mighty Musk Ox
-• Santa Pass: 25 levels of rewards every season
-• Sled paint: Neon, Candy Cane and Rainbow
-• Race against your own ghost – and your friends' best runs
-• The Avalanche: outrun it down a new slope every day, with a daily leaderboard
-• The Reindeer Stable, tricks in the air and a weekly league
-• Share your best jump as a video
-• Winter Games from February 7: a new task and a gift every day
+ALL-NEW GRAPHICS
+• Everything is redrawn: Santa, the rivals, the slopes and the villages
+• New skies, mountains and snow in all four worlds
+• Snowy pines, cozy cabins and glowing lanterns along the track
+• More than 100 new icons in the menus
+• A new app icon
 ```
 
 **Support URL**

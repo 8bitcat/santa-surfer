@@ -53,14 +53,10 @@ noël,père noël,neige,tremplin,saut à ski,hiver,salto,multijoueur,amis,arcade
 
 **What's New**
 ```
-NOUVEAU MONDE : LA MONTAGNE
-• 15 courses alpines par temps clair, avec des médailles d’or à gagner
-• 4 nouveaux rivaux : Rask le Renard, le Glouton, le Bouquetin et le puissant Bœuf musqué
-• Pass du Père Noël : 25 niveaux de récompenses chaque saison
-• Peinture de luge : Néon, Sucre d’orge et Arc-en-ciel
-• Affronte ton propre fantôme et les meilleures courses de tes amis
-• L’Avalanche : fuis-la sur une nouvelle piste chaque jour, avec un classement du jour
-• L’Écurie des rennes, des figures en l’air et une ligue hebdomadaire
-• Partage ton plus beau saut en vidéo
-• Jeux d’hiver dès le 7 février : une mission et un cadeau chaque jour
+GRAPHISMES ENTIÈREMENT REFAITS
+• Tout est redessiné : le Père Noël, les rivaux, les pistes et les villages
+• Nouveaux ciels, montagnes et neige dans les quatre mondes
+• Sapins enneigés, chalets douillets et lanternes le long de la piste
+• Plus de 100 nouvelles icônes dans les menus
+• Une nouvelle icône d’app
 ```

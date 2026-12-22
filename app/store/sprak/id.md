@@ -53,14 +53,10 @@ natal,sinterklas,kereta luncur,ski,lompat ski,musim dingin,salto,multiplayer,tem
 
 **What's New**
 ```
-DUNIA BARU: PEGUNUNGAN
-• 15 balapan alpen di cuaca musim dingin yang cerah, dengan medali emas untuk diraih
-• 4 rival baru: Rask si Rubah, Wolverine, Ibex, dan Lembu Kesturi yang perkasa
-• Pass Sinterklas: 25 level hadiah setiap musim
-• Cat kereta luncur: Neon, Permen Tongkat, dan Pelangi
-• Balapan melawan hantumu sendiri – dan lintasan terbaik teman-temanmu
-• Longsoran Salju: kabur di lereng baru setiap hari, dengan papan peringkat harian
-• Kandang Rusa Kutub, trik di udara, dan liga mingguan
-• Bagikan lompatan terbaikmu sebagai video
-• Pesta Musim Dingin mulai 7 Februari: misi dan hadiah baru setiap hari
+GRAFIS SERBA BARU
+• Semuanya digambar ulang: Sinterklas, para rival, lereng, dan desa
+• Langit, gunung, dan salju baru di keempat dunia
+• Cemara bersalju, pondok nyaman, dan lentera menyala di sepanjang lintasan
+• Lebih dari 100 ikon baru di menu
+• Ikon aplikasi baru
 ```

@@ -53,14 +53,10 @@ kerstman,kerst,slee,sleeën,sneeuw,skischans,racen,race,winter,kerstspel,salto,m
 
 **What's New**
 ```
-NIEUWE WERELD: DE BERGEN
-• 15 alpineraces in helder winterweer, met gouden medailles om te pakken
-• 4 nieuwe rivalen: Rask de Vos, de Veelvraat, de Steenbok en de machtige Muskusos
-• Kerstpas: elk seizoen 25 niveaus met beloningen
-• Sleekleuren: Neon, Zuurstok en Regenboog
-• Race tegen je eigen geest – en de beste ritten van je vrienden
-• De Lawine: ontsnap elke dag over een nieuwe helling, met daglijst
-• De Rendierstal, trucs in de lucht en een weekcompetitie
-• Deel je beste sprong als video
-• Winterspelen vanaf 7 februari: elke dag een nieuwe opdracht en een cadeau
+COMPLEET NIEUWE GRAPHICS
+• Alles opnieuw getekend: de Kerstman, de rivalen, de hellingen en de dorpen
+• Nieuwe luchten, bergen en sneeuw in alle vier werelden
+• Besneeuwde dennen, knusse hutten en gloeiende lantaarns langs de baan
+• Meer dan 100 nieuwe iconen in de menu’s
+• Een nieuw app-icoon
 ```

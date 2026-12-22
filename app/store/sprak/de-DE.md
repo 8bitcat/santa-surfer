@@ -53,14 +53,10 @@ weihnachten,schlitten,rodeln,schnee,skisprung,rennspiel,winter,weihnachtsmann,sa
 
 **What's New**
 ```
-NEUE WELT: DIE BERGWELT
-• 15 Alpenrennen bei klarem Winterwetter, mit Goldmedaillen zum Sammeln
-• 4 neue Rivalen: Rask der Fuchs, der Vielfraß, der Steinbock und der mächtige Moschusochse
-• Weihnachtspass: 25 Stufen mit Belohnungen jede Saison
-• Schlittenfarben: Neon, Zuckerstange und Regenbogen
-• Fahre gegen deinen eigenen Geist – und die besten Läufe deiner Freunde
-• Die Lawine: entkomme ihr jeden Tag auf einer neuen Piste, mit Tagesbestenliste
-• Der Rentierstall, Tricks in der Luft und eine Wochenliga
-• Teile deinen besten Sprung als Video
-• Winterspiele ab dem 7. Februar: jeden Tag eine neue Aufgabe und ein Geschenk
+KOMPLETT NEUE GRAFIK
+• Alles neu gezeichnet: Weihnachtsmann, Rivalen, Pisten und Dörfer
+• Neuer Himmel, neue Berge und neuer Schnee in allen vier Welten
+• Verschneite Tannen, gemütliche Hütten und leuchtende Laternen an der Strecke
+• Über 100 neue Symbole in den Menüs
+• Ein neues App-Symbol
 ```

@@ -53,14 +53,10 @@ mikołaj,święta,sanki,sanie,śnieg,skocznia,zjazd,racing,zima,gwiazdka,salto,m
 
 **What's New**
 ```
-NOWY ŚWIAT: GÓRY
-• 15 alpejskich wyścigów przy pięknej zimowej pogodzie i złote medale do zdobycia
-• 4 nowych rywali: Lis Rask, Rosomak, Koziorożec i potężny Wół piżmowy
-• Przepustka Mikołaja: 25 poziomów nagród w każdym sezonie
-• Kolory sanek: Neon, Laska cukrowa i Tęcza
-• Ścigaj się z własnym duchem – i najlepszymi przejazdami znajomych
-• Lawina: uciekaj codziennie nowym stokiem, z dzienną tablicą wyników
-• Stajnia reniferów, triki w powietrzu i liga tygodniowa
-• Udostępnij swój najlepszy skok jako film
-• Igrzyska Zimowe od 7 lutego: codziennie nowe zadanie i prezent
+ZUPEŁNIE NOWA GRAFIKA
+• Wszystko narysowane od nowa: Mikołaj, rywale, stoki i wioski
+• Nowe niebo, góry i śnieg we wszystkich czterech światach
+• Ośnieżone świerki, przytulne chatki i świecące latarnie wzdłuż trasy
+• Ponad 100 nowych ikon w menu
+• Nowa ikona aplikacji
 ```

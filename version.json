@@ -1,6 +1,6 @@
 {
-  "version": "0.14.1",
-  "title": "Köp- och felmätning",
-  "zip": "app-paket/santasurfer-0.14.1.zip",
-  "sha256": "ee20f7f92e4ceac11a87a4e30a6f081de3cbba6af632ab2d6f95e4af9303bcd9"
+  "version": "0.15.0",
+  "title": "Helt ny grafik",
+  "zip": "app-paket/santasurfer-0.15.0.zip",
+  "sha256": "81465a1c99d2080e4b367ed85e62d9281f216f643aa5d11073dbf99eccae58b0"
 }

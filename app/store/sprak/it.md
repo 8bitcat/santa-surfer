@@ -53,14 +53,10 @@ natale,babbo natale,neve,salto con gli sci,trampolino,gare,inverno,capriole,mult
 
 **What's New**
 ```
-NUOVO MONDO: LA MONTAGNA
-• 15 gare alpine con cielo sereno e medaglie d’oro da conquistare
-• 4 nuovi rivali: Rask la Volpe, il Ghiottone, lo Stambecco e il possente Bue muschiato
-• Pass di Babbo Natale: 25 livelli di premi ogni stagione
-• Vernice per slitta: Neon, Bastoncino di zucchero e Arcobaleno
-• Gareggia contro il tuo fantasma e le migliori discese dei tuoi amici
-• La Valanga: sfuggile su una pista nuova ogni giorno, con classifica giornaliera
-• La Stalla delle renne, acrobazie in aria e una lega settimanale
-• Condividi il tuo salto migliore in video
-• Giochi Invernali dal 7 febbraio: una missione e un regalo ogni giorno
+GRAFICA TUTTA NUOVA
+• Tutto ridisegnato: Babbo Natale, i rivali, le piste e i villaggi
+• Nuovi cieli, montagne e neve in tutti e quattro i mondi
+• Pini innevati, baite accoglienti e lanterne lungo la pista
+• Oltre 100 nuove icone nei menu
+• Una nuova icona dell’app
 ```

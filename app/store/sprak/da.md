@@ -53,14 +53,10 @@ julemand,jul,slæde,kælk,kælkning,sne,skihop,racing,løb,vinter,julespil,salto
 
 **What's New**
 ```
-NY VERDEN: FJELDVERDENEN
-• 15 alpine løb i klart vintervejr med guldmedaljer at tage
-• 4 nye rivaler: Ræven Rask, Jærven, Stenbukken og den mægtige Moskusokse
-• Julemandspasset: 25 niveauer med belønninger hver sæson
-• Kælkefarver: Neon, Polkagris og Regnbue
-• Kør mod dit eget spøgelse – og dine venners bedste løb
-• Lavinen: flygt ned ad en ny bakke hver dag med en dagens topliste
-• Rensdyrstalden, tricks i luften og en ugeliga
-• Del dit bedste hop som video
-• Vinterlegene fra 7. februar: en ny opgave og en gave hver dag
+HELT NY GRAFIK
+• Alt er tegnet om: julemanden, rivalerne, bakkerne og landsbyerne
+• Ny himmel, nye bjerge og ny sne i alle fire verdener
+• Snedækkede graner, hyggelige hytter og lysende lygter langs banen
+• Over 100 nye ikoner i menuerne
+• Nyt appikon
 ```

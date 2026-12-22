@@ -53,14 +53,10 @@ natal,papai noel,neve,salto,esqui,inverno,mortal,multijogador,amigos,arcade,jogo
 
 **What's New**
 ```
-NOVO MUNDO: A MONTANHA
-• 15 corridas alpinas com céu limpo e medalhas de ouro para pegar
-• 4 novos rivais: Rask, a Raposa, o Carcaju, o Íbex e o poderoso Boi-almiscarado
-• Passe do Papai Noel: 25 níveis de prêmios a cada temporada
-• Pintura de trenó: Neon, Bengala doce e Arco-íris
-• Corra contra o seu próprio fantasma e as melhores corridas dos amigos
-• A Avalanche: fuja por uma pista nova todo dia, com ranking diário
-• O Estábulo das renas, manobras no ar e uma liga semanal
-• Compartilhe seu melhor salto em vídeo
-• Jogos de Inverno a partir de 7 de fevereiro: uma missão e um presente por dia
+GRÁFICOS TOTALMENTE NOVOS
+• Tudo redesenhado: o Papai Noel, os rivais, as pistas e as vilas
+• Novos céus, montanhas e neve nos quatro mundos
+• Pinheiros nevados, cabanas aconchegantes e lanternas ao longo da pista
+• Mais de 100 ícones novos nos menus
+• Um novo ícone do app
 ```
