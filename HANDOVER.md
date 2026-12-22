@@ -30,9 +30,9 @@ All grafik är omritad (BESLUT 22 dec). Före och efter: https://kingensdator.ta
 ## Öppet
 
 - **a3 namnskyltar** och **p6 belöningsvideo** ingick inte i Carls val. Inget att göra om han inte väljer dem.
-- **GPU-köns ljud** (#38 glaciärens musik/ljud, #54 candy.m4a + heart/pig): ingen ny commit i `audio/` sedan 3fa548d, och
-  kedjeloggarna `ai-ljud/ut-santa2-kedja.log` / `ut-santa3-kedja.log` finns inte i mappen. Kolla i tornets jobblista
-  (`node D:/GamesProjects/kontrolltorn/app/jobb/jobb.mjs`) om jobben finns kvar innan något startas om.
+- **GPU-köns ljud är PAUSAT i jobbsystemet** (kollat 22 dec): job-000072 (gpu:38, glaciärens låt, ljud och röster) och job-000148 (gpu:54,
+  Pepparkaksbergens låt och ljud). Starta dem inte själv: en pausad rad hoppas över tills Carl eller tornet fortsätter den.
+- **Byggjobbet job-000452 (1.4) är klart och omhändertaget:** inget mer att göra med det.
 - `rapport-test.mjs` stannar på #btnMenu utanför skärmen mitt i loppet (fanns redan i 0.14.0, BESLUT 19 dec).
 - Inga frågor till Carl, ingen ny kostnad och inga prisändringar.
 
