@@ -117,8 +117,8 @@ export function santa(suit = SUITS[0], tier = 5) {
   head.add(M(sph(0.075, 12, 9), rosa, 0, 0.0, -0.37));
   for (const [x, y, z, r] of [[0, -0.22, -0.26, 0.17], [-0.16, -0.16, -0.21, 0.14], [0.16, -0.16, -0.21, 0.14], [-0.09, -0.34, -0.27, 0.13], [0.09, -0.34, -0.27, 0.13], [0, -0.45, -0.29, 0.1], [-0.26, -0.05, -0.1, 0.12], [0.26, -0.05, -0.1, 0.12]]) head.add(M(sph(r, 12, 9), hair, x, y, z, 1, 1.12, 0.9));
   // mössan: ludd runt om, mjuk topp som viker sig bakåt åt sidan och en tofs som dinglar
-  furRing(head, 0.315, 0.11, 13, 0.17, 0.02);
-  const hat = new THREE.Group(); hat.position.set(0, 0.2, 0.01); head.add(hat);
+  furRing(head, 0.315, 0.11, 13, 0.235, 0.03);
+  const hat = new THREE.Group(); hat.position.set(0, 0.26, 0.02); head.add(hat);
   hat.add(M(taper([[0, 0, 0], [0, 0.18, 0.01], [0.03, 0.36, 0.05], [0.12, 0.47, 0.15], [0.24, 0.42, 0.28], [0.3, 0.27, 0.35]], [0.33, 0.3, 0.22, 0.155, 0.1, 0.055], 20, 18), coat));
   { const q = new THREE.IcosahedronGeometry(0.15, 3), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), k = 1 + 0.07 * Math.sin(X * 50) * Math.sin(Y * 47 + 1) + 0.05 * Math.sin(Z * 55); p.setXYZ(i, X * k, Y * k, Z * k); } hat.add(M(q, fur, 0.31, 0.17, 0.37)); }
   root.scale.setScalar(1.1); fuse(rider);

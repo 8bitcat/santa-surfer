@@ -81,7 +81,7 @@ export function bankGeo(seed = 3, c = SN, cs = 0xcfe2f8) { const g = snowCap(1, 
 
 // ---------- granen: fyra varv med hängande grenspetsar och snö som ligger på ----------
 export function pineGeo(o = {}) {
-  const { g1 = 0x1f6b45, g2 = 0x37935c, snow = SN, sh = 0xd2e4fa, bark = 0x6b4630, seed = 5, tiers = [[1.62, 1.35, 0.72], [1.32, 1.3, 1.5], [1.0, 1.2, 2.28], [0.66, 1.15, 3.0]], jul = false } = o;
+  const { g1 = 0x1f6b45, g2 = 0x37935c, snow = SN, sh = 0xd2e4fa, bark = 0x6b4630, seed = 5, tiers = [[1.62, 1.35, 0.72], [1.32, 1.3, 1.5], [1.0, 1.2, 2.28], [0.66, 1.15, 3.0]], jul = false, far = false } = o;
   const R = rng(seed), P = [col(at(new THREE.CylinderGeometry(0.2, 0.28, 1.1, 7), 0, 0.45, 0), bark)], A = new THREE.Color(g1), B = new THREE.Color(g2), S = new THREE.Color(snow), D = new THREE.Color(sh), pos = [], cl = [], n = 12;
   const T = (a, b, c, ca, cb, cc) => { pos.push(...a, ...b, ...c); for (const k of [ca, cb, cc]) cl.push(k.r, k.g, k.b); };
   tiers.forEach(([r, h, y], i) => {
@@ -94,7 +94,7 @@ export function pineGeo(o = {}) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeVertexNormals(); P.push(g);
   if (jul) {                                               // julgran: kulor i varven och en stjärna
     const K = [0xe8334a, 0xffc94a, 0x3b8fe8, 0xffffff];
-    tiers.forEach(([r, h, y], i) => { for (let k = 0; k < 6 - i; k++) { const a = k / (6 - i) * TAU + i * 0.9; P.push(col(at(new THREE.IcosahedronGeometry(0.13, 1), Math.cos(a) * r * 0.88, y + 0.02, Math.sin(a) * r * 0.88), K[(k + i) % 4], 0.9, 1.25)); } });
+    tiers.forEach(([r, h, y], i) => { for (let k = 0; k < 6 - i; k++) { const a = k / (6 - i) * TAU + i * 0.9; P.push(col(at(far ? new THREE.TetrahedronGeometry(0.17, 0) : new THREE.IcosahedronGeometry(0.14, 0), Math.cos(a) * r * 0.88, y + 0.02, Math.sin(a) * r * 0.88), K[(k + i) % 4], 0.9, 1.25)); } });
     for (const ry of [0, PI / 2]) P.push(col(at(new THREE.OctahedronGeometry(0.3, 0), 0, 4.35, 0, 0, ry, 0, 1, 1.25, 0.45), 0xffd75a, 1, 1.3));
   }
   return merge(P);
@@ -130,11 +130,12 @@ export function houseGeo(wall = 0xb5523b) {
 }
 
 // ---------- lyktan: svängd smidesstolpe med rött band och en lykta med snömössa. Glaset ritas för sig (lampGlowGeo, lyser) ----------
-export function lampGeo() {
+export function lampGeo({ far = false } = {}) {
   const P = [], K = 0x2b3350, G = 0xffc94a;
+  if (far) return merge([cyl(0.09, 0.2, 2.8, 5, 0, 1.45, 0, K), box(0.3, 0.24, 0.1, 0, 2.12, 0.1, 0xe0303f), at(snowCap(0.42, 0.42, 0.34, 6, 4, 0.5), 0, 3.5, 0)]);
   P.push(cyl(0.2, 0.3, 0.26, 8, 0, 0.13, 0, K), cyl(0.065, 0.09, 2.7, 7, 0, 1.5, 0, K), sph(0.12, 8, 6, 0, 0.42, 0, G), sph(0.1, 8, 6, 0, 2.5, 0, G));
   for (const s of [-1, 1]) P.push(tor(0.17, 0.035, s * 0.2, 2.62, 0, K, 0, 0, s > 0 ? PI : 0, 10, PI));
-  P.push(tor(0.13, 0.05, -0.1, 2.12, 0.1, 0xe0303f, 0, 0, 0.6, 10), tor(0.13, 0.05, 0.1, 2.12, 0.1, 0xe0303f, 0, 0, -0.6, 10));   // rosett
+  P.push(tor(0.13, 0.05, -0.1, 2.12, 0.1, 0xe0303f, 0, 0, 0.6, 8), tor(0.13, 0.05, 0.1, 2.12, 0.1, 0xe0303f, 0, 0, -0.6, 10));   // rosett
   P.push(cyl(0.3, 0.22, 0.12, 6, 0, 2.86, 0, K)); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; P.push(cyl(0.025, 0.025, 0.52, 4, Math.cos(a) * 0.27, 3.16, Math.sin(a) * 0.27, K)); }
   P.push(col(at(new THREE.ConeGeometry(0.42, 0.3, 6), 0, 3.55, 0), K), at(snowCap(0.4, 0.4, 0.26, 10, 4, 0.5), 0, 3.55, 0));
   P.push(at(snowCap(0.55, 0.5, 0.22, 10, 5), 0, -0.02, 0));
@@ -166,7 +167,7 @@ const bare = (g) => { g = g.index ? g.toNonIndexed() : g; for (const k of Object
 export function giftGeo() { return mergeGeometries([bare(at(bevel(0.74, 0.58, 0.74, 0.05), 0, -0.08, 0)), bare(at(bevel(0.82, 0.2, 0.82, 0.05), 0, 0.28, 0))]); }
 export function ribbonGeo() {
   const P = [at(new THREE.BoxGeometry(0.77, 0.6, 0.17), 0, -0.08, 0), at(new THREE.BoxGeometry(0.17, 0.6, 0.77), 0, -0.08, 0), at(new THREE.BoxGeometry(0.85, 0.22, 0.18), 0, 0.285, 0), at(new THREE.BoxGeometry(0.18, 0.22, 0.85), 0, 0.285, 0)];
-  for (const [ry, s] of [[0.4, 1], [0.4 + PI, 1], [1.95, 0.8], [1.95 + PI, 0.8]]) { const g = new THREE.TorusGeometry(0.13, 0.055, 6, 12); g.scale(1.25 * s, 0.85 * s, 1.5); g.translate(0.17 * s, 0, 0); at(g, 0, 0, 0, 0, 0, 0.45); P.push(at(g, 0, 0.44, 0, 0, ry, 0)); }
-  P.push(at(new THREE.SphereGeometry(0.085, 8, 6), 0, 0.46, 0));
+  for (const [ry, s] of [[0.4, 1], [0.4 + PI, 1], [1.95, 0.8], [1.95 + PI, 0.8]]) { const g = new THREE.TorusGeometry(0.13, 0.055, 5, 9); g.scale(1.25 * s, 0.85 * s, 1.5); g.translate(0.17 * s, 0, 0); at(g, 0, 0, 0, 0, 0, 0.45); P.push(at(g, 0, 0.44, 0, 0, ry, 0)); }
+  P.push(at(new THREE.SphereGeometry(0.085, 6, 4), 0, 0.46, 0));
   return mergeGeometries(P.map(bare));
 }

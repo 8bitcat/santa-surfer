@@ -56,6 +56,18 @@ export function buildWorld(T, scene, opts = {}) {
   const g = new THREE.Group(); scene.add(g);
   const r = rng(T.seed + 5), end = T.len + 300, fj = T.theme === 'fjall', alp = T.theme === 'alp' || fj, norr = T.theme === 'norr', pep = T.theme === 'peppar';
   const nearCross = (s, pad = 14) => (T.cross || []).some((c) => Math.abs(c.s - s) < pad);
+  // instanser i bitar om 120 m längs banan: bara de bitar som syns ritas (och skuggas), och långt bort används en enklare form.
+  // L = [s, matris, färg?]; far = form på håll (saknas den används samma)
+  const bitar = [];
+  const spridd = (geo, mat, L, o = {}) => {
+    const by = new Map(); for (const x of L) { const k = Math.floor(x[0] / 120); if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
+    for (const [k, B] of by) {
+      const m = new THREE.InstancedMesh(geo, mat, B.length); m.castShadow = !!o.cast; m.receiveShadow = !!o.receive;
+      B.forEach((x, i) => { m.setMatrixAt(i, x[1]); if (x[2]) m.setColorAt(i, x[2]); }); m.computeBoundingSphere();
+      g.add(m); bitar.push({ m, a: k * 120, geo, far: o.far || geo });
+    }
+  };
+  const visaBitar = (s) => { for (const b of bitar) { const d = b.a - s; b.m.visible = d > -230 && d < 400; if (b.m.visible) b.m.geometry = d > 110 ? b.far : b.geo; } };
   // ---------- marken ----------
   const rows = []; for (let s = -PRE; s <= end; s += 2) rows.push(s);
   const nc = COLS.length, pos = new Float32Array(rows.length * nc * 3), colr = new Float32Array(rows.length * nc * 3), uvs = new Float32Array(rows.length * nc * 2), idx = [];
@@ -81,15 +93,14 @@ export function buildWorld(T, scene, opts = {}) {
     const pal = NA.CLIFF[pep ? 'peppar' : norr ? 'norr' : alp ? 'alp' : 'jul'], tagg = alp || norr, G3 = [0, 1, 2].map((k) => (tagg ? NA.peakGeo(7 + k * 5, pal) : NA.cliffGeo(11 + k * 6, pal, { steps: 3 + (k > 0), spire: k === 1 ? 1 : 0 })));
     for (let k = 0; k < 3; k++) {
       const L = cliffs.filter((_, i) => i % 3 === k); if (!L.length) continue;
-      const im = new THREE.InstancedMesh(G3[k], norr ? PR.MAT_GLOW : MD.MAT.vcol, L.length); im.castShadow = im.receiveShadow = true;
       // toppen är ~1.25·w bred åt varje håll – håll innerkanten utanför näten (dx 10.2)
-      L.forEach(([s, dx, w, h, ry], i) => { dx = Math.sign(dx) * Math.max(Math.abs(dx), 12.5 + w * (tagg ? 1.3 : 1.15)); qq.setFromAxisAngle(yax, ry); m4.compose(P(T, s, dx, baseY(T, s, dx) - 1.5), qq, sv.set(w, tagg ? h : h * 1.15, w)); im.setMatrixAt(i, m4); });
-      g.add(im);
+      const M = L.map(([s, dx, w, h, ry]) => { dx = Math.sign(dx) * Math.max(Math.abs(dx), 12.5 + w * (tagg ? 1.3 : 1.15)); qq.setFromAxisAngle(yax, ry); m4.compose(P(T, s, dx, baseY(T, s, dx) - 1.5), qq, sv.set(w, tagg ? h : h * 1.15, w)); return [s, m4.clone()]; });
+      spridd(G3[k], norr ? PR.MAT_GLOW : MD.MAT.vcol, M, { cast: true, receive: true });
     }
     // snövallen längs kanten: drivor i olika storlek där pistmaskinen lagt upp snön
     const br = rng(T.seed + 91), B = []; for (let s = -PRE + 4; s < end; s += 3.4 + br() * 3.4) for (const side of [-1, 1]) if (!nearCross(s, 8)) B.push([s, side * (W + 2.3 + br() * 1.1), 1.0 + br() * 1.1, 0.32 + br() * 0.4, 1.6 + br() * 2.2]);
-    const bm = new THREE.InstancedMesh(NA.bankGeo(3, norr ? 0xe6eeff : pep ? 0xfff6f0 : 0xffffff, norr ? 0x9db6ee : pep ? 0xf6cfd2 : 0xcbdff6), MD.MAT.soft, B.length); bm.receiveShadow = true;
-    B.forEach(([s, dx, w, h, l], i) => { qq.setFromEuler(new THREE.Euler(Math.atan(slopeAt(T, s)), -yawAt(T, s), Math.atan(bankSlope(dx) * bankF(T, s)), 'YXZ')); m4.compose(P(T, s, dx, baseY(T, s, dx) - 0.1), qq, sv.set(w, h, l)); bm.setMatrixAt(i, m4); }); g.add(bm);
+    const bankG = NA.bankGeo(3, norr ? 0xe6eeff : pep ? 0xfff6f0 : 0xffffff, norr ? 0x9db6ee : pep ? 0xf6cfd2 : 0xcbdff6);
+    const BM = B.map(([s, dx, w, h, l]) => { qq.setFromEuler(new THREE.Euler(Math.atan(slopeAt(T, s)), -yawAt(T, s), Math.atan(bankSlope(dx) * bankF(T, s)), 'YXZ')); m4.compose(P(T, s, dx, baseY(T, s, dx) - 0.1), qq, sv.set(w, h, l)); return [s, m4.clone()]; }); spridd(bankG, MD.MAT.soft, BM, { receive: true });
   }
   // remsor längs banan (is och fartplattor)
   const strip = (s0, s1, dx0, dx1, lift, mat, vScale = 0) => {
@@ -138,11 +149,11 @@ export function buildWorld(T, scene, opts = {}) {
   const ribM = new THREE.InstancedMesh(MD.ribbonGeo(), new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.3 }), gifts.length || 1);
   // instanserna flyttas varje bildruta: utan detta räknar three gränsen en gång och slutar rita alla paket längre ner
   boxM.frustumCulled = ribM.frustumCulled = false;
-  boxM.castShadow = ribM.castShadow = true; boxM.count = ribM.count = gifts.length;
+  boxM.castShadow = ribM.castShadow = true; boxM.count = ribM.count = 0;
   const giftBase = gifts.map((o, i) => {
     const y = groundY(T, o.s, o.dx) + o.air + 0.5;
-    boxM.setColorAt(i, new THREE.Color(o.gold ? 0xffc94a : GCOL[i % GCOL.length])); ribM.setColorAt(i, new THREE.Color(o.gold ? 0xd8283b : 0xffe08a));
-    return { o, p: P(T, o.s, o.dx, y), scale: o.gold ? 1.5 : 1, gone: 0 };
+    const c1 = new THREE.Color(o.gold ? 0xffc94a : GCOL[i % GCOL.length]), c2 = new THREE.Color(o.gold ? 0xd8283b : 0xffe08a); boxM.setColorAt(i, c1); ribM.setColorAt(i, c2);
+    return { o, c1, c2, p: P(T, o.s, o.dx, y), scale: o.gold ? 1.5 : 1, gone: 0 };
   });
   g.add(boxM, ribM);
   const giftById = new Map(giftBase.map((b, i) => [b.o.id, i]));
@@ -213,12 +224,13 @@ export function buildWorld(T, scene, opts = {}) {
   }
   // glaciären: frostiga granar
   // Pepparkaksbergen: klubbor i stället för granar
-  const treeM = new THREE.InstancedMesh(norr ? PR.obstGeo('isgran') : pep ? PR.obstGeo('klubba') : MD.pineGeo(), MD.MAT.vcol, trees.length); treeM.castShadow = !opts.low;
   const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const julM = !norr && !pep && !alp ? trees.filter((x, i) => Math.abs(x[1]) < 22 && i % 5 === 0) : [];
-  if (julM.length) { for (const x of julM) trees.splice(trees.indexOf(x), 1); const jm = new THREE.InstancedMesh(NA.pineGeo({ jul: true, seed: 8 }), MD.MAT.vcol, julM.length); jm.castShadow = !opts.low; julM.forEach(([s, dx, k, ry], i) => { q.setFromAxisAngle(up, ry); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.2), q, sc.setScalar(k * 1.1)); jm.setMatrixAt(i, mm); }); g.add(jm); treeM.count = trees.length; }
-  trees.forEach(([s, dx, k, ry], i) => { q.setFromAxisAngle(up, ry); sc.setScalar(norr ? k * 1.15 : pep ? k * 1.25 : k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.2), q, sc); treeM.setMatrixAt(i, mm); });
-  g.add(treeM);
+  if (julM.length) {
+    for (const x of julM) trees.splice(trees.indexOf(x), 1);
+    spridd(NA.pineGeo({ jul: true, seed: 8 }), MD.MAT.vcol, julM.map(([s, dx, k, ry]) => { q.setFromAxisAngle(up, ry); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.2), q, sc.setScalar(k * 1.1)); return [s, mm.clone()]; }), { cast: !opts.low, far: NA.pineGeo({ jul: 1, seed: 8, far: true }) });
+  }
+  spridd(norr ? PR.obstGeo('isgran') : pep ? PR.obstGeo('klubba') : MD.pineGeo(), MD.MAT.vcol, trees.map(([s, dx, k, ry]) => { q.setFromAxisAngle(up, ry); sc.setScalar(norr ? k * 1.15 : pep ? k * 1.25 : k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.2), q, sc); return [s, mm.clone()]; }), { cast: !opts.low });
   // s6 Julklappsrundan: husen man kastar paket till (T.houses), framsidan mot banan och en ring över skorstenen
   const houses = [];
   if (T.houses?.length) {
@@ -245,19 +257,15 @@ export function buildWorld(T, scene, opts = {}) {
   if (norr) {
     // isfacklor längs kanterna (där lyktorna står i Tomteland): ispelare med en lysande kristall, och kristallklungor på sluttningarna
     const lamps = []; for (let s = 20; s < end; s += 30) for (const side of [-1, 1]) if (!nearCross(s + (side > 0 ? 15 : 0), 10)) lamps.push([s + (side > 0 ? 15 : 0), side * 9.8]);
-    const lampM = new THREE.InstancedMesh(PR.lanternGeo(), MD.MAT.vcol, lamps.length), glowM = new THREE.InstancedMesh(PR.lanternGlowGeo(), new THREE.MeshBasicMaterial({ color: 0x9dffe0 }), lamps.length);
-    const GC = [0x9dffe0, 0xd0b0ff, 0x9fe4ff], gc = new THREE.Color();
-    lamps.forEach(([s, dx], i) => { mm.compose(P(T, s, dx, baseY(T, s, dx)), q.identity(), sc.setScalar(1)); lampM.setMatrixAt(i, mm); glowM.setMatrixAt(i, mm); glowM.setColorAt(i, gc.set(GC[i % 3])); });
-    lampM.castShadow = true; g.add(lampM, glowM);
+    const GC = [0x9dffe0, 0xd0b0ff, 0x9fe4ff].map((c) => new THREE.Color(c)), LM = lamps.map(([s, dx], i) => { mm.compose(P(T, s, dx, baseY(T, s, dx)), q.identity(), sc.setScalar(1)); return [s, mm.clone(), GC[i % 3]]; });
+    spridd(PR.lanternGeo(), MD.MAT.vcol, LM.map((x) => x.slice(0, 2)), { cast: true }); spridd(PR.lanternGlowGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff }), LM);
     const cr = []; for (let s = -PRE + 10; s < end; s += 22 + r() * 30) { const side = r() < 0.5 ? -1 : 1, dx = side * (15.5 + r() * 30); if (!nearCross(s, 14)) cr.push([s, dx, 1.3 + r() * 1.6, r() * 6.28]); }
-    const crM = new THREE.InstancedMesh(PR.obstGeo('iskristall'), PR.MAT_GLOW, cr.length);
-    cr.forEach(([s, dx, k, ry], i) => { q.setFromAxisAngle(up, ry); sc.setScalar(k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.15), q, sc); crM.setMatrixAt(i, mm); }); g.add(crM);
+    spridd(PR.obstGeo('iskristall'), PR.MAT_GLOW, cr.map(([s, dx, k, ry]) => { q.setFromAxisAngle(up, ry); sc.setScalar(k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.15), q, sc); return [s, mm.clone()]; }));
   } else if (pep) {
     // godis längs kanterna: polkagrisar (som i Tomteland men tätare) och högar med gelégodis på sluttningarna
     for (let s = 30; s < end - 20; s += 38 + r() * 26) for (const side of [-1, 1]) { if (nearCross(s, 10)) continue; const c = MD.candyCane(2.6); c.position.copy(P(T, s, side * 8.6, baseY(T, s, side * 8.6))); c.rotation.y = side > 0 ? Math.PI : 0; g.add(c); }
     const gm = []; for (let s = -PRE + 10; s < end; s += 18 + r() * 26) { const side = r() < 0.5 ? -1 : 1, dx = side * (15.5 + r() * 30); if (!nearCross(s, 14)) gm.push([s, dx, 1.2 + r() * 1.4, r() * 6.28]); }
-    const gmM = new THREE.InstancedMesh(PR.obstGeo('gele'), MD.MAT.vcol, gm.length);
-    gm.forEach(([s, dx, k, ry], i) => { q.setFromAxisAngle(up, ry); sc.setScalar(k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.1), q, sc); gmM.setMatrixAt(i, mm); }); gmM.castShadow = !opts.low; g.add(gmM);
+    spridd(PR.obstGeo('gele'), MD.MAT.vcol, gm.map(([s, dx, k, ry]) => { q.setFromAxisAngle(up, ry); sc.setScalar(k); mm.compose(P(T, s, dx, baseY(T, s, dx) - 0.1), q, sc); return [s, mm.clone()]; }), { cast: !opts.low });
   } else if (alp) {
     // skyddsnät längs kanterna, en linbana med gondoler längs dalen och flaggor vid målet
     const netG = PR.netGeo(12);
@@ -267,8 +275,8 @@ export function buildWorld(T, scene, opts = {}) {
     }
   } else {
     const lamps = []; for (let s = 20; s < end; s += 34) for (const side of [-1, 1]) if (!nearCross(s + (side > 0 ? 17 : 0), 10)) lamps.push([s + (side > 0 ? 17 : 0), side * 9.6]);
-    const lampM = new THREE.InstancedMesh(MD.lampGeo(), MD.MAT.vcol, lamps.length), glasM = new THREE.InstancedMesh(NA.lampGlowGeo(), new THREE.MeshBasicMaterial({ color: 0xffdf8a }), lamps.length);
-    lamps.forEach(([s, dx], i) => { mm.compose(P(T, s, dx, baseY(T, s, dx)), q.identity(), sc.setScalar(1)); lampM.setMatrixAt(i, mm); glasM.setMatrixAt(i, mm); }); lampM.castShadow = true; g.add(lampM, glasM);
+    const LM = lamps.map(([s, dx]) => { mm.compose(P(T, s, dx, baseY(T, s, dx)), q.identity(), sc.setScalar(1)); return [s, mm.clone()]; });
+    spridd(MD.lampGeo(), MD.MAT.vcol, LM, { cast: true, far: NA.lampGeo({ far: true }) }); spridd(NA.lampGlowGeo(), new THREE.MeshBasicMaterial({ color: 0xffdf8a }), LM);
     for (let s = 40; s < end - 20; s += 70 + r() * 40) for (const side of [-1, 1]) { if (nearCross(s, 10)) continue; const c = MD.candyCane(2.4); c.position.copy(P(T, s, side * 8.4, baseY(T, s, side * 8.4))); c.rotation.y = side > 0 ? Math.PI : 0; g.add(c); }
   }
   const lift = alp ? gondolaLift(T, g, end, r) : null;
@@ -282,9 +290,9 @@ export function buildWorld(T, scene, opts = {}) {
   // mag (a5): { p: åkarens läge, r: magnetens räckvidd } – paket inom räckhåll glider in mot tomten
   function update(dt, t, s, rt = t, fx = null, mag = null) {
     bt.offset.y = -t * 1.5;
+    visaBitar(s); let nP = 0;
     for (let i = 0; i < giftBase.length; i++) {
-      const b = giftBase[i]; const d = b.o.s - s; if (d < -15 || d > 220) { if (!b.parked) { mm.makeScale(0, 0, 0); boxM.setMatrixAt(i, mm); ribM.setMatrixAt(i, mm); b.parked = true; } continue; }
-      b.parked = false;
+      const b = giftBase[i], d = b.o.s - s; if (d < -15 || d > 220 || b.gone > 0.34) continue;
       let k = b.scale, y = b.p.y + Math.sin(t * 3 + i) * 0.12, x = b.p.x, z = b.p.z;
       if (b.gone) { b.gone += dt; k *= Math.max(0, 1 - b.gone * 3); y += b.gone * 6; }
       if (mag && !b.gone && d > -2 && d < 9) {
@@ -292,8 +300,9 @@ export function buildWorld(T, scene, opts = {}) {
         if (dd < reach) { const f = (1 - dd / reach) ** 0.7 * 0.85; x += (mag.p.x - x) * f; z += (mag.p.z - z) * f; y += (mag.p.y + 0.8 - y) * f; }
       }
       e.set(0.15, t * 1.8 + i, 0.1); q.setFromEuler(e); one.set(x, y, z); sc.setScalar(k); mm.compose(one, q, sc);
-      boxM.setMatrixAt(i, mm); ribM.setMatrixAt(i, mm);
+      boxM.setMatrixAt(nP, mm); ribM.setMatrixAt(nP, mm); boxM.setColorAt(nP, b.c1); ribM.setColorAt(nP, b.c2); nP++;
     }
+    boxM.count = ribM.count = nP; if (nP) boxM.instanceColor.needsUpdate = ribM.instanceColor.needsUpdate = true;
     boxM.instanceMatrix.needsUpdate = ribM.instanceMatrix.needsUpdate = true;
     for (const [, b] of orbs) {
       if (b.burst && !b.burst.update(dt)) { g.remove(b.burst.group); b.burst.dispose(); b.burst = null; }

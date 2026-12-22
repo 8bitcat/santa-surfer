@@ -22,39 +22,43 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const SIDA = `<!doctype html><meta charset="utf-8">
 <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
-<style>html,body{margin:0}#ruta{position:relative;width:1024px;height:1024px;overflow:hidden;background:linear-gradient(#2f7fe0 0%,#5aa7f0 38%,#9fd2fa 62%,#eef8ff 63%,#ffffff 100%)}
-#berg{position:absolute;left:0;top:0}canvas#c{position:absolute;left:0;top:0}</style>
-<div id="ruta"><svg id="berg" width="1024" height="1024">
-<path d="M0 660 L130 470 L240 560 L380 380 L520 560 L650 420 L800 600 L930 450 L1024 540 L1024 1024 L0 1024Z" fill="#7eb3e6"/>
-<path d="M330 450 L380 380 L432 452 L404 440 L382 462 L358 440Z M600 480 L650 420 L700 488 L672 476 L652 494 L628 476Z M88 530 L130 470 L170 528 L148 520 L130 536 L112 520Z" fill="#fff"/>
-<path d="M0 650 L110 600 L230 660 L360 580 L500 660 L640 600 L780 670 L900 610 L1024 650 L1024 1024 L0 1024Z" fill="#eaf6ff"/>
-<path d="M-40 1024 C 200 840, 520 760, 1080 700 L1080 1024Z" fill="#cfeaff"/>
-<path d="M-40 1024 C 260 880, 560 800, 1080 760" stroke="#9fd2fa" stroke-width="18" fill="none" opacity=".7"/>
-${Array.from({ length: 70 }, (_, i) => { const r = (n) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); }; return `<circle cx="${(r(1) * 1024) | 0}" cy="${(r(2) * 700) | 0}" r="${(3 + r(3) * 7) | 0}" fill="#fff" opacity="${(0.55 + r(4) * 0.45).toFixed(2)}"/>`; }).join('')}
-${FART ? Array.from({ length: 9 }, (_, i) => `<path d="M${700 + (i % 4) * 30} ${250 + i * 62} L${990 - (i % 3) * 25} ${250 + i * 62 + 18}" stroke="#fff" stroke-width="${10 + (i % 3) * 4}" stroke-linecap="round" opacity="${0.55 + (i % 3) * 0.15}"/>`).join('') : ''}
-</svg><canvas id="c" width="1024" height="1024"></canvas></div>
+<style>html,body{margin:0}#ruta{position:relative;width:1024px;height:1024px;overflow:hidden}canvas,svg{position:absolute;left:0;top:0;width:1024px;height:1024px}</style>
+<div id="ruta"><canvas id="c"></canvas><svg viewBox="0 0 1024 1024" id="sno"></svg></div>
 <script type="module">
+// omritningen (dec 2026): ikonen är en riktig bild ur spelets värld – samma tomte, ljus, berg, granar och snö som i loppen
 import * as THREE from 'three';
-import { santa, SUITS } from '/js/models.js';
-const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true });
-r.setPixelRatio(1); r.setSize(1024, 1024, false); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping;
-const sc = new THREE.Scene();
-sc.add(new THREE.HemisphereLight(0xffffff, 0x9cc0e8, 1.7));
-const sol = new THREE.DirectionalLight(0xfffaf0, 2.6); sol.position.set(-5, 9, 7); sc.add(sol);
+import * as LK from '/js/look.js';
+import * as NA from '/js/natur.js';
+import { santa, SUITS, MAT } from '/js/models.js';
+const FART = ${FART};
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(2); r.setSize(1024, 1024, false); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const sc = new THREE.Scene(); LK.environment(r, sc); sc.environmentIntensity = 0.62;
+// himlen: mättat blått upptill, ljust vid bergen
+{ const c = document.createElement('canvas'); c.width = 4; c.height = 512; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#1767d6'); g.addColorStop(0.42, '#3f9bf2'); g.addColorStop(0.72, '#a9dcff'); g.addColorStop(1, '#e8f6ff'); x.fillStyle = g; x.fillRect(0, 0, 4, 512); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; sc.background = t; }
+sc.add(new THREE.HemisphereLight(0xffffff, 0xcfe2fa, 1.25));
 const m = santa(SUITS[${SUIT}]); sc.add(m.root);
-m.root.rotation.y = Math.PI; m.pivot.rotation.x = ${LUT};
-for (const [i, a] of m.arms.entries()) a.rotation.z = (i ? 1 : -1) * (${FART} ? 0.5 : 1.9);   // armarna i luften: hoppet (i fart: bakåt)
-m.flame.visible = true; m.flame.scale.setScalar(1.3);
-m.hat.rotation.x = ${FART} ? 0.9 : 0.45; if (${FART}) { m.flame.scale.setScalar(2.2); m.root.rotation.z = -0.18; }
-const box = new THREE.Box3().setFromObject(m.root), mid = box.getCenter(new THREE.Vector3()), stor = box.getSize(new THREE.Vector3()).length();
-const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 200);
-const d = stor * 2.2, a = ${VINKEL};
-cam.position.set(mid.x + Math.sin(a) * d, mid.y + stor * 0.12, mid.z + Math.cos(a) * d);
-cam.lookAt(mid); cam.updateMatrixWorld();
-const ram = () => { let x0 = 1, x1 = -1, y0 = 1, y1 = -1; for (let i = 0; i < 8; i++) { const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(cam); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } return { x0, x1, y0, y1 }; };
-let b = ram(); cam.zoom = 1.62 / Math.max(b.x1 - b.x0, b.y1 - b.y0); cam.updateProjectionMatrix();
-b = ram(); cam.setViewOffset(1024, 1024, ((b.x0 + b.x1) / 2) * 512, (-(b.y0 + b.y1) / 2 + 0.02) * 512, 1024, 1024);
+m.root.rotation.y = Math.PI; m.pivot.rotation.x = FART ? -0.16 : ${LUT}; if (FART) m.root.rotation.z = -0.1;
+for (const [i, a] of m.arms.entries()) { a.rotation.z = (i ? 1 : -1) * (FART ? 1.15 : 2.15); if (FART) a.rotation.x = 0.5; }
+m.hat.rotation.set(FART ? -0.15 : -0.12, FART ? -0.7 : 2.3, FART ? -0.1 : -0.08); m.hat.scale.setScalar(1.12);      // luvan viker sig åt sidan så att tofsen syns
+m.head.rotation.y = FART ? 0.35 : 0.12; m.head.rotation.x = FART ? 0.1 : 0.34; m.head.scale.setScalar(1.14);
+m.flame.visible = false;
+const mid = new THREE.Vector3(0, 1.32, 0), a = FART ? 0.95 : ${VINKEL}, d = 11;
+const cam = new THREE.PerspectiveCamera(FART ? 17.5 : 18.2, 1, 0.1, 3000); cam.position.set(mid.x + Math.sin(a) * d, mid.y + 0.9, mid.z + Math.cos(a) * d); cam.lookAt(mid.x, mid.y + 0.1, mid.z); cam.updateMatrixWorld();
+const hö = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), in_ = new THREE.Vector3(-Math.sin(a), 0, -Math.cos(a));
+const at = (o, x, y, z, k = 1) => { o.position.copy(mid).addScaledVector(hö, x).addScaledVector(in_, z).setY(y); o.scale.multiplyScalar(k); o.castShadow = o.receiveShadow = true; sc.add(o); return o; };
+const sol = new THREE.DirectionalLight(0xfff2dc, 2.7); sol.position.copy(mid).addScaledVector(hö, -5).addScaledVector(in_, -7).setY(9); sol.target.position.copy(mid); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 40 }); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.02; sc.add(sol, sol.target);
+const kant = new THREE.DirectionalLight(0xbfe2ff, 1.6); kant.position.copy(mid).addScaledVector(hö, 6).addScaledVector(in_, 5).setY(5); sc.add(kant);
+// berg, granar och en snökulle
+const M = MAT.vcol; at(new THREE.Mesh(NA.peakGeo(7), M), -5.6, -3.4, 30, 3.0); at(new THREE.Mesh(NA.peakGeo(12), M), 5.6, -3.4, 30, 3.5); at(new THREE.Mesh(NA.peakGeo(17), M), 0.4, -4.4, 40, 3.2);
+for (const [x, y, z, k] of [[-3.0, -1.5, 11, 0.62], [-3.9, -1.7, 14, 0.8], [3.3, -1.5, 11, 0.66], [4.4, -1.8, 15, 0.82]]) at(new THREE.Mesh(NA.pineGeo(), M), x, y, z, k);
+const sno = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }); const kulle = at(new THREE.Mesh(new THREE.SphereGeometry(9, 96, 48), sno), 0.9, -9.2, 1.2); kulle.scale.set(1.4, 1, 1);
+// snöskum bakom medarna
+const R = (i, n) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); }, puffG = new THREE.IcosahedronGeometry(1, 3);
+for (let i = 0; i < 46; i++) { const u = R(i, 1), v = R(i, 2); at(new THREE.Mesh(puffG, sno), (FART ? 0.55 : 0.35) + u * 1.75, (FART ? 0.12 : 0.02) + u * 0.5 * v + (v - 0.5) * 0.45 - 0.1, 0.2 + R(i, 3) * 0.9, 0.06 + 0.17 * (1 - u) * (0.5 + R(i, 4))); }
 r.render(sc, cam);
+document.getElementById('sno').innerHTML = Array.from({ length: 44 }, (_, i) => '<circle cx="' + (R(i, 5) * 1024 | 0) + '" cy="' + (R(i, 6) * 640 | 0) + '" r="' + (4 + R(i, 7) * 10).toFixed(1) + '" fill="#fff" opacity="' + (0.55 + R(i, 8) * 0.4).toFixed(2) + '"/>').filter((_, i) => { const x = R(i, 5), y = R(i, 6) * 0.625; return x < 0.2 || x > 0.8 || y < 0.1; }).join('')
+  + (FART ? Array.from({ length: 6 }, (_, i) => '<path d="M' + (690 + (i % 3) * 50) + ' ' + (250 + i * 74) + ' L' + (1000 - (i % 2) * 40) + ' ' + (236 + i * 74) + '" stroke="#fff" stroke-width="' + (12 + (i % 3) * 5) + '" stroke-linecap="round" opacity=".8"/>').join('') : '');
 window.klar = true;
 </script>`;
 
@@ -69,14 +73,14 @@ const srv = http.createServer((req, res) => {
 const port = srv.address().port;
 const require = createRequire('D:/GamesProjects/sifferkriget/tools/_npm/');
 const { chromium } = require('playwright');
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1024, height: 1024 } });
 page.on('pageerror', (e) => console.log('FEL', e.message));
 await page.goto(`http://localhost:${port}/ikon.html`);
 await page.waitForFunction(() => window.klar === true, null, { timeout: 60000 });
 const raw = path.join(OUT, 'ikon-rgba.png');
 await page.locator('#ruta').screenshot({ path: raw });
-await browser.close(); srv.close();
+srv.close(); setTimeout(() => process.exit(0), 20000).unref?.(); browser.close().catch(() => {});
 
 const py = `
 import sys, os
@@ -100,4 +104,4 @@ else:
     print('bara app/out/ikon.png (iOS-projektet finns inte än)')
 `;
 execFileSync('python', ['-c', py, raw, XC, OUT, ALT], { stdio: 'inherit' });
-console.log(`granska: ${path.join(OUT, 'ikon.png')}`);
+console.log(`granska: ${path.join(OUT, 'ikon.png')}`); process.exit(0);
