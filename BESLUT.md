@@ -1,5 +1,22 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+## 2026-12-22 – Omritningen med Opus 5.6 (OMRITNING.md, tornets start-1797944677166)
+
+- **Omritat i spelets egen leksaksstil, allt i kod:** ljus och himmel (js/look.js), berg, klippor, granar, hus, lyktor, snögubbe och paket
+  (js/natur.js), tomten, rivalernas päls, slädarnas ryggtavla och över 100 egna ikoner i stället för emojier (js/ikoner.js).
+  Småsakerna i props.js (tåg, djur, staket) har fått nytt ljus och material men samma form.
+- **Tyngre grafik upptäcktes och rättades:** första versionen ritade 1,9 miljoner trianglar i ett vanligt lopp (förut 0,55). Nu delas granar,
+  klippor och lyktor i bitar om 120 m längs banan (`spridd` i js/world.js) och får enklare form på håll: 0,42 miljoner (Grand Prix 0,76, förut 0,94).
+- **Självuppdatering:** 0.15.0–0.15.2. 0.14.1 (köp- och felmätning) hade aldrig pushats av den förra sessionen och gick ut först nu, med 0.15.0.
+- **Rekommenderade val:** Game Center-bilderna är fristående symboler, inte spelgrafik, och behölls. Appikonen (båda) och App Store-bilderna på
+  15 språk visade den gamla tomten, så **1.4 (6)** byggdes hemma med nya bilder. Stats8Brygga (TestFlight-kanalen) följer med. Namnet behålls (NAMNVAL).
+  `pass2` hålls utanför inskicket (väntar till 7 feb).
+- **Prov:** guide, w3, stats8 18/18, fjall 20/20, pass 21/21, skin 12/12, stall 17, lavin 15, jr 13, trick 15, hopp 9, ghost, gp och ljud0 gröna. e, v4, batch2
+  och liga har röda rader även mot den gamla koden. mp-test (två spelare i samma rum) är rättat och grönt.
+  dela kunde inte provas helt: servern gav ingen vänkod. rapport-test stannar som förut. mp-gp-test kördes inte.
+- **Släppa när mappen har andras ocommittade filer:** `bash tools/slapp-egna.sh <version> "<rubrik>" "<vad>"` tar bara med spelets egna filer.
+- **Tornsidan:** https://kingensdator.taildec823.ts.net/rapport/santa-surfer-omritning/
+
 ## 2026-12-22 – pass2 väntar till 7 feb (uppdrag från App Store-läget, Carl: «dessa kan du släppa eller göra resterande»)
 
 - Koden för pass2 finns i 1.3 och självuppdateringen 0.14.1 (js/pass.js säsong s2, js/save.js). Appen har godkända förbrukningsköp

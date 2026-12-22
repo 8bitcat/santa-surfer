@@ -3,13 +3,14 @@ import { createRequire } from 'node:module';
 const require = createRequire('D:/GamesProjects/sifferkriget/tools/_npm/');
 const { chromium } = require('playwright');
 const out = 'D:/GamesProjects/santa-surfer/shots/';
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch(process.env.GPU ? { channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] } : { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = [];
 async function player(name, suit) {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'sv-SE' });
   const p = await c.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
-  await p.addInitScript(([n, s]) => localStorage.setItem('santasurfer.save', JSON.stringify({ level: 3, sel: 2, coins: 0, name: n, suit: s, up: { hill: 2, sled: 2, income: 0 } })), [name, suit]);
-  await p.goto('http://localhost:8964/?lang=sv&srv=' + encodeURIComponent(process.env.SRV || 'wss://santasurfer.8bitcat.io')); await p.waitForSelector('#menu:not([hidden])');
+  await p.addInitScript(([n, s]) => localStorage.setItem('santasurfer.save', JSON.stringify({ level: 3, sel: 2, coins: 0, races: 3, hints: { steer: 1, flip: 1, guide: 1 }, name: n, suit: s, up: { hill: 2, sled: 2, income: 0 } })), [name, suit]);
+  await p.goto('http://localhost:8964/?lang=sv&srv=' + encodeURIComponent(process.env.SRV || 'wss://santasurfer.8bitcat.io')); await p.waitForSelector('#menu:not([hidden]), #panel:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
+  if (!(await p.locator('#panel').isHidden())) { await p.click('#panelClose'); await p.waitForTimeout(500); }   // dagens gåva
   return p;
 }
 const A = await player('Carl', 0), B = await player('Henry', 2);
