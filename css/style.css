@@ -634,3 +634,4 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 /* ---------- omritningen dec 2026 ---------- */
 .santa .av.ny { background: center/contain no-repeat; border: 0; box-shadow: none; width: 62px; height: 62px; border-radius: 0; overflow: visible; }
 .santa .av.ny::before, .santa .av.ny::after { display: none; }
+.santa b.lang { font-size: 12.5px; hyphens: manual; }

@@ -1,6 +1,6 @@
 {
-  "version": "0.15.0",
+  "version": "0.15.1",
   "title": "Helt ny grafik",
-  "zip": "app-paket/santasurfer-0.15.0.zip",
-  "sha256": "81465a1c99d2080e4b367ed85e62d9281f216f643aa5d11073dbf99eccae58b0"
+  "zip": "app-paket/santasurfer-0.15.1.zip",
+  "sha256": "ad305b004128876dfcac061548301d65e40955fea8ac1d512eb3d538853d09ce"
 }
