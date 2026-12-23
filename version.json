@@ -1,6 +1,6 @@
 {
-  "version": "0.15.3",
-  "title": "Uppgraderingarna räcker längre och en missad dag kostar inget",
-  "zip": "app-paket/santasurfer-0.15.3.zip",
-  "sha256": "1de31b057fc26f8374800c6071d0b29657e613425f14d14529bf2f430019b82f"
+  "version": "0.15.4",
+  "title": "Safer purchases",
+  "zip": "app-paket/santasurfer-0.15.4.zip",
+  "sha256": "658c20cc2289135e405299317a1735c918d0d0895cfe8908980607ec416b70d5"
 }
