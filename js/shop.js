@@ -24,7 +24,7 @@ export function moneyFor(coins) {
   const c = belopp.coins1 ?? (TEST ? 0.99 : 0), cur = valuta.coins1 || (TEST ? 'USD' : ''); if (!c || !cur || !(coins > 0)) return '';
   try { return '≈ ' + new Intl.NumberFormat(LOCALE, { style: 'currency', currency: cur }).format(coins / PRODUCTS.coins1.coins * c); } catch { return ''; }
 }
-export const priceText = (k) => prices[k] || PRODUCTS[k].usd;
+export const priceText = (k) => prices[k] || (plug() ? '...' : PRODUCTS[k].usd);   // kopkollen: inget pris förrän App Store har svarat
 // nya köp (fresh) visas i appen först när App Store har gett ett pris – innan 1.1 är granskad finns de inte att köpa
 export const showProduct = (k) => !PRODUCTS[k]?.fresh || !plug() || TEST || !!prices[k];
 
@@ -85,7 +85,7 @@ export function startShop(onBought) {
   if (!NP) return;
   // köp som blir klara senare (t.ex. förälder godkänner) räknas här; under ett vanligt köp räknar buy() det
   try { NP.addListener?.('transactionUpdated', (tx) => { const k = book(tx); if (k) { if (!kopPagar) kopKlar(k); onBought?.(k); } }); } catch { /* ok */ }
-  NP.getProducts({ productIdentifiers: Object.keys(PRODUCTS).map((k) => PFX + k), productType: 'inapp' })
+  NP.getProducts({ productIdentifiers: Object.keys(PRODUCTS).map((k) => PFX + k), productType: 'inapp', vantaTills: true })
     .then((r) => { for (const pr of r?.products || []) { const k = String(pr.identifier || pr.productIdentifier || '').slice(PFX.length); if (!PRODUCTS[k]) continue; if (pr.priceString) prices[k] = pr.priceString;
         const n = Number(pr.price); if (Number.isFinite(n) && n > 0) belopp[k] = n; if (pr.currencyCode) valuta[k] = String(pr.currencyCode); }
       st8(Object.keys(prices).length ? 'priser_hamtade' : 'priser_saknas'); onBought?.(null); })
