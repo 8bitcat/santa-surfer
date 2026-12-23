@@ -22,7 +22,7 @@ import { save, persist, UNLOCKS, GOLD, suitOpen, coinMul, PRODUCTS, dailyState, 
   SUIT_W2, POLAR, W2_N, W2_OPEN, w2Open, takeOrb, ORB_REWARD, MISSIONS, SUIT_W3, SUGAR, W3_N, w3Open, SUIT_W4, CHAMP, W4_N, w4Open, WORLD, wsave, wOpen, checkMissions, claimMission, missionsReady,
   eventState, eventProgress, eventClaimTask, eventClaimGift, eventGiftC, EVENT_TASK_C, skinOwned } from './save.js';
 import * as PS from './pass.js';
-import { buy, restore, canBuy, priceText, startShop, showProduct } from './shop.js';
+import { buy, restore, canBuy, priceText, startShop, showProduct, moneyFor } from './shop.js';
 import { startNotify, askOnce, friendPush, notifyApp } from './notify.js';
 import * as FR from './friends.js';
 import * as GH from './ghost.js';
@@ -39,8 +39,8 @@ const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ 
 // köpplatserna (stats8 version 2): butik_oppnad med varifrån spelaren möter ett köp (meny, mynt, lapp, tomte, resultat,
 // verkstan, resultat_startpaket, efter_vinst, karta_aurora, pass, tomtar …). Köpen som trycks där får samma plats.
 const butik8 = (plats) => { try { window.stats8?.butik(plats); } catch { /* ingen statistik */ } };
-// var spelaren ser startpaketet (butiken, butiken med nedräkning, resultatet, nedräkningen på Butik-knappen i menyn)
-let butikSedd = null, offerTagSedd = false;                       // rutan som redan räknats som köpplats, nedräkningen i menyn
+// var spelaren ser startpaketet (butiken, resultatet)
+let butikSedd = null;                                             // rutan som redan räknats som köpplats
 const BUTIK8 = { santas: 'tomtar', workshop: 'verkstan', event: 'handelse', modes: 'lagen' };
 const startpaket8 = (plats) => { try { window.stats8?.h('startpaket_visat', { sku: 'io.eightbitcat.santasurfer.starter', plats }); } catch { /* ingen statistik */ } };
 const $ = (id) => document.getElementById(id);
@@ -52,7 +52,9 @@ export const tier = (L) => { let r = TIERS[0], k = 0; TIERS.forEach((x, i) => { 
 // ---------- sparat (js/save.js) ----------
 // speltillfällen (p2: erbjudandet visas från det tredje): varje start, och när appen kommer tillbaka efter 30 min
 save.sessions = (save.sessions || 0) + 1; persist();
-{ let away = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (away && Date.now() - away > 30 * 60e3) { save.sessions++; persist(); } }); }
+let erbjSett = false;                                  // högst ett erbjudande per speltillfälle visar sig självt (balansrundan 23 dec)
+const b8 = (f, n) => { try { window.balans8?.[f](n); } catch { /* ingen statistik */ } };   // balans8.js: bana, mynten slut, speltid
+{ let away = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (away && Date.now() - away > 30 * 60e3) { save.sessions++; erbjSett = false; persist(); } }); }
 AU.setMuted(save.mute); AU.setMusicMuted?.(save.musicOff);
 if (!suitOpen(save.suit)) save.suit = 0;
 
@@ -675,7 +677,7 @@ function endRace() {
     }
     if (fin && wl === W.level && wl < Wd.n) { W.level++; W.sel = W.level; }
     else if (fin && W.sel === wl && wl < W.level) W.sel = Math.min(W.level, wl + 1);
-  } else if (fin && L === save.level) { save.level++; save.sel = save.level; if ([2, 3, 5].includes(L)) st8(`bana${L}_klar`); const i = UNLOCKS.indexOf(save.level); if (i > 0 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[i] })); save.suit = i; happy = 'suit'; } }
+  } else if (fin && L === save.level) { save.level++; save.sel = save.level; b8('niva', save.level); if ([2, 3, 5].includes(L)) st8(`bana${L}_klar`); const i = UNLOCKS.indexOf(save.level); if (i > 0 && !save.kop.allsuits) { msgs.push('🎉 ' + t('newSuit', { suit: t('suits')[i] })); save.suit = i; happy = 'suit'; } }
   else if (fin && save.sel === L && L < save.level) save.sel = Math.min(save.level, L + 1);
   if (!wasOpen && w2Open()) { msgs.push(t('w2Opened')); AU.sfx.unlock?.(); happy = happy || 'world'; st8('glaciar_oppnad'); }
   if (!wasOpen3 && w3Open()) { msgs.push(t('w3Opened')); AU.sfx.unlock?.(); happy = happy || 'world'; st8('pepparkaka_oppnad'); }
@@ -957,22 +959,16 @@ function endGP(fin, place, n) {
   if (fin && place === 1) setTimeout(() => happyMoment('gpwin', save.days), 2600);   // vunnit Grand Snow Prix: glatt ögonblick
 }
 // ---------- p2: startpaketet som erbjudande ----------
-// En gång, efter en vinst från tredje speltillfället: 72 timmar med nedräkning på resultatet, i butiken och på Butik.
-// Samma köp och samma pris som förut ($1.99) – bara var och när det syns är nytt.
-const OFFER_MS = 72 * 3600e3;
-const offerLeft = () => (save.offer?.start && !save.kop.starter ? Math.max(0, save.offer.start + OFFER_MS - Date.now()) : 0);
-const offerOn = () => offerLeft() > 0 && canBuy();
+// En gång, efter en vinst från tredje speltillfället. Paketet finns alltid kvar i butiken till samma pris ($1.99), så det
+// har ingen nedräkning (balansrundan 23 dec: 72-timmarsklockan var falsk, erbjudandet tog aldrig slut).
 function maybeStartOffer(won) {
-  if (!won || save.offer?.start || save.kop.starter || !canBuy() || (save.sessions || 0) < 3) return false;
+  if (!won || save.offer?.start || save.kop.starter || !canBuy() || erbjSett || (save.sessions || 0) < 3) return false;
   save.offer = { start: Date.now() }; persist(); return true;
 }
-const hhmm = (ms) => { const m = Math.ceil(ms / 60e3); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 function offerHtml(where) {
   const P = PRODUCTS.starter;
-  return `<div class="offer" data-where="${where}"><span class="ribbon-mini">${t('bestDeal')}</span><span class="big">🎅</span><span><i class="timer" data-timer>⏱ ${t('offerLeft', { t: hhmm(offerLeft()) })}</i><b>${t('pStarter')}</b><p>${t('pStarterD', { c: fmt(P.coins) })}</p>${priceBtn('starter')}</span></div>`;
+  return `<div class="offer" data-where="${where}"><span class="ribbon-mini">${t('bestDeal')}</span><span class="big">🎅</span><span><b>${t('pStarter')}</b><p>${t('pStarterD', { c: fmt(P.coins) })}</p>${priceBtn('starter')}</span></div>`;
 }
-setInterval(() => { document.querySelectorAll('[data-timer]').forEach((el) => { el.textContent = '⏱ ' + t('offerLeft', { t: hhmm(offerLeft()) }); }); if (G.mode === 'menu' && !$('menu').hidden) renderOfferTag(); }, 30e3);
-function renderOfferTag() { const on = offerOn(); $('offerTag').hidden = !on; if (on) { $('offerTag').textContent = `${Math.ceil(offerLeft() / 3600e3)} h`; if (!offerTagSedd) { offerTagSedd = true; startpaket8('meny_nedrakning'); } } }
 
 // ---------- u3: kort väg efter åket ----------
 // Slut på fart eller inte först: föreslå den uppgradering som hjälper mest, köp den direkt i rutan.
@@ -989,16 +985,17 @@ function resUpHtml() {
 function renderResExtra() {
   const r = G.results, el = $('resExtra'); if (!r || G.online) { el.innerHTML = ''; return; }
   let h = '';
-  if (r.offer && offerOn()) h += offerHtml('resultat');
+  if (r.offer && !save.kop.starter) h += offerHtml('resultat');
   else if (r.upDone) h += `<div class="resup done"><span>✓ ${t('resUpDone', { u: t(r.upDone) , n: save.up[r.upDone] + 1 })}</span></div>`;
   else if (!r.fin || r.place > 1) h += resUpHtml();
-  else if (r.place === 1 && !save.kop.double && canBuy() && r.earned > 0) h += `<div class="resdbl"><span><b>×2 ${t('pDouble')}</b><br>${t('resDouble', { c: fmt(r.earned) })}</span>${priceBtn('double')}</div>`;
+  else if (r.place === 1 && !save.kop.double && canBuy() && r.earned > 0 && (r.dbl || !erbjSett)) { r.dbl = true; h += `<div class="resdbl"><span><b>×2 ${t('pDouble')}</b><br>${t('resDouble', { c: fmt(r.earned) })}</span>${priceBtn('double')}</div>`; }
+  if (r.dbl || (r.offer && !save.kop.starter)) erbjSett = true;
   el.innerHTML = h;
   bindBuy(el);
   const ub = el.querySelector('#resUpBtn');
   if (ub) ub.onclick = () => {
     const k = ub.dataset.k, c = upCost(k, save.up[k]);
-    if (save.coins < c) { AU.sfx.no(); st8('resultat_uppgradera_brist'); hideResults(); toMenu(); openPanel('shop', 'resultat'); return; }
+    if (save.coins < c) { AU.sfx.no(); st8('resultat_uppgradera_brist'); b8('valutaSlut'); hideResults(); toMenu(); openPanel('shop', 'resultat'); return; }
     save.coins -= c; save.up[k]++; persist(); st8('uppgradering'); st8('resultat_uppgradera'); AU.sfx.buy(); r.upDone = k; renderResExtra();
   };
   // köpplatserna i statistiken (stats8.butik): startpaketet som erbjudande, och Dubbla mynt efter en vinst. En gång per resultat.
@@ -1129,12 +1126,13 @@ function renderMenu() {
   $('ups').querySelectorAll('.up').forEach((b) => b.onclick = (e) => {
     e.stopPropagation(); const k = b.dataset.k, c = upCost(k, save.up[k]);
     if (save.up[k] >= MAXUP) { AU.sfx.no(); return; }
-    if (save.coins < c) { AU.sfx.no(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); toast(t('needCoins', { c: fmt(c - save.coins) }), () => openPanel('shop', 'lapp')); return; }
+    if (save.coins < c) { AU.sfx.no(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); brist(c - save.coins); return; }
     const oldSled = mySled();
     save.coins -= c; save.up[k]++; persist(); st8('uppgradering'); AU.sfx.buy(); G.me.R = newRider(G.T, save.up); if (k === 'hill') addTower(G.me, save.up.hill);
     if (k === 'sled' && mySled() !== oldSled) { setupSel(); flash(t('newSled', { s: sledLabel(mySled()) }), 1.8, 'good'); AU.sfx.gold(); }
     renderMenu(); guideAct('#ups');
   });
+  if (UPS.every((k) => save.up[k] >= MAXUP)) b8('ingetAttKopa');
   $('dailyBadge').hidden = !dailyState().ready;
   // engångssakerna: tryck för att ta med (eller köpa en om man inte har någon)
   $('boosts').innerHTML = Object.entries(BOOSTS).map(([k, b]) => { const n = save.boost[k]; return `<button class="bchip ${n && save.armed[k] ? 'on' : ''}" data-b="${k}"><span>${b.icon}</span><i class="bn">${t('bsShort')?.[k] || t('bs')[k]}</i>${n ? `<b>${n}</b>` : `<small><i class="coin"></i> ${fmt(boostCost(k))}</small>`}</button>`; }).join('');
@@ -1142,7 +1140,7 @@ function renderMenu() {
     e.stopPropagation(); const k = b.dataset.b;
     if (save.boost[k]) { save.armed[k] = !save.armed[k]; persist(); AU.sfx.click(); if (save.armed[k]) toast(`${BOOSTS[k].icon} ${t('bs')[k]}: ${t('bsD')[k]}`); }
     else if (buyBoost(k)) { AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy(); toast(`${BOOSTS[k].icon} ${t('bs')[k]}: ${t('bsD')[k]}`); }
-    else { AU.sfx.no(); toast(t('needCoins', { c: fmt(boostCost(k) - save.coins) }), () => openPanel('shop', 'lapp')); }
+    else { AU.sfx.no(); brist(boostCost(k) - save.coins); }
     renderMenu();
   });
   $('plvN').textContent = save.plv; $('xpFill').style.width = Math.min(100, save.xp / xpNeed(save.plv) * 100) + '%';
@@ -1155,7 +1153,7 @@ function renderMenu() {
 
   $('rivalBadge').hidden = !CAST.some((c) => rival(c.id).beat >= BEAT_TO_UNLOCK && !rival(c.id).seen);
   { const ss = streakState(); $('btnStreak').hidden = save.races < 1 || ss.n < 1; $('streakN').textContent = ss.n; $('btnStreak').classList.toggle('cold', !ss.today); }
-  $('shopBadge').hidden = !!save.kop.starter || !canBuy() || offerOn(); renderOfferTag();
+  $('shopBadge').hidden = !!save.kop.starter || !canBuy();
   $('friendsBadge').hidden = !friendsOnline().length;
 }
 const sledLabel = (i) => { const j = Math.max(0, Math.min(SLEDS.length - 1, i)), x = SLEDS[j]; return x ? (t('sleds')?.[j] || (LANG === 'sv' ? x.sv : x.en)) : ''; };
@@ -1200,6 +1198,9 @@ function toast(text, onTap) {
   const el = $('toast'); el.textContent = text; el.hidden = false; el.onclick = onTap ? () => { el.hidden = true; onTap(); } : null; el.style.pointerEvents = onTap ? 'auto' : 'none';
   clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2600);
 }
+
+// mynten räcker inte: säg hur många som fattas och vad de skulle kosta i pengar
+function brist(n) { b8('valutaSlut'); const kr = moneyFor(n); toast(t('needCoins', { c: fmt(n) }) + (kr ? ` (${kr})` : ''), () => openPanel('shop', 'lapp')); }
 
 // ---------- rutorna ----------
 let panel = null;
@@ -1299,10 +1300,10 @@ const PANELS = {
       const P = PRODUCTS;
       let h = '';
       if (!canBuy()) h += `<div class="box"><p>📱 ${t('shopWeb')}</p><a class="btn blue small" style="text-align:center;text-decoration:none" href="https://apps.apple.com/app/id${APP_STORE_ID}?pt=129555837&ct=webb-butik&mt=8" target="_blank" rel="noopener">${t('getApp')}</a></div>`;
-      // u4: det bästa köpet först (startpaketet, med nedräkning när erbjudandet gäller), sedan Dubbla mynt och
+      // u4: det bästa köpet först (startpaketet), sedan Dubbla mynt och
       // världspaketen, mynten, och sist glitterpaketen och Upptäckarlådan. Verkstan är en knapp längst ner.
       const perk = (k, nm, d, cls = '') => `<div class="perk ${cls}"><span class="ic">${P[k].icon}</span><span><b>${t(nm)}</b><small>${t(d, { c: fmt(P[k].coins || 0) })}</small></span>${priceBtn(k)}</div>`;
-      if (!save.kop.starter) h += offerOn() ? offerHtml('butik') : `<div class="offer"><span class="ribbon-mini">${t('bestDeal')}</span><span class="big">🎅</span><span><b>${t('pStarter')}</b><p>${t('pStarterD', { c: fmt(P.starter.coins) })}</p>${priceBtn('starter')}</span></div>`;
+      if (!save.kop.starter) h += offerHtml('butik');
       if (!save.kop.double) h += `<div class="perk dbl"><span class="ic">×2</span><span><b>${t('pDouble')}</b><small>${t('pDoubleD')}</small></span>${priceBtn('double')}</div>`;
       const worlds = [['aurora', 'pAurora', 'pAuroraD', 'aurora'], ['candy', 'pCandy', 'pCandyD', 'candy'], ['fjall', 'pFjall', 'pFjallD', 'fjall']].filter(([k]) => showProduct(k) && !save.kop[k]);
       if (worlds.length) h += `<h3>🌍 ${t('worldsH')}</h3>` + worlds.map(([k, nm, d, cls]) => perk(k, nm, d, cls)).join('');
@@ -1328,7 +1329,7 @@ const PANELS = {
       { const x = b.querySelector('#toPass'); if (x) x.onclick = () => { AU.sfx.click(); st8('pass_oppnad'); G.passScrolled = false; openPanel('pass', 'butik'); }; }
       on(b, '[data-skin]', (el) => { save.skin = el.dataset.skin; persist(); AU.sfx.click(); st8('slade_utseende:' + (save.skin || 'vanlig')); setupSel(); renderPanel(); });
       bindBuy(b); b.querySelector('#toWorkshop').onclick = () => { AU.sfx.click(); panel = 'workshop'; b.scrollTop = 0; renderPanel(); };
-      if (b.querySelector('.offer')) { if (offerOn()) st8('erbjudande_visat:butik'); startpaket8(offerOn() ? 'butik_nedrakning' : 'butik'); }
+      if (b.querySelector('.offer')) startpaket8('butik');
       const r = b.querySelector('#btnRestore'); if (r) r.onclick = async () => { const n = await restore(); toast(n === 'error' ? t('buyErr') : t('restored', { n: n | 0 })); afterBuy(); };
     },
   },
@@ -1603,17 +1604,17 @@ const PANELS = {
       const grad = (c) => c.length === 1 ? hex(c[0]) : `linear-gradient(90deg, ${c.map(hex).join(', ')})`;
       let h = `<h3>✨ ${t('trailsH')}</h3><p style="text-align:center"><small>${t('trailFx0')} · ✨ ${t('trail')} ${t('lvl', { n: (save.up.trail || 0) + 1 })}</small></p><div class="trails">`;
       h += TRAILS.map((tr, i) => { const own = save.trails.includes(i), sel = save.trail === i; if (tr.pass && !own) return '';
-        return `<button class="trailc ${sel ? 'sel' : ''} ${!own && save.coins < tr.cost ? 'poor' : ''}" data-tr="${i}"><span class="swatch" style="background:${tr.stripe ? `repeating-linear-gradient(90deg, ${hex(tr.c[0])} 0 12px, ${hex(tr.c[1])} 12px 24px)` : grad(tr.c)}"></span><b>${t('tr')[tr.id] || t('passTrail')}</b><small>${sel ? '✓ ' + t('chosen') : own ? t('owned2') : `<i class="coin"></i> ${fmt(tr.cost)}`}</small></button>`; }).join('') + '</div>';
+        return `<button class="trailc ${sel ? 'sel' : ''} ${!own && save.coins < tr.cost ? 'poor' : ''}" data-tr="${i}"><span class="swatch" style="background:${tr.stripe ? `repeating-linear-gradient(90deg, ${hex(tr.c[0])} 0 12px, ${hex(tr.c[1])} 12px 24px)` : grad(tr.c)}"></span><b>${t('tr')[tr.id] || t('passTrail')}</b><small>${sel ? '✓ ' + t('chosen') : own ? t('owned2') : `<i class="coin"></i> ${fmt(tr.cost)}${moneyFor(tr.cost) ? `<br>${moneyFor(tr.cost)}` : ''}`}</small></button>`; }).join('') + '</div>';
       if (showProduct('frostkit') && !save.kop.frostkit) h += `<div class="perk aurora"><span class="ic">❄️</span><span><b>${t('pFrost')}</b><small>${t('pFrostD')}</small></span>${priceBtn('frostkit')}</div>`;
       if (showProduct('sweetkit') && !save.kop.sweetkit) h += `<div class="perk candy"><span class="ic">🍬</span><span><b>${t('pSweet')}</b><small>${t('pSweetD')}</small></span>${priceBtn('sweetkit')}</div>`;
       h += `<h3>🎒 ${t('boostsH')}</h3>`;
-      h += Object.entries(BOOSTS).map(([k, b]) => `<div class="brow"><span class="ic">${b.icon}</span><span class="grow"><b>${t('bs')[k]} × ${save.boost[k]}</b><small>${t('bsD')[k]}</small></span><span class="bbtns"><button class="btn gold small" data-bb="${k}:1">1 · <i class="coin"></i> ${fmt(boostCost(k))}</button><button class="btn green small" data-bb="${k}:5">5 · <i class="coin"></i> ${fmt(boostCost(k, 5))}</button></span></div>`).join('');
+      h += Object.entries(BOOSTS).map(([k, b]) => `<div class="brow"><span class="ic">${b.icon}</span><span class="grow"><b>${t('bs')[k]} × ${save.boost[k]}</b><small>${t('bsD')[k]}${moneyFor(boostCost(k)) ? ` · 1 ${moneyFor(boostCost(k))}` : ''}</small></span><span class="bbtns"><button class="btn gold small" data-bb="${k}:1">1 · <i class="coin"></i> ${fmt(boostCost(k))}</button><button class="btn green small" data-bb="${k}:5">5 · <i class="coin"></i> ${fmt(boostCost(k, 5))}</button></span></div>`).join('');
       return h;
     },
     bind(b) {
-      on(b, '[data-tr]', (el) => { const r = buyTrail(+el.dataset.tr); if (r === 'poor') { AU.sfx.no(); el.classList.add('shake'); toast(t('needCoins', { c: fmt(TRAILS[+el.dataset.tr].cost - save.coins) }), () => openPanel('shop', 'lapp')); return; } r === 'ok' ? (AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy()) : AU.sfx.click(); AU.sfx.chime?.(); renderPanel(); renderMenu(); });
+      on(b, '[data-tr]', (el) => { const r = buyTrail(+el.dataset.tr); if (r === 'poor') { AU.sfx.no(); el.classList.add('shake'); brist(TRAILS[+el.dataset.tr].cost - save.coins); return; } r === 'ok' ? (AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy()) : AU.sfx.click(); AU.sfx.chime?.(); renderPanel(); renderMenu(); });
       bindBuy(b);
-      on(b, '[data-bb]', (el) => { const [k, n] = el.dataset.bb.split(':'); if (buyBoost(k, +n)) { AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy(); renderPanel(); renderMenu(); } else { AU.sfx.no(); toast(t('needCoins', { c: fmt(boostCost(k, +n) - save.coins) }), () => openPanel('shop', 'lapp')); } });
+      on(b, '[data-bb]', (el) => { const [k, n] = el.dataset.bb.split(':'); if (buyBoost(k, +n)) { AU.sfx.cashreg ? AU.sfx.cashreg() : AU.sfx.buy(); renderPanel(); renderMenu(); } else { AU.sfx.no(); brist(boostCost(k, +n) - save.coins); } });
     },
   },
   // uppdragen = Game Center-prestationerna: framsteg, belöning och «Hämta»
@@ -2033,11 +2034,12 @@ function hud2(dt) {
 }
 
 // ---------- huvudloopen ----------
-let last = performance.now(), netT = 0;
+let last = performance.now(), netT = 0, b8t = 0;
 const SNABB = Math.min(8, +(new URLSearchParams(location.search).get('snabb') || 1)) || 1;   // provspelningen: ?snabb=6 spolar fysiken
 const STEP = 1 / 120;
 function frame(now) {
   requestAnimationFrame(frame);
+  { const d8 = (now - last) / 1000; b8t += d8 < 1 ? d8 : 0; if (b8t >= 1) { b8('tick', b8t); b8t = 0; } }                // speltid för balans8, en gång i sekunden
   let dt = Math.min(0.05, (now - last) / 1000) * SNABB; last = now; if (G.paused) dt = 0; G.t += dt;
   if (G.mode === 'count') {
     G.count -= dt; const n = Math.ceil(G.count);

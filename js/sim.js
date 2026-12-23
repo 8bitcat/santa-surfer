@@ -6,7 +6,13 @@ export const SPIN = 8.4, GRAB_MIN = 0.3;             // s8: skruv (varv runt hö
 
 export const UPS = ['hill', 'sled', 'trail', 'income'];
 export const MAXUP = 25;
-export function upCost(kind, lvl) { return Math.round({ hill: 34, sled: 50, trail: 42, income: 66 }[kind] * Math.pow(1.38, lvl)); }
+// Balansrundan 23 dec: över nivå STEEP_FROM växer priset fortare (gånger STEEP per nivå) för den som börjar spela nu, så att allt
+// räcker i ungefär tre veckor i stället för en och en halv. Nivå 1–15 kostar som förut. Den som redan spelar behåller sina gamla
+// priser på alla nivåer (save.eko = 1, save.js).
+export const STEEP_FROM = 14, STEEP = 1.2;
+let steep = true;
+export const setUpCurve = (ny) => { steep = ny; };
+export function upCost(kind, lvl) { return Math.round({ hill: 34, sled: 50, trail: 42, income: 66 }[kind] * Math.pow(1.38, lvl) * (steep && lvl > STEEP_FROM ? Math.pow(STEEP, lvl - STEEP_FROM) : 1)); }
 export function stats(up) {
   return {
     launch: 13 + 3.2 * up.hill,                 // m/s när man lämnar startbackens kant

@@ -1,5 +1,16 @@
 # Beslut tagna utan att fråga Carl (rekommenderat val, rules/appstore.md)
 
+## 2026-12-23 – Balansrundan (gren `balans`, inte släppt)
+
+- **Uppgraderingarna räcker längre för nya spelare:** över nivå 15 växer priset ×1,2 extra per nivå (js/sim.js STEEP_FROM, STEEP). Nivå 1–15
+  kostar som förut, så de första fem minuterna är oförändrade. Den som redan spelar behåller sina gamla priser på alla nivåer (`save.eko` = 1).
+- **Tre kurvor provades:** ×1,07 från nivå 10 (allt slut dag 15), ×1,15 från nivå 10 (dag 25, men färre vinster och tomma dagar) och ×1,2 från nivå 14
+  (dag 21, vinsterna nära de gamla). Den sista valdes.
+- **Inget straff för en missad dag:** gåvan fortsätter där den var, sviten räknar speldagar, och kvällsnotiserna om att sviten bryts är borta.
+- **Inget påhittat:** 72-timmarsklockan på startpaketet är borta (paketet säljs vidare till samma pris) och «Populärast» likaså.
+  Högst ett erbjudande per speltillfälle visar sig självt. Mynt visas också i pengar. Inga köp eller priser i App Store är ändrade.
+- **Banorna räcker inte tre veckor:** en vanlig spelare har klarat alla banor med eget innehåll efter ungefär fem dagar. Det kräver nya banor, inte balans.
+
 ## 2026-12-22 – Omritningen med Opus 5.6 (OMRITNING.md, tornets start-1797944677166)
 
 - **Omritat i spelets egen leksaksstil, allt i kod:** ljus och himmel (js/look.js), berg, klippor, granar, hus, lyktor, snögubbe och paket

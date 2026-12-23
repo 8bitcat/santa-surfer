@@ -3,6 +3,7 @@
 // Engångsköpen går att återställa; myntpåsarna är förbrukningsköp och bokförs per transaktions-id, så att samma köp
 // aldrig ger mynt två gånger. Webben har inga köp ("Finns i appen"). ?testkop=1 låtsas köpa (testerna).
 import { save, persist, grantProduct, PRODUCTS } from './save.js';
+import { LOCALE } from './i18n.js';
 
 const PFX = 'io.eightbitcat.santasurfer.';
 const consumable = (k) => !PRODUCTS[k]?.once;
@@ -18,6 +19,11 @@ const S8 = (fn, ...a) => { try { window.stats8?.[fn]?.(...a); } catch { /* ingen
 // ett genomfört köp: kundpriset i spelarens valuta när App Store har gett det, annars dollarpriset appen visar
 const kopKlar = (k, plats) => S8('kop', PFX + k, belopp[k] ?? PRODUCTS[k]?.usd, valuta[k] || (belopp[k] == null ? 'USD' : undefined), plats);
 let kopPagar = false;                                   // ett köp via buy() pågår (statistiken räknar det där)
+// vad mynt kostar i pengar, räknat på den minsta myntpåsen («≈ 12 kr»). Tomt när App Store inte har gett något pris.
+export function moneyFor(coins) {
+  const c = belopp.coins1 ?? (TEST ? 0.99 : 0), cur = valuta.coins1 || (TEST ? 'USD' : ''); if (!c || !cur || !(coins > 0)) return '';
+  try { return '≈ ' + new Intl.NumberFormat(LOCALE, { style: 'currency', currency: cur }).format(coins / PRODUCTS.coins1.coins * c); } catch { return ''; }
+}
 export const priceText = (k) => prices[k] || PRODUCTS[k].usd;
 // nya köp (fresh) visas i appen först när App Store har gett ett pris – innan 1.1 är granskad finns de inte att köpa
 export const showProduct = (k) => !PRODUCTS[k]?.fresh || !plug() || TEST || !!prices[k];

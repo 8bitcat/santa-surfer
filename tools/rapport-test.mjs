@@ -78,11 +78,11 @@ await p.screenshot({ path: out + `erbjudande-${tag}.png` });
 const firstSessions = who === 'ny';   // nya spelaren är i första speltillfället: inget erbjudande än (p2)
 check((await p.locator('#resExtra .offer [data-buy="starter"]').count() === 1) !== firstSessions, firstSessions ? 'erbjudande: visas inte i första speltillfället' : 'erbjudande: startpaketet med köpknapp på resultatet');
 await p.click('#btnMenu'); await p.waitForTimeout(900);
-check(!(await p.locator('#offerTag').isHidden()) !== firstSessions, 'erbjudande: nedräkning på Butik (bara när det gäller)');
+check(await p.locator('#offerTag').count() === 0, 'erbjudande: ingen nedräkning på Butik (balansrundan 23 dec)');
 await p.screenshot({ path: out + `meny-erbjudande-${tag}.png` });
 await p.evaluate(() => document.querySelector('.side-btn[data-panel="shop"]').click()); await p.waitForTimeout(700);
 await p.screenshot({ path: out + `butik-erbjudande-${tag}.png` });
-check(await p.evaluate(() => document.querySelector('#panelBody .offer [data-timer]') !== null) !== firstSessions, 'butik: erbjudandet överst (nedräkning bara när det gäller)');
+check(await p.evaluate(() => !!document.querySelector('#panelBody [data-buy="starter"]') && !document.querySelector('#panelBody [data-timer]')), 'butik: startpaketet ligger kvar, utan nedräkning');
 const hm = await p.evaluate(() => window.__h.slice());
 console.log('händelser:', hm.join(' '));
 console.log(`${ok.length} gröna, ${bad.length} röda`);

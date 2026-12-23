@@ -3,6 +3,7 @@ import da from './lang/da.js'; import de from './lang/de.js'; import es from './
 import it from './lang/it.js'; import nb from './lang/nb.js'; import nl from './lang/nl.js'; import pl from './lang/pl.js'; import pt from './lang/pt.js';
 import cs from './lang/cs.js'; import tr from './lang/tr.js'; import id from './lang/id.js';
 import RAPPORT from './lang/rapport.js';
+import BALANS from './lang/balans.js';
 const D = {
   sv: {
     sub: 'Släde · snö · lopp', level: 'Bana {n}', play: 'Tryck igen vid kanten för ett perfekt hopp!', perfect: 'Perfekt hopp!', early: 'För tidigt!', playBtn: 'KÖR!', friends: 'Tävla med vänner',
@@ -214,7 +215,7 @@ Object.assign(D, { da, de, es, fi, fr, it, nb, nl, pl, pt, cs, tr, id });
 // 0.7: rapportens nya texter (js/lang/rapport.js) läggs ovanpå varje språk
 // listor och uppslag (suits, tr, m) fylls på i stället för att bytas ut: { 15: '…' } lägger till plats 15 (s5, 17 dec)
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
-for (const [k, o] of Object.entries(RAPPORT)) if (D[k]) for (const [kk, v] of Object.entries(o)) {
+for (const [k, o] of [...Object.entries(RAPPORT), ...Object.entries(BALANS)]) if (D[k]) for (const [kk, v] of Object.entries(o)) {
   const b = D[k][kk];
   D[k][kk] = isObj(v) && (isObj(b) || Array.isArray(b)) ? Object.assign(Array.isArray(b) ? [...b] : { ...b }, v) : v;
 }

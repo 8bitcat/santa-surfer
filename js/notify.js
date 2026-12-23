@@ -1,5 +1,5 @@
 // Notiserna (Carls grundregler: notiser som får folk att komma tillbaka + kompisnotiser från vår egen server).
-// - Lokala notiser schemaläggs i telefonen när appen går i bakgrunden: dagens gåva väntar (och snart bruten svit),
+// - Lokala notiser schemaläggs i telefonen när appen går i bakgrunden: dagens gåva väntar,
 //   «du har råd med en uppgradering», och «kom tillbaka» efter 3, 7 och 14 dagar.
 // - Kompisnotiserna (vän spelar nu, inbjudan till lopp, vän lade till dig, present) skickas som push från
 //   santasurfer.8bitcat.io – här registreras pushkoden och tas emot vad ett tryck på notisen ska öppna.
@@ -30,21 +30,14 @@ const usualHour = () => { const h = new Date().getHours(); return Math.min(20, M
 // alla notiser som borde ligga i kö just nu: [{ id, prio, t, body, data }]
 export function plan(now = Date.now()) {
   const N = save.notis, out = [];
-  // svit: påminn om att köra ett lopp så att den inte bryts. Högsta prio – det är det som får folk att komma tillbaka.
+  // svit: en vänlig påminnelse om ett lopp dagen efter. Inget hot om midnatt och ingen «sista chansen» (balansrundan 23 dec).
   if (N.streak !== false) {
-    const ss = streakState(), evening = (d) => at(d, 18, 30);
-    if (ss.today && ss.n >= 1) {
-      out.push({ id: IDS.play, prio: 0, t: evening(1), body: t(ss.n >= 2 ? 'nStreakKeep' : 'nStreakStart', { n: ss.n, m: ss.n + 1 }), data: { open: 'play' } });
-      if (ss.n >= 3) out.push({ id: IDS.play2, prio: 0, t: at(1, 20, 15), body: t('nStreakLast', { n: ss.n }), data: { open: 'play' } });
-    } else if (ss.atRisk) {
-      const late = new Date(now).getHours() >= 18 ? now + 45 * 60000 : evening(0);
-      if (new Date(late).getHours() < 21) out.push({ id: IDS.play, prio: 0, t: late, body: t('nStreakRisk', { n: ss.n }), data: { open: 'play' } });
-    }
+    const ss = streakState(), d = ss.today ? 1 : 0, t0 = at(d, 18, 30);
+    if (ss.n >= 1 && t0 > now) out.push({ id: IDS.play, prio: 0, t: t0, body: t(ss.n >= 2 ? 'nStreakKeep' : 'nStreakStart', { n: ss.n, m: ss.n + 1 }), data: { open: 'play' } });
   }
   if (N.daily) {
     const ds = dailyState(), next = ds.ready ? ds.step : (save.daily.step % 7) + 1;
     out.push({ id: IDS.daily, prio: 1, t: at(ds.ready ? 0 : 1, usualHour()), body: t('nDaily', { c: dailyPreview(next), d: next }), data: { open: 'daily' } });
-    if (save.daily.step >= 2) out.push({ id: IDS.streak, prio: 2, t: at(1, 19), body: t('nStreak', { n: save.daily.step }), data: { open: 'daily' } });
     const can = UPS.filter((k) => save.up[k] < MAXUP && upCost(k, save.up[k]) <= save.coins);
     if (can.length) out.push({ id: IDS.upgrade, prio: 3, t: now + 20 * H, body: t('nUpgrade', { u: t(can[0]) }), data: { open: 'menu' } });
   }
